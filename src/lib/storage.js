@@ -16,6 +16,7 @@ const KEYS = {
   SESSIONS: 'fm_sessions_v2',
   SHARES: 'fm_shares_v2',
   SPEAKER_HANDLE: 'fm_speaker_handle_v2',
+  CUSTOM_SCENARIOS: 'fm_custom_scenarios_v2',
 };
 
 export const DEFAULT_SETTINGS = {
@@ -91,6 +92,19 @@ export function saveRoleProfile(profile) {
     KEYS.ROLE_PROFILE,
     JSON.stringify({ ...DEFAULT_ROLE_PROFILE, ...(profile || {}) })
   );
+}
+
+export function loadCustomScenarios() {
+  if (typeof window === 'undefined') return [];
+  const parsed = safeParse(window.localStorage.getItem(KEYS.CUSTOM_SCENARIOS), []);
+  return Array.isArray(parsed) ? parsed : [];
+}
+
+export function saveCustomScenarios(list = []) {
+  if (typeof window === 'undefined') return [];
+  const clean = (Array.isArray(list) ? list : []).slice(0, 12);
+  window.localStorage.setItem(KEYS.CUSTOM_SCENARIOS, JSON.stringify(clean));
+  return clean;
 }
 
 export function clearRoleProfile() {

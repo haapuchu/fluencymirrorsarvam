@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { SarvamAttribution, SarvamLogomark } from './SarvamBrand.jsx';
 
 export function BlindCapture({
@@ -7,6 +7,7 @@ export function BlindCapture({
   isDefense = false,
   defenseFocus = '',
   parentTitle = '',
+  localizedPrompt = null,
   whisperMode,
   cutMeOff,
   status,
@@ -22,8 +23,14 @@ export function BlindCapture({
   onStopAndAnalyze,
   onCancel,
 }) {
+  const [preferOriginalPrompt, setPreferOriginalPrompt] = useState(false);
   const targetSec = scenario?.targetSec || (attemptNumber === 2 ? 30 : 45);
   const remainingSec = Math.max(0, targetSec - elapsedSec);
+  const hasLocalized = Boolean(
+    !isDefense &&
+      localizedPrompt?.translatedPrompt &&
+      localizedPrompt?.scenarioId === scenario?.id
+  );
 
   return (
     <div className="max-w-2xl mx-auto space-y-5 fade-in">
@@ -37,12 +44,33 @@ export function BlindCapture({
               <span className="badge bg-blue-50 text-blue-700 border border-blue-200">{defenseFocus}</span>
             )}
             <span className="badge badge-neutral">{scenario?.category}</span>
+            {hasLocalized && (
+              <span className="badge bg-blue-50 text-blue-700 border border-blue-200">
+                Mayura · {localizedPrompt.targetLang}
+              </span>
+            )}
           </div>
-          <span className="badge badge-neutral">{status}</span>
+          <div className="flex items-center gap-2">
+            {hasLocalized && (
+              <button
+                type="button"
+                onClick={() => setPreferOriginalPrompt((v) => !v)}
+                className="text-[11px] font-medium text-blue-700 hover:underline"
+              >
+                {preferOriginalPrompt ? `Show ${localizedPrompt.targetLang}` : 'Show English'}
+              </button>
+            )}
+            <span className="badge badge-neutral">{status}</span>
+          </div>
         </div>
         <p className="text-sm sm:text-base font-medium text-zinc-900 leading-relaxed">
-          {scenario?.prompt}
+          {hasLocalized && !preferOriginalPrompt ? localizedPrompt.translatedPrompt : scenario?.prompt}
         </p>
+        {hasLocalized && !preferOriginalPrompt && (
+          <p className="text-[11px] text-zinc-500">
+            English reference: &ldquo;{scenario?.prompt}&rdquo;
+          </p>
+        )}
         {isDefense && parentTitle && (
           <p className="text-[11px] text-zinc-500">
             Sparring follow-up from &ldquo;{parentTitle}&rdquo; · your Attempt 1/2 diagnostics stay saved.

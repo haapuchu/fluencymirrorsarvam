@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SCENARIOS } from './data/scenarios.js';
 import { useVoiceSession } from './audio/useVoiceSession.js';
 import { buildSampleCadenceWav, loadSpeechSampleAsWav } from './audio/wavUtils.js';
@@ -22,11 +22,13 @@ import {
   getSarvamHeaders,
   hydrateStorageFromIndexedDb,
   loadCrutchMemory,
+  loadCustomScenarios,
   loadOnboardingDismissed,
   loadRoleProfile,
   loadSettings,
   recordCrutchesToMemory,
   recordPracticeSession,
+  saveCustomScenarios,
   saveOnboardingDismissed,
   saveRoleProfile,
   saveSettings,
@@ -115,13 +117,19 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
   const [showGuide, setShowGuide] = useState(() => !loadOnboardingDismissed());
   const [guideOpenOverride, setGuideOpenOverride] = useState(null); // null follows setup default; boolean overrides anywhere
 
-  const [scenarios, setScenarios] = useState(() => [...initialTailored, ...SCENARIOS]);
+  const [customScenarios, setCustomScenarios] = useState(() => loadCustomScenarios());
+  const [tailoredScenarios, setTailoredScenarios] = useState(initialTailored);
+  const scenarios = useMemo(
+    () => [...customScenarios, ...tailoredScenarios, ...SCENARIOS],
+    [customScenarios, tailoredScenarios]
+  );
   const [selectedScenario, setSelectedScenario] = useState(
-    () => initialTailored[0] || SCENARIOS[0]
+    () => customScenarios[0] || initialTailored[0] || SCENARIOS[0]
   );
   const [activeFilter, setActiveFilter] = useState(() =>
     initialTailored.length > 0 ? 'Tailored' : 'All'
   );
+  const [localizedPrompt, setLocalizedPrompt] = useState(null);
 
   const [step, setStep] = useState('setup'); // setup | capture | mirror
   const [attemptNumber, setAttemptNumber] = useState(1);
@@ -597,10 +605,10 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
         group: 'Tailored',
         tags: ['Document AI', 'Custom Drill'],
       }));
-      const nextScenarios = [...customQs, ...SCENARIOS];
-      setScenarios(nextScenarios);
+      setTailoredScenarios(customQs);
       if (customQs[0]) {
         setSelectedScenario(customQs[0]);
+        setLocalizedPrompt(null);
         setActiveFilter('Tailored');
       }
 
@@ -640,15 +648,124 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
     setContextSummary('');
     setDocMeta(null);
     setDocError('');
-    setScenarios(SCENARIOS);
-    setSelectedScenario(SCENARIOS[0]);
+    setTailoredScenarios([]);
+    setSelectedScenario(customScenarios[0] || SCENARIOS[0]);
+    setLocalizedPrompt(null);
     setActiveFilter('All');
     clearRoleProfile();
+  };
+
+  const handleSelectScenario = (item) => {
+    setSelectedScenario(item);
+    if (localizedPrompt?.scenarioId !== item?.id) {
+      setLocalizedPrompt(null);
+    }
+  };
+
+  const handleCreateCustomScenario = ({
+    title = '',
+    prompt = '',
+    category = 'Tough Everyday Conversation',
+    targetSec = 45,
+    startImmediately = false,
+  }) => {
+    const cleanPrompt = String(prompt || '').trim();
+    if (!cleanPrompt) return;
+    const words = cleanPrompt.split(/\s+/).filter(Boolean);
+    const derivedTitle =
+      String(title || '').trim() ||
+      `${words.slice(0, 5).join(' ')}${words.length > 5 ? '…' : ''}`;
+    const isCareer = ['Campus Placement', 'US Client Standup', 'HR Behavioral'].includes(category);
+    const created = {
+      id: `custom_${Date.now().toString(36)}`,
+      isCustom: true,
+      category,
+      group: isCareer ? 'Career' : 'Everyday',
+      targetSec: Number(targetSec) || 45,
+      tags: ['Custom', category],
+      title: derivedTitle,
+      prompt: cleanPrompt,
+      roleFocus: 'State your direct point in sentence one, then back it up with one concrete detail or next step.',
+    };
+    const nextList = [created, ...customScenarios].slice(0, 12);
+    setCustomScenarios(nextList);
+    saveCustomScenarios(nextList);
+    setSelectedScenario(created);
+    setLocalizedPrompt(null);
+    setActiveFilter('All');
+
+    if (startImmediately) {
+      if (!pathname.startsWith('/app')) onNavigate('/app');
+      beginCapture(1, created);
+    }
+  };
+
+  const handleDeleteCustomScenario = (id) => {
+    const nextList = customScenarios.filter((c) => c.id !== id);
+    setCustomScenarios(nextList);
+    saveCustomScenarios(nextList);
+    if (selectedScenario?.id === id) {
+      setSelectedScenario(nextList[0] || tailoredScenarios[0] || SCENARIOS[0]);
+      setLocalizedPrompt(null);
+    }
+  };
+
+  const handleLocalizePrompt = async (targetLang = 'hi-IN', roman = false) => {
+    const target = selectedScenario;
+    if (!target?.prompt) return;
+    setLocalizedPrompt({
+      scenarioId: target.id,
+      targetLang,
+      roman,
+      loading: true,
+      translatedPrompt: '',
+      model: '',
+      notice: '',
+      error: '',
+    });
+    try {
+      const res = await fetch('/api/sarvam/translate', {
+        method: 'POST',
+        headers: getSarvamHeaders(settings),
+        body: JSON.stringify({
+          text: target.prompt,
+          anchorBeats: target.roleFocus ? [target.roleFocus] : [],
+          sourceLanguageCode: 'en-IN',
+          targetLanguageCode: targetLang,
+          mode: 'modern-colloquial',
+          outputScript: roman ? 'roman' : null,
+          model: 'mayura:v1',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Could not translate prompt.');
+      setLocalizedPrompt({
+        scenarioId: target.id,
+        targetLang,
+        roman,
+        loading: false,
+        translatedPrompt: data.translatedText || target.prompt,
+        translatedRoleFocus: data.translatedBeats?.[0] || '',
+        model: data.model || 'mayura:v1',
+        notice: data.notice || '',
+        error: '',
+      });
+    } catch (err) {
+      setLocalizedPrompt({
+        scenarioId: target.id,
+        targetLang,
+        roman,
+        loading: false,
+        translatedPrompt: '',
+        error: err?.message || 'Unable to translate prompt right now.',
+      });
+    }
   };
 
   const handleLaunchScenario = (item, { runSample = false } = {}) => {
     if (!item) return;
     setSelectedScenario(item);
+    setLocalizedPrompt(null);
     const suffix = runSample ? '&sample=1' : '';
     onNavigate(`/app?scenario=${encodeURIComponent(item.id)}${suffix}`);
   };
@@ -985,6 +1102,8 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
             docError={docError}
             onClearProfile={handleClearProfile}
             onLaunchScenario={handleLaunchScenario}
+            onCreateCustomScenario={handleCreateCustomScenario}
+            onDeleteCustomScenario={handleDeleteCustomScenario}
           />
         ) : (
           <>
@@ -1044,7 +1163,9 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
               <ScenarioSetup
                 scenarios={scenarios}
                 selectedScenario={selectedScenario}
-                onSelectScenario={setSelectedScenario}
+                onSelectScenario={handleSelectScenario}
+                onCreateCustomScenario={handleCreateCustomScenario}
+                onDeleteCustomScenario={handleDeleteCustomScenario}
                 activeFilter={activeFilter}
                 onChangeFilter={setActiveFilter}
                 whisperMode={settings.whisperMode}
@@ -1053,6 +1174,9 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
                 onToggleCutMeOff={(v) => handleUpdateSettings({ ...settings, cutMeOff: v })}
                 languageCode={settings.languageCode}
                 onChangeLanguageCode={(v) => handleUpdateSettings({ ...settings, languageCode: v })}
+                localizedPrompt={localizedPrompt}
+                onLocalizePrompt={handleLocalizePrompt}
+                onClearLocalizedPrompt={() => setLocalizedPrompt(null)}
                 hasSarvamKey={hasSarvamKey}
                 onOpenSettings={() => setShowKeyPanel(true)}
                 onOpenScenarios={() => onNavigate('/scenarios')}
@@ -1087,6 +1211,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
                 isDefense={inDefenseMode}
                 defenseFocus={defenseState?.focus || ''}
                 parentTitle={selectedScenario?.title || ''}
+                localizedPrompt={localizedPrompt}
                 whisperMode={settings.whisperMode}
                 cutMeOff={settings.cutMeOff}
                 status={voice.status}

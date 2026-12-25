@@ -1,12 +1,20 @@
-import React, { useEffect } from 'react';
-import { LANGUAGES } from '../data/scenarios.js';
+import React, { useEffect, useRef, useState } from 'react';
+import { base64ToBlobUrl } from '../audio/wavUtils.js';
+import { LANGUAGES, SCENARIO_CATEGORIES } from '../data/scenarios.js';
+import { getSarvamHeaders, loadSettings } from '../lib/storage.js';
 import { DocumentContextDropzone } from './DocumentContextDropzone.jsx';
 import { SarvamAttribution, SarvamLogomark } from './SarvamBrand.jsx';
+
+const PROMPT_TRANSLATE_TARGETS = LANGUAGES.filter(
+  (l) => !['codemix', 'en-IN', 'auto'].includes(l.code)
+);
 
 export function ScenarioSetup({
   scenarios,
   selectedScenario,
   onSelectScenario,
+  onCreateCustomScenario,
+  onDeleteCustomScenario,
   activeFilter,
   onChangeFilter,
   whisperMode,
@@ -15,6 +23,9 @@ export function ScenarioSetup({
   onToggleCutMeOff,
   languageCode,
   onChangeLanguageCode,
+  localizedPrompt = null,
+  onLocalizePrompt,
+  onClearLocalizedPrompt,
   hasSarvamKey = false,
   onOpenSettings,
   onOpenScenarios,
@@ -40,6 +51,15 @@ export function ScenarioSetup({
   onStartSpeaking,
   onRunSampleDemo,
 }) {
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [customPrompt, setCustomPrompt] = useState('');
+  const [customTitle, setCustomTitle] = useState('');
+  const [customCategory, setCustomCategory] = useState('Tough Everyday Conversation');
+  const [customTargetSec, setCustomTargetSec] = useState(45);
+  const [promptRoman, setPromptRoman] = useState(false);
+  const [promptAudioLoading, setPromptAudioLoading] = useState(false);
+  const promptAudioRef = useRef(null);
+
   const tailoredScenarios = scenarios.filter((s) => s.isTailored);
   const tailoredCount = tailoredScenarios.length;
 
@@ -48,6 +68,76 @@ export function ScenarioSetup({
       onChangeFilter('All');
     }
   }, [activeFilter, onChangeFilter, tailoredCount]);
+
+  const activePromptTargetLang = PROMPT_TRANSLATE_TARGETS.some((l) => l.code === languageCode)
+    ? languageCode
+    : localizedPrompt?.targetLang || 'hi-IN';
+  const [promptTargetLang, setPromptTargetLang] = useState(activePromptTargetLang);
+
+  useEffect(() => {
+    if (PROMPT_TRANSLATE_TARGETS.some((l) => l.code === languageCode)) {
+      setPromptTargetLang(languageCode);
+    }
+  }, [languageCode]);
+
+  const handleSaveCustom = (startImmediately = false) => {
+    const cleanPrompt = customPrompt.trim();
+    if (!cleanPrompt || !onCreateCustomScenario) return;
+    onCreateCustomScenario({
+      title: customTitle.trim(),
+      prompt: cleanPrompt,
+      category: customCategory,
+      targetSec: customTargetSec,
+      startImmediately,
+    });
+    setCustomPrompt('');
+    setCustomTitle('');
+    setComposerOpen(false);
+  };
+
+  const handleHearPrompt = async () => {
+    const textToSpeak =
+      localizedPrompt?.translatedPrompt && localizedPrompt?.scenarioId === selectedScenario?.id
+        ? localizedPrompt.translatedPrompt
+        : selectedScenario?.prompt;
+    if (!textToSpeak || promptAudioLoading) return;
+    setPromptAudioLoading(true);
+    try {
+      const settings = loadSettings();
+      const ttsLang =
+        localizedPrompt?.translatedPrompt && localizedPrompt?.scenarioId === selectedScenario?.id
+          ? localizedPrompt.targetLang
+          : languageCode === 'codemix' || languageCode === 'auto'
+            ? 'en-IN'
+            : languageCode;
+      const res = await fetch('/api/sarvam/tts', {
+        method: 'POST',
+        headers: getSarvamHeaders(settings),
+        body: JSON.stringify({
+          text: textToSpeak,
+          languageCode: ttsLang,
+          model: settings.ttsModel || 'bulbul:v4-pro',
+          speaker: settings.speaker || 'simran_en_customer',
+          dictId: settings.pronunciationDictId || '',
+          pace: 1.0,
+        }),
+      });
+      const data = await res.json();
+      if (data.audioBase64 && promptAudioRef.current) {
+        const url = base64ToBlobUrl(data.audioBase64, data.mimeType || 'audio/wav');
+        promptAudioRef.current.src = url;
+        promptAudioRef.current.onended = () => URL.revokeObjectURL(url);
+        await promptAudioRef.current.play().catch(() => {});
+      } else if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(new SpeechSynthesisUtterance(textToSpeak));
+      }
+    } catch {
+      // ignore local audio playback failure
+    } finally {
+      setPromptAudioLoading(false);
+    }
+  };
 
   const filterTabs = [
     { key: 'All', label: 'All Drills' },
@@ -83,16 +173,124 @@ export function ScenarioSetup({
                   Speak cleanly under pressure across everyday conversations, negotiations, pitches, and interviews.
                 </p>
               </div>
-              {onOpenScenarios && (
-                <button
-                  type="button"
-                  onClick={onOpenScenarios}
-                  className="text-xs font-medium text-blue-600 hover:text-blue-800 shrink-0 underline underline-offset-2"
-                >
-                  Full Directory -&gt;
-                </button>
-              )}
+              <div className="flex items-center gap-2 shrink-0">
+                {onCreateCustomScenario && (
+                  <button
+                    type="button"
+                    onClick={() => setComposerOpen((v) => !v)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+                      composerOpen
+                        ? 'bg-zinc-900 text-white border-zinc-900'
+                        : 'bg-white text-zinc-800 border-zinc-200 hover:border-zinc-900'
+                    }`}
+                  >
+                    {composerOpen ? 'Close Composer' : '+ Custom Topic'}
+                  </button>
+                )}
+                {onOpenScenarios && (
+                  <button
+                    type="button"
+                    onClick={onOpenScenarios}
+                    className="text-xs font-medium text-blue-600 hover:text-blue-800 shrink-0 underline underline-offset-2"
+                  >
+                    Full Directory -&gt;
+                  </button>
+                )}
+              </div>
             </div>
+
+            {composerOpen && (
+              <div className="p-3.5 rounded-xl bg-white border border-blue-200/90 shadow-sm space-y-2.5 fade-in">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-zinc-950">Practice Your Own Topic</span>
+                  <span className="text-[11px] text-zinc-500">Saved locally in your scenario deck</span>
+                </div>
+                <div>
+                  <label htmlFor="fm-custom-prompt" className="sr-only">
+                    Custom speaking prompt or scenario
+                  </label>
+                  <textarea
+                    id="fm-custom-prompt"
+                    name="customPrompt"
+                    rows={2}
+                    maxLength={280}
+                    placeholder="Type the question or conversation (e.g., Asking my manager for remote work Friday, or 45s standup on auth migration)"
+                    value={customPrompt}
+                    onChange={(e) => setCustomPrompt(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-zinc-200 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                  />
+                </div>
+                <div className="grid gap-2 sm:grid-cols-12 items-end text-xs">
+                  <div className="sm:col-span-5">
+                    <label htmlFor="fm-custom-title" className="block text-[10.5px] font-medium text-zinc-600 mb-1">
+                      Short Label (optional)
+                    </label>
+                    <input
+                      id="fm-custom-title"
+                      name="customTitle"
+                      type="text"
+                      maxLength={64}
+                      placeholder="e.g. Friday WFH Request"
+                      value={customTitle}
+                      onChange={(e) => setCustomTitle(e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-900"
+                    />
+                  </div>
+                  <div className="sm:col-span-4">
+                    <label htmlFor="fm-custom-category" className="block text-[10.5px] font-medium text-zinc-600 mb-1">
+                      Category
+                    </label>
+                    <select
+                      id="fm-custom-category"
+                      name="customCategory"
+                      value={customCategory}
+                      onChange={(e) => setCustomCategory(e.target.value)}
+                      className="w-full px-2 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-900"
+                    >
+                      {SCENARIO_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="sm:col-span-3">
+                    <label htmlFor="fm-custom-duration" className="block text-[10.5px] font-medium text-zinc-600 mb-1">
+                      Target Timer
+                    </label>
+                    <select
+                      id="fm-custom-duration"
+                      name="customTargetSec"
+                      value={customTargetSec}
+                      onChange={(e) => setCustomTargetSec(Number(e.target.value))}
+                      className="w-full px-2 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-900"
+                    >
+                      <option value={30}>30s Quick</option>
+                      <option value={45}>45s Standard</option>
+                      <option value={60}>60s Pitch</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    disabled={!customPrompt.trim()}
+                    onClick={() => handleSaveCustom(false)}
+                    className="btn btn-ghost btn-sm bg-white border border-zinc-200 disabled:opacity-40"
+                  >
+                    Save &amp; Select
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!customPrompt.trim()}
+                    onClick={() => handleSaveCustom(true)}
+                    className="btn btn-primary btn-sm disabled:opacity-40"
+                  >
+                    Add &amp; Start Speaking -&gt;
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="flex flex-wrap gap-1.5">
               {filterTabs.map((tab) => (
@@ -146,6 +344,11 @@ export function ScenarioSetup({
                       {item.group && !item.isTailored && (
                         <span className="text-[10px] font-medium text-zinc-500">{item.group}</span>
                       )}
+                      {item.isCustom && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          Custom
+                        </span>
+                      )}
                       {item.isTailored && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide bg-blue-50 text-blue-700 border border-blue-200">
                           Document AI
@@ -153,6 +356,19 @@ export function ScenarioSetup({
                       )}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
+                      {item.isCustom && onDeleteCustomScenario && (
+                        <button
+                          type="button"
+                          aria-label={`Remove custom drill ${item.title}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteCustomScenario(item.id);
+                          }}
+                          className="text-[11px] font-bold text-zinc-400 hover:text-red-600 px-1"
+                        >
+                          ×
+                        </button>
+                      )}
                       <span className="text-xs text-zinc-500 font-medium tabular-nums">
                         {item.targetSec || 45}s
                       </span>
@@ -270,6 +486,97 @@ export function ScenarioSetup({
                 </select>
               </div>
             </div>
+
+            {/* Localized Prompt Pre-Capture Bar (Mayura) */}
+            {selectedScenario && onLocalizePrompt && (
+              <div className="p-3 rounded-xl bg-white border border-zinc-200/90 space-y-2 text-xs">
+                <audio ref={promptAudioRef} className="hidden" />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                    <SarvamLogomark tone="dark" size={12} />
+                    <span className="font-semibold text-zinc-900">
+                      Pre-Capture Prompt · Mayura
+                    </span>
+                    <span className="text-zinc-500 hidden sm:inline">
+                      Translate prompt before recording
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <label htmlFor="fm-localize-lang" className="sr-only">
+                      Prompt translation target language
+                    </label>
+                    <select
+                      id="fm-localize-lang"
+                      name="promptTargetLang"
+                      value={promptTargetLang}
+                      onChange={(e) => setPromptTargetLang(e.target.value)}
+                      className="bg-slate-50 border border-zinc-200 rounded-md px-2 py-1 text-[11px] font-medium text-zinc-900"
+                    >
+                      {PROMPT_TRANSLATE_TARGETS.map((l) => (
+                        <option key={l.code} value={l.code}>
+                          {l.label.replace(/\s*\+\s*English/i, '')}
+                        </option>
+                      ))}
+                    </select>
+                    <label className="inline-flex items-center gap-1 px-1.5 py-1 rounded bg-slate-50 border border-zinc-200 text-[11px] text-zinc-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={promptRoman}
+                        onChange={(e) => setPromptRoman(e.target.checked)}
+                        className="accent-blue-600"
+                      />
+                      <span>Roman</span>
+                    </label>
+                    <button
+                      type="button"
+                      disabled={Boolean(localizedPrompt?.loading)}
+                      onClick={() => onLocalizePrompt(promptTargetLang, promptRoman)}
+                      className="btn btn-ghost btn-sm bg-white border border-zinc-200 hover:border-zinc-900 !py-1 !px-2.5 text-[11px]"
+                    >
+                      {localizedPrompt?.loading ? 'Translating…' : 'Localize Prompt'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={promptAudioLoading}
+                      onClick={handleHearPrompt}
+                      className="btn btn-ghost btn-sm bg-white border border-zinc-200 !py-1 !px-2 text-[11px]"
+                      title="Hear this prompt spoken aloud"
+                    >
+                      {promptAudioLoading ? 'Playing…' : 'Hear'}
+                    </button>
+                  </div>
+                </div>
+
+                {localizedPrompt?.scenarioId === selectedScenario?.id && localizedPrompt?.translatedPrompt && (
+                  <div className="p-2.5 rounded-lg bg-blue-50/50 border border-blue-200/80 space-y-1 fade-in">
+                    <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                      <span className="font-mono font-semibold text-blue-800">
+                        {localizedPrompt.model || 'mayura:v1'} · {localizedPrompt.targetLang}
+                        {localizedPrompt.roman ? ' (Roman)' : ''}
+                      </span>
+                      {onClearLocalizedPrompt && (
+                        <button
+                          type="button"
+                          onClick={onClearLocalizedPrompt}
+                          className="text-zinc-500 hover:text-zinc-900 font-medium"
+                        >
+                          Use English
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-xs font-medium text-zinc-900 leading-relaxed">
+                      {localizedPrompt.translatedPrompt}
+                    </p>
+                    {localizedPrompt.notice && (
+                      <p className="text-[10.5px] text-zinc-500">{localizedPrompt.notice}</p>
+                    )}
+                  </div>
+                )}
+                {localizedPrompt?.error && (
+                  <p className="text-[11px] text-rose-700">{localizedPrompt.error}</p>
+                )}
+              </div>
+            )}
 
             <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
               <button
