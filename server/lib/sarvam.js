@@ -294,7 +294,7 @@ export async function synthesizeSpeechSarvam({
     };
   }
 
-  const cleanText = String(text || '').trim().slice(0, 2400);
+  const cleanText = String(text || '').replace(/[_`]+/g, ' ').trim().slice(0, 2400);
   if (!cleanText) {
     throw new Error('TTS text cannot be empty.');
   }

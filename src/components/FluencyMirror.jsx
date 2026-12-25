@@ -101,6 +101,7 @@ export function FluencyMirror({
   cleanedTranscript,
   audioUrl,
   audioBase64,
+  isSample = false,
   settings,
   hasRoleContext,
   onStartRespeak,
@@ -434,6 +435,26 @@ export function FluencyMirror({
           cloned: Boolean(data.cloned),
           model: data.model || 'sarvam-voice-cloning',
           notice: data.notice || '',
+        });
+        setTimeout(() => {
+          clonedAudioRef.current
+            ?.play()
+            .then(() => setClonePlaying(true))
+            .catch(() => {});
+        }, 60);
+      } else if (isSample && scenario?.sampleCrispAudioUrl) {
+        if (cloneUrlRef.current) {
+          URL.revokeObjectURL(cloneUrlRef.current);
+          cloneUrlRef.current = '';
+        }
+        setCloneState({
+          loading: false,
+          audioUrl: scenario.sampleCrispAudioUrl,
+          cloned: false,
+          model: 'bulbul:v4-flash',
+          notice:
+            data.notice ||
+            'Zero-key mode: playing pre-rendered Sarvam speech sample (add your Indus key in Settings to run live Voice Cloning).',
         });
         setTimeout(() => {
           clonedAudioRef.current

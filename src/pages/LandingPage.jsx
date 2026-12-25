@@ -6,9 +6,9 @@ import { getSarvamHeaders, loadSettings } from '../lib/storage.js';
 import { SarvamAttribution, SarvamLogomark, SarvamMotif, SarvamWordmark } from '../components/SarvamBrand.jsx';
 
 const HERO_DIAGNOSTIC_EVENTS = [
-  { id: 'h-1', sec: '5.4s', kind: 'hinglish', tag: 'Hinglish', label: 'matlab', fix: 'that means' },
-  { id: 'h-2', sec: '9.1s', kind: 'filler', tag: 'Filler', label: 'basically', fix: 'cut filler' },
-  { id: 'h-3', sec: '11.2s', kind: 'freeze', tag: 'Freeze', label: '1.5s pause', fix: 'breathe 0.5s' },
+  { id: 'h-1', sec: '1.5s', kind: 'filler', tag: 'Filler', label: 'actually', fix: 'lead cleanly' },
+  { id: 'h-2', sec: '3.6s', kind: 'hinglish', tag: 'Hinglish', label: 'matlab', fix: 'cut bridge' },
+  { id: 'h-3', sec: '7.2s', kind: 'freeze', tag: 'Freeze', label: '1.9s pause', fix: 'breathe 0.5s' },
 ];
 
 const HERO_WAVE_BARS = [
@@ -278,11 +278,35 @@ export function LandingPage({ onNavigateApp }) {
   };
 
   const handlePlayHeroTeaser = async () => {
+    if (playingTeaser && audioRef.current && !audioRef.current.paused) {
+      audioRef.current.pause();
+      setPlayingTeaser(false);
+      return;
+    }
+
     setPlayingTeaser(true);
     const sampleText =
       teaserMode === 'before'
         ? 'Uh hi, actually thanks for the offer, matlab I checked bands and yaar given my work, basically could we move to 24 LPA?'
         : 'Thank you for extending the offer. Based on three years cutting checkout API latency by 38 percent, I am targeting 24 LPA base and ready to sign this week.';
+
+    const staticUrl =
+      teaserMode === 'before'
+        ? '/assets/samples/salary-negotiation-raw.mp3'
+        : '/assets/samples/salary-negotiation-crisp.mp3';
+
+    try {
+      const headRes = await fetch(staticUrl, { method: 'HEAD' });
+      const ct = headRes.headers?.get('content-type') || '';
+      if (headRes.ok && !/text\/html/i.test(ct) && audioRef.current) {
+        audioRef.current.src = staticUrl;
+        audioRef.current.onended = () => setPlayingTeaser(false);
+        await audioRef.current.play();
+        return;
+      }
+    } catch {
+      // fall through cleanly to live Sarvam TTS
+    }
 
     try {
       const settings = loadSettings();
@@ -441,7 +465,12 @@ export function LandingPage({ onNavigateApp }) {
                               type="button"
                               className="fm-teaser-tab"
                               data-active={teaserMode === 'before' ? 'true' : undefined}
-                              onClick={() => setTeaserMode('before')}
+                              onClick={() => {
+                                audioRef.current?.pause();
+                                window.speechSynthesis?.cancel();
+                                setPlayingTeaser(false);
+                                setTeaserMode('before');
+                              }}
                             >
                               Attempt 1 (Raw)
                             </button>
@@ -449,9 +478,14 @@ export function LandingPage({ onNavigateApp }) {
                               type="button"
                               className="fm-teaser-tab"
                               data-active={teaserMode === 'crisp' ? 'true' : undefined}
-                              onClick={() => setTeaserMode('crisp')}
+                              onClick={() => {
+                                audioRef.current?.pause();
+                                window.speechSynthesis?.cancel();
+                                setPlayingTeaser(false);
+                                setTeaserMode('crisp');
+                              }}
                             >
-                              Crisp Self (28s)
+                              Crisp Self (13s)
                             </button>
                           </div>
                           <span className="ui-spacer" />
@@ -460,10 +494,10 @@ export function LandingPage({ onNavigateApp }) {
                             onClick={handlePlayHeroTeaser}
                             className="fm-teaser-play"
                           >
-                            {playingTeaser ? 'Playing...' : 'Listen'}
+                            {playingTeaser ? 'Pause' : 'Listen'}
                           </button>
                           <span className="fm-kpi">
-                            <strong>{teaserMode === 'before' ? '15.2s' : '2.1s'}</strong>
+                            <strong>{teaserMode === 'before' ? '17.3s' : '2.1s'}</strong>
                             <span>to point</span>
                           </span>
                         </div>

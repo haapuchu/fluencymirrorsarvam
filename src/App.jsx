@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { SCENARIOS } from './data/scenarios.js';
 import { useVoiceSession } from './audio/useVoiceSession.js';
-import { buildSampleCadenceWav } from './audio/wavUtils.js';
+import { buildSampleCadenceWav, loadSpeechSampleAsWav } from './audio/wavUtils.js';
 import { ApiKeyPanel } from './components/ApiKeyPanel.jsx';
 import { ScenarioSetup } from './components/ScenarioSetup.jsx';
 import { BlindCapture } from './components/BlindCapture.jsx';
@@ -268,13 +268,14 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
       setSelectedScenario(target);
       setAttemptNumber(1);
       setAttempt2Analysis(null);
-      const targetDur = target.sampleDurationSec || 35;
-      const targetFreezes = target.sampleFreezes || [{ startSec: 11.4, durationSec: 1.7 }];
-      const media = buildSampleCadenceWav({
-        durationSec: targetDur,
+      const rawUrl = target.sampleRawAudioUrl || `/assets/samples/${target.id}-raw.mp3`;
+      const targetFreezes = target.sampleFreezes || [{ startSec: 7.2, durationSec: 1.7 }];
+      const media = await loadSpeechSampleAsWav(rawUrl, {
+        durationSec: target.sampleDurationSec || 19,
         pauses: true,
         freezeWindows: targetFreezes,
       });
+      const targetDur = media.durationSec || target.sampleDurationSec || 19;
       setSampleMedia(media);
 
       await runAnalysis({
@@ -829,6 +830,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
                   cleanedTranscript={sampleMedia ? selectedScenario?.sampleClean : voice.cleanedTranscript}
                   audioUrl={sampleMedia ? sampleMedia.audioUrl : voice.audioUrl}
                   audioBase64={sampleMedia ? sampleMedia.audioBase64 : voice.audioBase64}
+                  isSample={Boolean(sampleMedia)}
                   settings={settings}
                   hasRoleContext={Boolean(dictionaryContext.length || resumeText || jobText)}
                   onStartRespeak={() => beginCapture(2)}

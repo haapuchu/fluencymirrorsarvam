@@ -87,5 +87,79 @@ export function buildSampleCadenceWav({ durationSec = 28, pauses = true, freezeW
     wavBytes,
     audioBase64: uint8ToBase64(wavBytes),
     audioUrl: URL.createObjectURL(new Blob([wavBytes], { type: 'audio/wav' })),
+    durationSec,
+    isRealSpeech: false,
   };
+}
+
+const sampleWavCache = new Map();
+
+export async function loadSpeechSampleAsWav(mp3Url, fallbackOpts = {}) {
+  try {
+    if (!mp3Url || typeof fetch !== 'function') {
+      return buildSampleCadenceWav(fallbackOpts);
+    }
+
+    if (sampleWavCache.has(mp3Url)) {
+      const cached = sampleWavCache.get(mp3Url);
+      return {
+        wavBytes: cached.wavBytes,
+        audioBase64: cached.audioBase64,
+        audioUrl: URL.createObjectURL(new Blob([cached.wavBytes], { type: 'audio/wav' })),
+        durationSec: cached.durationSec,
+        isRealSpeech: true,
+      };
+    }
+
+    const res = await fetch(mp3Url);
+    const contentType = res.headers?.get('content-type') || '';
+    if (!res.ok || /text\/html/i.test(contentType)) {
+      return buildSampleCadenceWav(fallbackOpts);
+    }
+    const arrayBuf = await res.arrayBuffer();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!AudioCtx || !OfflineCtx) {
+      return buildSampleCadenceWav(fallbackOpts);
+    }
+
+    const probeCtx = new AudioCtx();
+    let decoded;
+    try {
+      decoded = await probeCtx.decodeAudioData(arrayBuf.slice(0));
+    } finally {
+      probeCtx.close?.().catch(() => {});
+    }
+
+    const targetRate = 16000;
+    const targetSamples = Math.max(targetRate, Math.ceil(decoded.duration * targetRate));
+    const offline = new OfflineCtx(1, targetSamples, targetRate);
+    const src = offline.createBufferSource();
+    src.buffer = decoded;
+    src.connect(offline.destination);
+    src.start(0);
+
+    const rendered = await offline.startRendering();
+    const floatChannel = rendered.getChannelData(0);
+    const pcm16 = new Int16Array(floatChannel.length);
+    for (let i = 0; i < floatChannel.length; i += 1) {
+      const clamped = Math.max(-1, Math.min(1, floatChannel[i]));
+      pcm16[i] = clamped < 0 ? Math.round(clamped * 32768) : Math.round(clamped * 32767);
+    }
+
+    const wavBytes = encodeWavBytes(pcm16, targetRate);
+    const audioBase64 = uint8ToBase64(wavBytes);
+    const durationSec = Number(decoded.duration.toFixed(2));
+    sampleWavCache.set(mp3Url, { wavBytes, audioBase64, durationSec });
+
+    return {
+      wavBytes,
+      audioBase64,
+      audioUrl: URL.createObjectURL(new Blob([wavBytes], { type: 'audio/wav' })),
+      durationSec,
+      isRealSpeech: true,
+    };
+  } catch {
+    return buildSampleCadenceWav(fallbackOpts);
+  }
 }
