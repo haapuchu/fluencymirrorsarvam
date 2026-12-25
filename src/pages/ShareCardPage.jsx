@@ -250,7 +250,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             <div className="flex flex-wrap items-center gap-2.5">
               <SarvamAttribution tone="dark" prefix="Powered by" size={12} prefixClassName="text-[11px] text-zinc-600" />
               <span className="hidden sm:inline text-zinc-300">|</span>
-              <span>Saaras v4 · Instant Voice Cloning · Bulbul v4 · Sarvam 105B · Sarvam Prism · Document AI</span>
+              <span>Saaras v4 · Instant Voice Cloning · Bulbul v4 · Mayura Translate · Sarvam 105B · Sarvam Prism · Document AI</span>
             </div>
             <div className="flex items-center gap-2.5">
               <SarvamMotif tone="dark" width={72} className="hidden sm:inline-block" />

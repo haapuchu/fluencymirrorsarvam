@@ -1,7 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { base64ToBlobUrl } from '../audio/wavUtils.js';
 import { getSarvamHeaders } from '../lib/storage.js';
+import { LANGUAGES } from '../data/scenarios.js';
 import { SarvamAttribution, SarvamLogomark } from './SarvamBrand.jsx';
+
+const TRANSLATE_TARGETS = LANGUAGES.filter((l) => l.code !== 'codemix').map((l) => ({
+  code: l.code,
+  label: `${l.label.replace(/\s*\+\s*English/i, '')} (${l.code})`,
+}));
 
 function formatClock(sec) {
   const safe = Math.max(0, Math.round(Number(sec) || 0));
@@ -149,6 +155,29 @@ export function FluencyMirror({
     notice: '',
   });
 
+  const defaultTranslateTarget =
+    settings?.languageCode &&
+    settings.languageCode !== 'codemix' &&
+    settings.languageCode !== 'auto'
+      ? settings.languageCode
+      : 'hi-IN';
+  const [translateTarget, setTranslateTarget] = useState(defaultTranslateTarget);
+  const [translateMode, setTranslateMode] = useState('modern-colloquial');
+  const [romanScript, setRomanScript] = useState(false);
+  const [translationState, setTranslationState] = useState({
+    loading: false,
+    error: '',
+    result: null,
+    audioLoading: false,
+    audioUrl: '',
+    cloned: false,
+    model: '',
+    notice: '',
+    playing: false,
+  });
+  const translatedAudioRef = useRef(null);
+  const translatedUrlRef = useRef('');
+
   const rawTrimmed = (rawTranscript || '').trim();
   const cleanTrimmed = (cleanedTranscript || '').trim();
   const totalDurationSec = Math.max(audioDuration || Number(analysis?.durationSec) || 26, 5);
@@ -197,6 +226,21 @@ export function FluencyMirror({
       cloneUrlRef.current = '';
     }
     setCloneState({ loading: false, audioUrl: '', cloned: false, model: '', notice: '' });
+    if (translatedUrlRef.current) {
+      URL.revokeObjectURL(translatedUrlRef.current);
+      translatedUrlRef.current = '';
+    }
+    setTranslationState({
+      loading: false,
+      error: '',
+      result: null,
+      audioLoading: false,
+      audioUrl: '',
+      cloned: false,
+      model: '',
+      notice: '',
+      playing: false,
+    });
   }, [audioUrl, analysis]);
 
   useEffect(() => {
@@ -209,6 +253,10 @@ export function FluencyMirror({
       if (probeUrlRef.current) {
         URL.revokeObjectURL(probeUrlRef.current);
         probeUrlRef.current = '';
+      }
+      if (translatedUrlRef.current) {
+        URL.revokeObjectURL(translatedUrlRef.current);
+        translatedUrlRef.current = '';
       }
       if (window.speechSynthesis) window.speechSynthesis.cancel();
     };
@@ -532,6 +580,158 @@ export function FluencyMirror({
     }
   };
 
+  const handleTranslateScript = async () => {
+    const sourceScript = analysis?.tightenedScript || cleanTrimmed || rawTrimmed;
+    if (!sourceScript) return;
+    if (translatedAudioRef.current && !translatedAudioRef.current.paused) {
+      translatedAudioRef.current.pause();
+    }
+    if (translatedUrlRef.current) {
+      URL.revokeObjectURL(translatedUrlRef.current);
+      translatedUrlRef.current = '';
+    }
+    setTranslationState({
+      loading: true,
+      error: '',
+      result: null,
+      audioLoading: false,
+      audioUrl: '',
+      cloned: false,
+      model: '',
+      notice: '',
+      playing: false,
+    });
+
+    try {
+      const res = await fetch('/api/sarvam/translate', {
+        method: 'POST',
+        headers: getSarvamHeaders(settings),
+        body: JSON.stringify({
+          text: sourceScript,
+          anchorBeats: analysis?.anchorBeats || [],
+          sourceLanguageCode: 'auto',
+          targetLanguageCode: translateTarget,
+          mode: translateMode,
+          outputScript: romanScript && translateTarget !== 'en-IN' ? 'roman' : null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.message || 'Translation failed');
+      setTranslationState((prev) => ({
+        ...prev,
+        loading: false,
+        result: data,
+        notice: data.notice || '',
+      }));
+    } catch (err) {
+      setTranslationState((prev) => ({
+        ...prev,
+        loading: false,
+        error: err.message || 'Could not translate script.',
+      }));
+    }
+  };
+
+  const handlePlayTranslatedVoice = async () => {
+    const resData = translationState.result;
+    if (!resData || translationState.audioLoading) return;
+
+    if (audioRef.current && !audioRef.current.paused) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    }
+    if (clonedAudioRef.current && !clonedAudioRef.current.paused) {
+      clonedAudioRef.current.pause();
+      setClonePlaying(false);
+    }
+
+    if (translationState.audioUrl && translatedAudioRef.current) {
+      if (translatedAudioRef.current.paused) {
+        if (
+          Number.isFinite(translatedAudioRef.current.duration) &&
+          translatedAudioRef.current.currentTime >= translatedAudioRef.current.duration - 0.2
+        ) {
+          translatedAudioRef.current.currentTime = 0;
+        }
+        translatedAudioRef.current
+          .play()
+          .then(() => setTranslationState((prev) => ({ ...prev, playing: true })))
+          .catch(() => {});
+      } else {
+        translatedAudioRef.current.pause();
+        setTranslationState((prev) => ({ ...prev, playing: false }));
+      }
+      return;
+    }
+
+    const spokenText = resData.nativeText || resData.translatedText;
+    if (!spokenText) return;
+
+    setTranslationState((prev) => ({ ...prev, audioLoading: true, notice: '' }));
+    try {
+      const endpoint = audioBase64 ? '/api/sarvam/voice-clone' : '/api/sarvam/tts';
+      const payload = audioBase64
+        ? {
+            audioBase64,
+            text: spokenText,
+            languageCode: resData.targetLanguageCode || translateTarget,
+            speaker: resData.recommendedSpeaker || settings?.speaker || 'simran_en_customer',
+          }
+        : {
+            text: spokenText,
+            languageCode: resData.targetLanguageCode || translateTarget,
+            model: settings?.ttsModel || 'bulbul:v4-flash',
+            speaker: resData.recommendedSpeaker || settings?.speaker || 'simran_en_customer',
+            pace: 1.0,
+          };
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: getSarvamHeaders(settings),
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.audioBase64) {
+        const url = base64ToBlobUrl(data.audioBase64, data.mimeType || 'audio/wav');
+        if (translatedUrlRef.current) URL.revokeObjectURL(translatedUrlRef.current);
+        translatedUrlRef.current = url;
+        setTranslationState((prev) => ({
+          ...prev,
+          audioLoading: false,
+          audioUrl: url,
+          cloned: Boolean(data.cloned),
+          model: data.model || '',
+          notice: data.notice || '',
+        }));
+        setTimeout(() => {
+          translatedAudioRef.current
+            ?.play()
+            .then(() => setTranslationState((prev) => ({ ...prev, playing: true })))
+            .catch(() => {});
+        }, 60);
+      } else {
+        setTranslationState((prev) => ({
+          ...prev,
+          audioLoading: false,
+          model: 'browser-speech',
+          notice: data.notice || 'Playing translated script via local browser speech.',
+        }));
+        if (window.speechSynthesis) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(spokenText);
+          u.lang = resData.targetLanguageCode || translateTarget || 'en-IN';
+          window.speechSynthesis.speak(u);
+        }
+      }
+    } catch (err) {
+      setTranslationState((prev) => ({
+        ...prev,
+        audioLoading: false,
+        error: err.message || 'Could not synthesize translated voice.',
+      }));
+    }
+  };
+
   const transcriptsIdentical = Boolean(rawTrimmed && rawTrimmed === cleanTrimmed);
   const wordCount = (cleanTrimmed || rawTrimmed).split(/\s+/).filter(Boolean).length;
   const onTimeTarget = Number(analysis.timeToPointSec) <= 5;
@@ -556,6 +756,14 @@ export function FluencyMirror({
       <audio
         ref={probeAudioRef}
         onEnded={() => setProbeState((prev) => ({ ...prev, playing: false }))}
+        className="hidden"
+      />
+      <audio
+        ref={translatedAudioRef}
+        src={translationState.audioUrl || undefined}
+        onPlay={() => setTranslationState((prev) => ({ ...prev, playing: true }))}
+        onPause={() => setTranslationState((prev) => ({ ...prev, playing: false }))}
+        onEnded={() => setTranslationState((prev) => ({ ...prev, playing: false }))}
         className="hidden"
       />
 
@@ -972,6 +1180,156 @@ export function FluencyMirror({
                   />
                 </div>
               )}
+
+              {/* Cross-Lingual Practice Panel (Mayura / Sarvam Translate) */}
+              <div className="pt-3 border-t border-zinc-200/80 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <SarvamLogomark tone="dark" size={13} />
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-900">
+                      Cross-Lingual Practice · Mayura / Sarvam Translate
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-zinc-500">
+                    11+ Indian languages &amp; Roman pronunciation
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-end gap-2 text-xs">
+                  <div className="min-w-[165px] flex-1 sm:flex-none">
+                    <label htmlFor="fm-translate-lang" className="block text-[10.5px] font-medium text-zinc-600 mb-1">
+                      Target Language
+                    </label>
+                    <select
+                      id="fm-translate-lang"
+                      name="translateTarget"
+                      value={translateTarget}
+                      onChange={(e) => {
+                        setTranslateTarget(e.target.value);
+                        setTranslationState((prev) => ({ ...prev, result: null, error: '' }));
+                      }}
+                      className="w-full bg-white border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                    >
+                      {TRANSLATE_TARGETS.map((lang) => (
+                        <option key={lang.code} value={lang.code}>
+                          {lang.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="min-w-[140px] flex-1 sm:flex-none">
+                    <label htmlFor="fm-translate-mode" className="block text-[10.5px] font-medium text-zinc-600 mb-1">
+                      Speaking Tone
+                    </label>
+                    <select
+                      id="fm-translate-mode"
+                      name="translateMode"
+                      value={translateMode}
+                      onChange={(e) => setTranslateMode(e.target.value)}
+                      className="w-full bg-white border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                    >
+                      <option value="modern-colloquial">Modern Colloquial</option>
+                      <option value="code-mixed">Code-Mixed (Natural)</option>
+                      <option value="formal">Formal Executive</option>
+                    </select>
+                  </div>
+
+                  {translateTarget !== 'en-IN' && (
+                    <label
+                      htmlFor="fm-translate-roman"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs text-zinc-700 cursor-pointer h-[30px]"
+                    >
+                      <input
+                        id="fm-translate-roman"
+                        type="checkbox"
+                        checked={romanScript}
+                        onChange={(e) => setRomanScript(e.target.checked)}
+                        className="accent-blue-600"
+                      />
+                      <span>Roman script</span>
+                    </label>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={translationState.loading}
+                    onClick={handleTranslateScript}
+                    className="btn btn-primary btn-sm h-[30px] shrink-0"
+                  >
+                    {translationState.loading ? 'Translating…' : 'Translate Script & Beats'}
+                  </button>
+                </div>
+
+                {translationState.error && (
+                  <div className="alert alert-warning text-xs">{translationState.error}</div>
+                )}
+
+                {translationState.result && (
+                  <div className="p-3 rounded-xl bg-blue-50/40 border border-blue-200/80 space-y-2.5 fade-in">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span className="badge bg-zinc-900 text-white">
+                          {translationState.result.model}
+                        </span>
+                        <span className="text-zinc-600 font-mono">
+                          {translationState.result.sourceLanguageCode} -&gt; {translationState.result.targetLanguageCode}
+                        </span>
+                        {translationState.model && (
+                          <span className="badge badge-success">
+                            {formatVoiceEngineLabel(translationState.model, translationState.cloned)}
+                          </span>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={translationState.audioLoading}
+                        onClick={handlePlayTranslatedVoice}
+                        className="btn btn-accent btn-sm shrink-0"
+                      >
+                        <SpeakerIcon size={12} />
+                        <span>
+                          {translationState.audioLoading
+                            ? 'Synthesizing…'
+                            : translationState.audioUrl
+                              ? translationState.playing
+                                ? 'Pause Translated'
+                                : 'Replay Translated'
+                              : audioBase64
+                                ? 'Hear in My Cloned Voice'
+                                : 'Hear Regional Voice'}
+                        </span>
+                      </button>
+                    </div>
+
+                    <p className="text-xs font-medium text-zinc-900 leading-relaxed bg-white rounded-lg p-2.5 border border-blue-100">
+                      {translationState.result.translatedText}
+                    </p>
+
+                    {Array.isArray(translationState.result.translatedBeats) &&
+                      translationState.result.translatedBeats.length > 0 && (
+                        <div className="grid gap-1.5 sm:grid-cols-3 text-[11px]">
+                          {translationState.result.translatedBeats.map((b, i) => (
+                            <div
+                              key={i}
+                              className="p-2 rounded-lg bg-white border border-blue-100 text-zinc-800 leading-snug"
+                            >
+                              <span className="block text-[9.5px] font-semibold uppercase tracking-wider text-blue-700 mb-0.5">
+                                {BEAT_STAGES[i] || `BEAT ${i + 1}`}
+                              </span>
+                              {b}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                    {translationState.notice && (
+                      <p className="text-[11px] text-zinc-600">{translationState.notice}</p>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>

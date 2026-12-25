@@ -35,7 +35,7 @@ export function ApiKeyPanel({
               <SarvamAttribution tone="dark" prefix="" size={11} />
             </div>
             <p className="text-xs text-zinc-500 mt-1">
-              One unified Sarvam AI (Indus) API key powers Saaras v4 STT, Instant Voice Cloning, Bulbul v4, Sarvam 105B, Sarvam Prism, and Document AI.
+              One unified Sarvam AI (Indus) API key powers Saaras v4 STT, Instant Voice Cloning, Bulbul v4, Mayura Translate, Sarvam 105B, Sarvam Prism, and Document AI.
             </p>
           </div>
         </div>

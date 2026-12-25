@@ -868,7 +868,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
             />
             <span className="hidden sm:inline text-slate-300">|</span>
             <span className="hidden sm:inline text-[11px] text-slate-500">
-              Saaras v4 · Instant Voice Cloning · Bulbul v4 · Sarvam 105B · Sarvam Prism · Document AI
+              Saaras v4 · Instant Voice Cloning · Bulbul v4 · Mayura Translate · Sarvam 105B · Sarvam Prism · Document AI
             </span>
           </div>
           <SarvamMotif tone="dark" width={92} />

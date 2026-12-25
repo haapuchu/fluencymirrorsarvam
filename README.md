@@ -16,7 +16,7 @@ Targeted for **Resolution 04 — Learn a New Skill** alongside **Beta Testers** 
 
 ## Sarvam AI Architecture (`sarvamai` SDK · `api.sarvam.ai`)
 
-All six Sarvam AI capabilities are integrated in [`server/lib/sarvam.js`](server/lib/sarvam.js) and [`server/lib/llm.js`](server/lib/llm.js):
+All seven Sarvam AI capabilities are integrated in [`server/lib/sarvam.js`](server/lib/sarvam.js) and [`server/lib/llm.js`](server/lib/llm.js):
 
 | Product / Model | SDK Call / Endpoint | Responsibility |
 |---|---|---|
@@ -26,6 +26,7 @@ All six Sarvam AI capabilities are integrated in [`server/lib/sarvam.js`](server
 | **`sarvam-105b` & `sarvam-105b-conversations`** | `client.chat.completions` (`reasoning_effort: null`, `max_tokens: 2048`) | Generates structured coaching diagnostics, 3 Anchor Beats, 30s tightened script, document-tailored drills, and low-latency live interruptions. |
 | **Sarvam Prism** | `client.decisions.create` (`POST /v2/systemone`, `model: 'sarvam-prism'`) | Computes calibrated rubric scores across `directness`, `structure`, `filler_control`, and `pressure_recovery`. |
 | **Document AI (Sarvam Vision)** | `client.docAi.parse` -> positional `getStatus(job_id)` -> `getResults(job_id)` | Extracts text from PDF resumes, pitch decks, and scanned note images into 50 `saaras:v4` `keyterms` and 3 custom drills. |
+| **Mayura (`mayura:v1` & `sarvam-translate:v1`)** | `client.text.translate` (`POST /api/sarvam/translate`) | Translates tightened 30s scripts and 3 Anchor Beats across 11+ Indian languages and English (colloquial, code-mixed, formal, and Romanized pronunciation). |
 
 ```
 Browser (React + Vite)

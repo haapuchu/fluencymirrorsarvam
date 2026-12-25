@@ -90,6 +90,55 @@ const VOICE_CLONING_LANG_SET = new Set([
   'te-IN',
 ]);
 
+const MAYURA_LANGUAGE_SET = new Set([
+  'bn-IN',
+  'en-IN',
+  'gu-IN',
+  'hi-IN',
+  'kn-IN',
+  'ml-IN',
+  'mr-IN',
+  'od-IN',
+  'pa-IN',
+  'ta-IN',
+  'te-IN',
+]);
+
+const SARVAM_TRANSLATE_LANGUAGE_SET = new Set([
+  ...MAYURA_LANGUAGE_SET,
+  'as-IN',
+  'brx-IN',
+  'doi-IN',
+  'kok-IN',
+  'ks-IN',
+  'mai-IN',
+  'mni-IN',
+  'ne-IN',
+  'sa-IN',
+  'sat-IN',
+  'sd-IN',
+  'ur-IN',
+]);
+
+const REGIONAL_SPEAKER_BY_LANG = {
+  'en-IN': 'simran_en_customer',
+  'hi-IN': 'shubh_enhi_companion',
+  'bn-IN': 'arnab_bn_conversation',
+  'ta-IN': 'gokul_ta_narration',
+  'te-IN': 'kavitha_te_conversation',
+  'kn-IN': 'chaitra_kn_conversation',
+  'mr-IN': 'ishita_mr_conversational',
+  'gu-IN': 'pooja_gu_conversational',
+  'pa-IN': 'anand_pa_conversation',
+  'ml-IN': 'simran_en_customer',
+  'od-IN': 'simran_en_customer',
+};
+
+export function pickRegionalSpeaker(languageCode = 'en-IN', fallbackSpeaker = 'simran_en_customer') {
+  const norm = normalizeTtsLanguage(languageCode);
+  return REGIONAL_SPEAKER_BY_LANG[norm] || normalizeV4Speaker(fallbackSpeaker);
+}
+
 export function resolveSarvamKey(req) {
   return (
     req?.headers?.['x-sarvam-key']?.toString().trim() ||
@@ -882,6 +931,167 @@ export async function createPronunciationDictSarvam({
   }
 
   return response.json();
+}
+
+function normalizeTranslateTarget(code = 'hi-IN') {
+  const mapped = code === 'codemix' || code === 'hi' ? 'hi-IN' : code === 'en' ? 'en-IN' : code;
+  return SARVAM_TRANSLATE_LANGUAGE_SET.has(mapped) ? mapped : 'hi-IN';
+}
+
+function normalizeTranslateSource(code = 'auto', model = 'mayura:v1') {
+  if (!code || code === 'auto' || code === 'unknown' || code === 'codemix') {
+    return model === 'mayura:v1' ? 'auto' : 'en-IN';
+  }
+  const mapped = STT_LANGUAGE_MAP[code] || code;
+  if (SARVAM_TRANSLATE_LANGUAGE_SET.has(mapped)) return mapped;
+  return model === 'mayura:v1' ? 'auto' : 'en-IN';
+}
+
+/**
+ * 7. Mayura (mayura:v1) / Sarvam Translate (sarvam-translate:v1) for cross-lingual speech scripts
+ */
+export async function translateTextSarvam({
+  apiKey,
+  text = '',
+  anchorBeats = [],
+  sourceLanguageCode = 'auto',
+  targetLanguageCode = 'hi-IN',
+  mode = 'modern-colloquial',
+  outputScript = null,
+  model = 'mayura:v1',
+  clientOverride = null,
+}) {
+  const cleanText = String(text || '').trim();
+  const cleanBeats = Array.isArray(anchorBeats)
+    ? anchorBeats.map((b) => String(b || '').trim()).filter(Boolean).slice(0, 3)
+    : [];
+
+  if (!cleanText && cleanBeats.length === 0) {
+    throw new Error('Text or anchor beats are required for translation.');
+  }
+
+  const target = normalizeTranslateTarget(targetLanguageCode);
+  const useSarvamTranslate =
+    model === 'sarvam-translate:v1' ||
+    !MAYURA_LANGUAGE_SET.has(target) ||
+    cleanText.length > 950;
+  const activeModel = useSarvamTranslate ? 'sarvam-translate:v1' : 'mayura:v1';
+  const source = normalizeTranslateSource(sourceLanguageCode, activeModel);
+  const safeMode =
+    activeModel === 'mayura:v1' &&
+    ['formal', 'classic-colloquial', 'modern-colloquial', 'code-mixed'].includes(mode)
+      ? mode
+      : 'formal';
+  const safeScript =
+    activeModel === 'mayura:v1' &&
+    target !== 'en-IN' &&
+    ['roman', 'fully-native', 'spoken-form-in-native'].includes(outputScript)
+      ? outputScript
+      : null;
+
+  const recommendedSpeaker = pickRegionalSpeaker(target);
+  const client = clientOverride || createSarvamClient(apiKey);
+  if (!client) {
+    return {
+      ok: true,
+      fallbackUsed: true,
+      model: 'local-fallback',
+      sourceLanguageCode: source,
+      targetLanguageCode: target,
+      mode: safeMode,
+      outputScript: safeScript,
+      translatedText: cleanText,
+      nativeText: cleanText,
+      translatedBeats: cleanBeats,
+      recommendedSpeaker,
+      notice: 'Add SARVAM_API_KEY in Settings or .env to translate live with Mayura / Sarvam Translate.',
+    };
+  }
+
+  if (source !== 'auto' && source === target && !safeScript) {
+    return {
+      ok: true,
+      fallbackUsed: false,
+      model: activeModel,
+      sourceLanguageCode: source,
+      targetLanguageCode: target,
+      mode: safeMode,
+      outputScript: safeScript,
+      translatedText: cleanText,
+      nativeText: cleanText,
+      translatedBeats: cleanBeats,
+      recommendedSpeaker,
+      notice: `Script already targets ${target}.`,
+    };
+  }
+
+  const callTranslate = async (input, scriptOverride = safeScript) => {
+    const snippet = activeModel === 'mayura:v1' ? input.slice(0, 980) : input.slice(0, 1950);
+    const req = {
+      input: snippet,
+      source_language_code: source,
+      target_language_code: target,
+      model: activeModel,
+      mode: safeMode,
+      numerals_format: 'international',
+      ...(scriptOverride ? { output_script: scriptOverride } : {}),
+    };
+    const res = await client.text.translate(req);
+    return {
+      translatedText: res?.translated_text || snippet,
+      detectedSource: res?.source_language_code || source,
+      requestId: res?.request_id || null,
+    };
+  };
+
+  try {
+    const mainTask = cleanText ? callTranslate(cleanText, safeScript) : Promise.resolve({ translatedText: '', detectedSource: source });
+    const nativeTask =
+      cleanText && safeScript === 'roman'
+        ? callTranslate(cleanText, null).catch(() => null)
+        : Promise.resolve(null);
+    const beatTasks = cleanBeats.map((beat) =>
+      callTranslate(beat, safeScript).catch(() => ({ translatedText: beat }))
+    );
+
+    const [mainRes, nativeRes, ...beatResults] = await Promise.all([
+      mainTask,
+      nativeTask,
+      ...beatTasks,
+    ]);
+
+    return {
+      ok: true,
+      fallbackUsed: false,
+      model: activeModel,
+      sourceLanguageCode: mainRes.detectedSource || source,
+      targetLanguageCode: target,
+      mode: safeMode,
+      outputScript: safeScript,
+      translatedText: mainRes.translatedText,
+      nativeText: nativeRes?.translatedText || mainRes.translatedText,
+      translatedBeats: beatResults.map((b) => b.translatedText),
+      recommendedSpeaker,
+      requestId: mainRes.requestId || null,
+    };
+  } catch (err) {
+    return {
+      ok: true,
+      fallbackUsed: true,
+      model: 'local-fallback',
+      sourceLanguageCode: source,
+      targetLanguageCode: target,
+      mode: safeMode,
+      outputScript: safeScript,
+      translatedText: cleanText,
+      nativeText: cleanText,
+      translatedBeats: cleanBeats,
+      recommendedSpeaker,
+      notice: isAuthOrQuotaError(err)
+        ? 'Sarvam credits/auth unavailable for translation; showing original text.'
+        : `Mayura translate fallback active (${String(err?.message || '').slice(0, 100)}).`,
+    };
+  }
 }
 
 export { extractLocalResumeContext };

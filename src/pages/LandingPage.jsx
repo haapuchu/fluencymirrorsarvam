@@ -445,7 +445,7 @@ export function LandingPage({ onNavigateApp }) {
                   <a className="btn btn--secondary" href="#workflow">See how it works</a>
                 </div>
                 <dl className="hero-facts">
-                  <div><dt>Sarvam Stack</dt><dd>6 Native Models</dd></div>
+                  <div><dt>Sarvam Stack</dt><dd>7 Native Products</dd></div>
                   <div><dt>Voice Mirror</dt><dd>Cloned Crisp Self</dd></div>
                   <div><dt>Hostel Mode</dt><dd>3.2x mic boost</dd></div>
                 </dl>
@@ -792,13 +792,13 @@ export function LandingPage({ onNavigateApp }) {
                     <span className="fm-card-badge" aria-hidden="true">
                       <img className="ic ic-20" src="/assets/icons/saaras.svg" alt="" width="20" height="20" loading="lazy" />
                     </span>
-                    <h3>Saaras v4 Dual-Mode STT</h3>
+                    <h3>Saaras v4 + Mayura Cross-Lingual</h3>
                   </div>
-                  <p>Runs verbatim capture for filler exposure alongside codemix across 22 Indian languages with 50 keyterms.</p>
+                  <p>Runs verbatim capture for filler exposure alongside Mayura translation across 11+ Indian languages with 50 keyterms.</p>
                 </div>
                 <div className="fm-card-meta">
                   <span className="fm-card-pill fm-card-pill--accent">saaras:v4</span>
-                  <span className="fm-card-pill">Word Timestamps</span>
+                  <span className="fm-card-pill">mayura:v1</span>
                 </div>
               </article>
 

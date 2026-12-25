@@ -20,6 +20,7 @@ import {
   streamSpeechSarvam,
   synthesizeSpeechSarvam,
   transcribeSpeechSarvam,
+  translateTextSarvam,
 } from './lib/sarvam.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -47,6 +48,8 @@ export function createApp() {
         'sarvam-prism',
         'sarvam-voice-cloning',
         'sarvam-doc-ai',
+        'mayura:v1',
+        'sarvam-translate:v1',
       ],
       speakers: V4_SPEAKERS,
     });
@@ -229,6 +232,42 @@ export function createApp() {
       return res.status(500).json({
         error: 'PRONUNCIATION_DICT_ERROR',
         message: err?.message || 'Failed to create pronunciation dictionary.',
+      });
+    }
+  });
+
+  app.post('/api/sarvam/translate', async (req, res) => {
+    try {
+      const apiKey = resolveSarvamKey(req);
+      const {
+        text = '',
+        anchorBeats = [],
+        sourceLanguageCode = 'auto',
+        targetLanguageCode = 'hi-IN',
+        mode = 'modern-colloquial',
+        outputScript = null,
+        model = 'mayura:v1',
+      } = req.body || {};
+
+      if (!String(text || '').trim() && (!Array.isArray(anchorBeats) || anchorBeats.length === 0)) {
+        return res.status(400).json({ error: 'TEXT_REQUIRED', message: 'Provide text or anchor beats to translate.' });
+      }
+
+      const result = await translateTextSarvam({
+        apiKey,
+        text,
+        anchorBeats,
+        sourceLanguageCode,
+        targetLanguageCode,
+        mode,
+        outputScript,
+        model,
+      });
+      return res.json(result);
+    } catch (err) {
+      return res.status(500).json({
+        error: 'TRANSLATE_ERROR',
+        message: err?.message || 'Mayura translation failed.',
       });
     }
   });

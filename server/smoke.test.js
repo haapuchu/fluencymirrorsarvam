@@ -8,6 +8,7 @@ import {
   parseDocumentSarvam,
   scoreWithSarvamPrism,
   synthesizeSpeechSarvam,
+  translateTextSarvam,
 } from './lib/sarvam.js';
 import { buildSyntheticSilenceWav, splitWavIntoChunks } from './lib/wavHelper.js';
 
@@ -30,6 +31,8 @@ try {
   assert.equal(health.engine, 'sarvam-ai');
   assert.ok(Array.isArray(health.products) && health.products.includes('saaras:v4'));
   assert.ok(health.products.includes('sarvam-prism'));
+  assert.ok(health.products.includes('mayura:v1'));
+  assert.ok(health.products.includes('sarvam-translate:v1'));
   assert.ok(Array.isArray(health.speakers) && health.speakers.length >= 10);
 
   // 2. Analyze returns deterministic diagnostics + valid Sarvam Prism schema without keys
@@ -322,6 +325,66 @@ try {
   assert.ok(devanagariWords.includes('मतलब'));
   assert.ok(devanagariWords.includes('बेसिकली'));
   assert.ok(devanagariWords.includes('एक्चुअली'));
+
+  // 11. Mayura / Sarvam Translate endpoint (zero-key fallback + mocked mayura:v1 + sarvam-translate:v1 routing)
+  const zeroKeyTransRes = await fetch(`${baseUrl}/api/sarvam/translate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text: 'Thank you for extending the offer. I am targeting 24 LPA base.',
+      anchorBeats: ['Lead: Target 24 LPA base', 'Proof: Cut latency 38%', 'Impact: Ready this week'],
+      targetLanguageCode: 'hi-IN',
+      mode: 'modern-colloquial',
+    }),
+  });
+  assert.equal(zeroKeyTransRes.status, 200);
+  const zeroKeyTrans = await zeroKeyTransRes.json();
+  assert.equal(zeroKeyTrans.ok, true);
+  assert.equal(zeroKeyTrans.fallbackUsed, true);
+  assert.equal(zeroKeyTrans.translatedBeats.length, 3);
+
+  const mayuraCalls = [];
+  const mockMayura = await translateTextSarvam({
+    apiKey: 'mock_key',
+    text: 'Thank you for extending the offer.',
+    anchorBeats: ['Target 24 LPA base'],
+    sourceLanguageCode: 'auto',
+    targetLanguageCode: 'ta-IN',
+    mode: 'modern-colloquial',
+    outputScript: 'roman',
+    clientOverride: {
+      text: {
+        translate: async (req) => {
+          mayuraCalls.push(req);
+          if (req.output_script === 'roman') {
+            return { translated_text: 'Salukai mikka nandri.', source_language_code: 'en-IN', request_id: 'tr_1' };
+          }
+          return { translated_text: 'சலுகைக்கு நன்றி.', source_language_code: 'en-IN', request_id: 'tr_2' };
+        },
+      },
+    },
+  });
+  assert.equal(mockMayura.model, 'mayura:v1');
+  assert.equal(mockMayura.translatedText, 'Salukai mikka nandri.');
+  assert.equal(mockMayura.nativeText, 'சலுகைக்கு நன்றி.');
+  assert.equal(mockMayura.recommendedSpeaker, 'gokul_ta_narration');
+  assert.ok(mayuraCalls.some((c) => c.output_script === 'roman'));
+
+  const mockSarvamTranslate = await translateTextSarvam({
+    apiKey: 'mock_key',
+    text: 'Hello team, ready to ship today.',
+    targetLanguageCode: 'as-IN',
+    clientOverride: {
+      text: {
+        translate: async (req) => {
+          assert.equal(req.model, 'sarvam-translate:v1');
+          assert.equal(req.source_language_code, 'en-IN');
+          return { translated_text: 'নমস্কাৰ দল', request_id: 'tr_as_1' };
+        },
+      },
+    },
+  });
+  assert.equal(mockSarvamTranslate.model, 'sarvam-translate:v1');
 
   console.log('ALL FLUENCY MIRROR V2 BACKEND SMOKE TESTS PASSED', {
     productsCount: health.products.length,
