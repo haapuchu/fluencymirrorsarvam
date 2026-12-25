@@ -15,10 +15,11 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
   const [loading, setLoading] = useState(() => !loadShareCard(shareId));
   const [copiedMode, setCopiedMode] = useState('');
   const [format, setFormat] = useState('landscape'); // 'landscape' | 'portrait'
-  const [theme, setTheme] = useState('obsidian'); // 'obsidian' | 'daylight'
+  const [theme, setTheme] = useState('obsidian'); // 'obsidian' | 'ivory' | 'transparent'
   const [speakerHandle, setSpeakerHandle] = useState(() => loadSpeakerHandle());
   const [exportStatus, setExportStatus] = useState('');
   const [renderingCanvas, setRenderingCanvas] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -75,7 +76,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
   if (loading) {
     return (
       <div className="max-w-xl mx-auto card p-8 text-center text-xs text-zinc-500">
-        Loading Shareable Delta Card…
+        Loading Spoken Clarity Summary…
       </div>
     );
   }
@@ -85,7 +86,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
       <div className="max-w-xl mx-auto card p-8 text-center space-y-3">
         <h1 className="text-lg font-semibold text-zinc-900">Share Card Not Found Locally</h1>
         <p className="text-xs text-zinc-500">
-          Share cards are stored locally in your browser (IndexedDB + localStorage). View the sample Delta Card or complete a drill first.
+          Share cards are stored locally in your browser (IndexedDB + localStorage). View the sample card or complete a drill first.
         </p>
         <div className="flex justify-center gap-2 pt-2">
           <button type="button" onClick={() => onNavigate('/share/demo')} className="btn btn-ghost btn-sm bg-white">
@@ -119,8 +120,8 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
   ].join('\n');
 
   const shortPost = [
-    `${tier.tierCode} (${effectiveCard.streakDays}-day streak) on "${effectiveCard.scenarioTitle}" with @SarvamAI:`,
-    `Time-to-Point ${a1.timeToPointSec}s -> ${a2.timeToPointSec}s | Sarvam Prism ${a1.prismScore} -> ${a2.prismScore}/100 (+${prismDelta}).`,
+    `${effectiveCard.streakDays}-day streak on Fluency Mirror with @SarvamAI (${effectiveCard.scenarioTitle}):`,
+    `Time-to-Point ${a1.timeToPointSec}s -> ${a2.timeToPointSec}s | Sarvam Prism ${a1.prismScore} -> ${a2.prismScore}/100.`,
     `#SarvamYearEndHackathon @SarvamForDevs`,
   ].join('\n');
 
@@ -149,12 +150,8 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
       a.download = `fluency-mirror-${slug}-${format}-${theme}.png`;
       a.click();
       setExportStatus(`Downloaded ${format === 'portrait' ? '1080×1350' : '1200×630'} PNG`);
-      setTimeout(() => {
-        URL.revokeObjectURL(url);
-      }, 2800);
-      setTimeout(() => {
-        setExportStatus('');
-      }, 4500);
+      setTimeout(() => URL.revokeObjectURL(url), 2800);
+      setTimeout(() => setExportStatus(''), 4500);
     } catch (err) {
       setExportStatus(err?.message || 'Unable to export PNG.');
     }
@@ -163,16 +160,16 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
   const handleCopyImage = async () => {
     try {
       if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
-        setExportStatus('Browser blocked direct image clipboard—use Download PNG instead.');
+        setExportStatus('Browser blocked image clipboard — click Download Flex PNG instead.');
         return;
       }
       setExportStatus('Copying PNG…');
       const blob = await renderShareCardToBlob(effectiveCard, { format, theme, speakerHandle });
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-      setExportStatus('PNG copied—paste directly into X or LinkedIn');
-      setTimeout(() => setExportStatus(''), 2800);
+      setExportStatus('Copied 2× PNG — paste directly into X or LinkedIn');
+      setTimeout(() => setExportStatus(''), 3500);
     } catch {
-      setExportStatus('Image clipboard blocked by browser—click Download PNG Flex Card.');
+      setExportStatus('Image clipboard blocked — click Download Flex PNG.');
     }
   };
 
@@ -181,50 +178,53 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
   const hasRubricDims =
     p1?.directness?.score !== undefined && p2?.directness?.score !== undefined;
 
+  const checkerboardStyle =
+    theme === 'transparent'
+      ? {
+          backgroundColor: '#1e293b',
+          backgroundImage:
+            'linear-gradient(45deg, #0f172a 25%, transparent 25%), linear-gradient(-45deg, #0f172a 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #0f172a 75%), linear-gradient(-45deg, transparent 75%, #0f172a 75%)',
+          backgroundSize: '20px 20px',
+          backgroundPosition: '0 0, 0 10px, 10px -10px, -10px 0px',
+        }
+      : undefined;
+
   return (
-    <div className="max-w-4xl mx-auto space-y-5 fade-in min-w-0">
-      {/* Header + Action Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 fm-no-print">
+    <div className="max-w-5xl mx-auto space-y-5 fade-in min-w-0">
+      {/* Calm Gallery Header */}
+      <div className="flex flex-wrap items-end justify-between gap-3 fm-no-print">
         <div>
-          <div className="flex flex-wrap items-center gap-2 mb-1">
-            <span className="badge badge-neutral">Before &amp; After Flex Card</span>
-            <span className="badge bg-zinc-900 text-white font-mono">
-              {tier.tierCode} · {tier.tierLabel}
-            </span>
+          <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-zinc-500">
+            Spoken Clarity Certificate · {tier.tierCode}
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-zinc-950 tracking-tight">
-            Measured Spoken Clarity Delta
+          <h1 className="text-xl sm:text-2xl font-bold text-zinc-950 tracking-tight mt-0.5">
+            Shareable Progress Artifact
           </h1>
         </div>
-        <div className="flex flex-wrap gap-2">
+
+        <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={handleDownloadPng} className="btn btn-primary btn-sm">
-            Download PNG Flex Card
+            Download Flex PNG
           </button>
-          <button type="button" onClick={handleCopyImage} className="btn btn-accent btn-sm">
-            Copy PNG Image
+          <button type="button" onClick={handleCopyImage} className="btn btn-ghost btn-sm bg-white border border-zinc-200">
+            Copy Image
           </button>
-          <button type="button" onClick={() => handleCopyText(shortPost, 'short')} className="btn btn-ghost btn-sm bg-white">
-            {copiedMode === 'short' ? 'Copied X Post' : 'Copy X Post'}
+          <button type="button" onClick={() => handleCopyText(shortPost, 'short')} className="btn btn-ghost btn-sm bg-white border border-zinc-200">
+            {copiedMode === 'short' ? 'Copied X Caption' : 'Copy X Caption'}
           </button>
-          <button type="button" onClick={() => handleCopyText(shareSummary, 'full')} className="btn btn-ghost btn-sm bg-white">
-            {copiedMode === 'full' ? 'Copied Summary' : 'Copy Summary'}
-          </button>
-          <button type="button" onClick={() => window.print()} className="btn btn-ghost btn-sm bg-white">
-            Print / PDF
-          </button>
-          <button type="button" onClick={() => onNavigate('/app')} className="btn btn-ghost btn-sm bg-white">
+          <button type="button" onClick={() => onNavigate('/app')} className="btn btn-ghost btn-sm text-zinc-600">
             New Drill -&gt;
           </button>
         </div>
       </div>
 
-      {/* Strava / Duolingo Flex Studio Customizer + Live Canvas Preview */}
-      <div className="card p-4 sm:p-5 space-y-4 fm-no-print">
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-zinc-100 pb-3.5">
-          <div className="flex flex-wrap items-end gap-3">
+      {/* Minimal Gallery Stage & Finish Switcher */}
+      <div className="card p-4 sm:p-6 space-y-4 fm-no-print">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-zinc-100 pb-4">
+          <div className="flex flex-wrap items-end gap-4">
             <div>
-              <span className="block text-[10.5px] font-semibold uppercase tracking-wide text-zinc-500 mb-1">
-                Export Layout
+              <span className="block text-[10.5px] font-mono uppercase tracking-wider text-zinc-500 mb-1.5">
+                Format
               </span>
               <div className="inline-flex rounded-lg bg-zinc-100 p-0.5 border border-zinc-200">
                 <button
@@ -236,7 +236,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                       : 'text-zinc-600 hover:text-zinc-900'
                   }`}
                 >
-                  Wide (1200×630)
+                  Wide · 1200×630
                 </button>
                 <button
                   type="button"
@@ -247,14 +247,14 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                       : 'text-zinc-600 hover:text-zinc-900'
                   }`}
                 >
-                  Story (1080×1350)
+                  Story · 1080×1350
                 </button>
               </div>
             </div>
 
             <div>
-              <span className="block text-[10.5px] font-semibold uppercase tracking-wide text-zinc-500 mb-1">
-                Surface Finish
+              <span className="block text-[10.5px] font-mono uppercase tracking-wider text-zinc-500 mb-1.5">
+                Edition
               </span>
               <div className="inline-flex rounded-lg bg-zinc-100 p-0.5 border border-zinc-200">
                 <button
@@ -266,198 +266,165 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                       : 'text-zinc-600 hover:text-zinc-900'
                   }`}
                 >
-                  Obsidian
+                  Noir
                 </button>
                 <button
                   type="button"
-                  onClick={() => setTheme('daylight')}
+                  onClick={() => setTheme('ivory')}
                   className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
-                    theme === 'daylight'
+                    theme === 'ivory'
+                      ? 'bg-[#f5f2eb] text-zinc-950 shadow-sm'
+                      : 'text-zinc-600 hover:text-zinc-900'
+                  }`}
+                >
+                  Ivory Paper
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTheme('transparent')}
+                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+                    theme === 'transparent'
                       ? 'bg-white text-zinc-950 shadow-sm'
                       : 'text-zinc-600 hover:text-zinc-900'
                   }`}
                 >
-                  Daylight
+                  Clear Overlay
                 </button>
               </div>
             </div>
 
-            <div className="min-w-[175px]">
+            <div className="min-w-[190px]">
               <label
                 htmlFor="fm-speaker-handle"
-                className="block text-[10.5px] font-semibold uppercase tracking-wide text-zinc-500 mb-1"
+                className="block text-[10.5px] font-mono uppercase tracking-wider text-zinc-500 mb-1.5"
               >
-                Handle / Name on Card
+                Attribution Tag
               </label>
               <input
                 id="fm-speaker-handle"
                 name="speakerHandle"
                 type="text"
                 maxLength={36}
-                placeholder="@yourhandle (optional)"
+                placeholder="Your @handle (optional)"
                 value={speakerHandle}
                 onChange={(e) => {
                   const val = e.target.value;
                   setSpeakerHandle(val);
                   saveSpeakerHandle(val);
                 }}
-                className="w-full px-2.5 py-1 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                className="w-full px-2.5 py-1 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/15 focus:border-zinc-900"
               />
             </div>
           </div>
 
-          <div className="text-[11px] font-medium text-zinc-500">
+          <div className="text-[11px] font-mono text-zinc-500">
             {exportStatus ? (
               <span className="text-emerald-700 font-semibold">{exportStatus}</span>
             ) : renderingCanvas ? (
-              'Updating hi-DPI card…'
+              'Rendering 2× hi-DPI artifact…'
+            ) : theme === 'transparent' ? (
+              'Transparent PNG overlay · Strava-ready'
             ) : (
-              '2× Retina PNG · Official Sarvam SVG Seal'
+              '2× PNG · Print-sharp Sarvam Seal'
             )}
           </div>
         </div>
 
-        <div className="flex justify-center bg-slate-100/80 border border-slate-200/80 rounded-xl p-3 sm:p-5 overflow-hidden">
+        <div
+          style={checkerboardStyle}
+          className="flex justify-center rounded-xl border border-slate-200/80 bg-slate-100/70 p-4 sm:p-7 overflow-hidden"
+        >
           <canvas
             id="fm-share-canvas-preview"
             ref={canvasRef}
             role="img"
             aria-label={`Shareable spoken clarity card for ${effectiveCard.scenarioTitle}: Sarvam Prism ${a1.prismScore} to ${a2.prismScore}, Time-to-Point ${a1.timeToPointSec}s to ${a2.timeToPointSec}s`}
-            className={`block h-auto rounded-xl shadow-lg transition-all ${
-              format === 'portrait' ? 'w-full max-w-[440px]' : 'w-full max-w-[820px]'
-            }`}
+            className={`block h-auto rounded-lg shadow-2xl transition-all ${
+              format === 'portrait' ? 'w-full max-w-[430px]' : 'w-full max-w-[860px]'
+            } ${theme === 'transparent' ? 'shadow-none' : ''}`}
           />
         </div>
       </div>
 
-      {/* Accessible DOM / Print-Ready Verified Telemetry Breakdown */}
-      <div className="fm-grain-stage rounded-2xl p-3 sm:p-5">
-        <div className="card p-5 sm:p-7 space-y-5 shadow-md">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-100 pb-4">
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="badge bg-zinc-900 text-white inline-flex items-center gap-1.5">
-                  <SarvamLogomark tone="light" size={11} />
-                  <span>Fluency Mirror</span>
-                </span>
-                <span className="badge badge-neutral">{effectiveCard.category}</span>
-                <span className="badge bg-amber-50 text-amber-800 border border-amber-200 font-mono">
-                  {effectiveCard.streakDays}-DAY STREAK
-                </span>
-                <SarvamAttribution
-                  tone="dark"
-                  prefix="Verified by"
-                  size={11}
-                  className="px-2 py-0.5 rounded-full bg-slate-50 border border-slate-200/80 text-[11px]"
-                />
-              </div>
-              <h2 className="mt-2 text-xl font-bold text-zinc-950">{effectiveCard.scenarioTitle}</h2>
-              <p className="text-xs text-zinc-500 mt-0.5">
-                {tier.tierCode} · {tier.headline} · Evaluated with Sarvam Prism ({effectiveCard.languageCode || 'codemix'})
-              </p>
-            </div>
-            <div className="flex items-center gap-3 shrink-0">
-              <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-right">
-                <div className="text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
-                  Prism Gain
-                </div>
-                <div className="font-mono text-xl font-bold text-emerald-700">
-                  {prismDelta >= 0 ? `+${prismDelta}` : prismDelta} pts
-                </div>
-              </div>
-            </div>
+      {/* Collapsible Full Session Telemetry & Print View (keeps page crisp above the fold) */}
+      <div className="card p-4 sm:p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 fm-no-print">
+          <button
+            type="button"
+            onClick={() => setShowDetails((v) => !v)}
+            className="text-xs font-semibold text-zinc-800 hover:text-zinc-950 flex items-center gap-2"
+          >
+            <span>{showDetails ? 'Hide Full Session Transcript & Print View' : 'Show Full Session Transcript, Anchor Beats & Print View'}</span>
+          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => handleCopyText(shareSummary, 'full')} className="btn btn-ghost btn-sm bg-white">
+              {copiedMode === 'full' ? 'Copied Summary' : 'Copy Full Summary'}
+            </button>
+            <button type="button" onClick={() => window.print()} className="btn btn-ghost btn-sm bg-white">
+              Print / Save PDF
+            </button>
           </div>
+        </div>
 
-          <div className="grid gap-3 sm:grid-cols-4 text-center">
-            <div className="p-3 rounded-lg bg-slate-50 border border-zinc-200">
-              <div className="metric-label">Time to Point</div>
-              <div className="font-mono text-lg font-bold text-zinc-950">
-                {a1.timeToPointSec}s -&gt; {a2.timeToPointSec}s
-              </div>
-            </div>
-            <div className="p-3 rounded-lg bg-slate-50 border border-zinc-200">
-              <div className="metric-label">Crutches / Min</div>
-              <div className="font-mono text-lg font-bold text-zinc-950">
-                {a1.crutchesPerMin} -&gt; {a2.crutchesPerMin}
-              </div>
-            </div>
-            <div className="p-3 rounded-lg bg-slate-50 border border-zinc-200">
-              <div className="metric-label">Freezes</div>
-              <div className="font-mono text-lg font-bold text-zinc-950">
-                {a1.freezeCount} -&gt; {a2.freezeCount}
-              </div>
-            </div>
-            <div className="p-3 rounded-lg bg-slate-50 border border-zinc-200">
-              <div className="metric-label">Sarvam Prism</div>
-              <div className="font-mono text-lg font-bold text-blue-700">
-                {a1.prismScore} -&gt; {a2.prismScore}
-              </div>
-            </div>
-          </div>
-
-          {hasRubricDims && (
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-zinc-200/80 text-xs">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-                Calibrated Rubric
-              </span>
-              <div className="flex flex-wrap gap-2.5 font-mono text-[11px] text-zinc-700">
-                <span>
-                  Directness {Number(p1.directness.score).toFixed(1)} -&gt;{' '}
-                  <strong className="text-zinc-950">{Number(p2.directness.score).toFixed(1)}</strong>
-                </span>
-                <span>·</span>
-                <span>
-                  Structure {Number(p1.structure.score).toFixed(1)} -&gt;{' '}
-                  <strong className="text-zinc-950">{Number(p2.structure.score).toFixed(1)}</strong>
-                </span>
-                <span>·</span>
-                <span>
-                  Fillers {Number(p1.filler_control.score).toFixed(1)} -&gt;{' '}
-                  <strong className="text-zinc-950">{Number(p2.filler_control.score).toFixed(1)}</strong>
-                </span>
-                <span>·</span>
-                <span className={p2.pressure_recovery?.recovered ? 'text-emerald-700 font-semibold' : ''}>
-                  Recovery: {p2.pressure_recovery?.recovered ? 'Yes' : 'Needs Cue'}
-                </span>
-              </div>
-            </div>
-          )}
-
-          {keytermsCov?.total > 0 && (
-            <div className="px-3.5 py-2.5 rounded-xl bg-blue-50/50 border border-blue-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-blue-900">
-                Document AI Keyterms Hit: {keytermsCov.hitCount}/{keytermsCov.total} ({keytermsCov.hitRatePct}%)
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {(keytermsCov.hitTerms || []).slice(0, 8).map((term) => (
-                  <span key={term} className="px-2 py-0.5 rounded bg-white border border-blue-200 text-blue-900 text-[11px] font-medium">
-                    {term}
+        {(showDetails || typeof window !== 'undefined' && window.matchMedia?.('print').matches) && (
+          <div className="pt-4 border-t border-zinc-100 space-y-4 fade-in">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="badge bg-zinc-900 text-white inline-flex items-center gap-1.5">
+                    <SarvamLogomark tone="light" size={11} />
+                    <span>Fluency Mirror</span>
                   </span>
-                ))}
+                  <span className="badge badge-neutral">{effectiveCard.category}</span>
+                  <SarvamAttribution tone="dark" prefix="Verified by" size={11} className="text-[11px]" />
+                </div>
+                <h2 className="mt-2 text-lg font-bold text-zinc-950">{effectiveCard.scenarioTitle}</h2>
+              </div>
+              <div className="text-right font-mono text-sm font-bold text-emerald-700">
+                Prism {a1.prismScore} -&gt; {a2.prismScore} ({prismDelta >= 0 ? `+${prismDelta}` : prismDelta} pts)
               </div>
             </div>
-          )}
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-amber-800 mb-1.5">
-                Before · Attempt 1 Blind Capture
+            {hasRubricDims && (
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-slate-50 border border-zinc-200 text-xs font-mono">
+                <span>Directness {Number(p1.directness.score).toFixed(1)} -&gt; {Number(p2.directness.score).toFixed(1)}</span>
+                <span>Structure {Number(p1.structure.score).toFixed(1)} -&gt; {Number(p2.structure.score).toFixed(1)}</span>
+                <span>Fillers {Number(p1.filler_control.score).toFixed(1)} -&gt; {Number(p2.filler_control.score).toFixed(1)}</span>
+                <span>Recovery: {p2.pressure_recovery?.recovered ? 'Yes' : 'Needs Cue'}</span>
               </div>
-              <p className="text-xs text-zinc-700 leading-relaxed">{a1.rawTranscript}</p>
-            </div>
-            <div className="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800 mb-1.5">
-                After · Attempt 2 Crisp Answer
-              </div>
-              <p className="text-xs font-medium text-zinc-900 leading-relaxed">{a2.cleanedTranscript}</p>
-            </div>
-          </div>
+            )}
 
-          {Array.isArray(effectiveCard.anchorBeats) && effectiveCard.anchorBeats.length > 0 && (
-            <div className="pt-3 border-t border-zinc-100">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500 mb-2">
-                3 Anchor Beats Practiced
+            {keytermsCov?.total > 0 && (
+              <div className="px-3.5 py-2.5 rounded-lg bg-slate-50 border border-zinc-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-zinc-900">
+                  Document AI Keyterms Hit: {keytermsCov.hitCount}/{keytermsCov.total} ({keytermsCov.hitRatePct}%)
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(keytermsCov.hitTerms || []).slice(0, 8).map((term) => (
+                    <span key={term} className="px-2 py-0.5 rounded bg-white border border-zinc-200 text-zinc-700 text-[11px] font-mono">
+                      {term}
+                    </span>
+                  ))}
+                </div>
               </div>
+            )}
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="p-3.5 rounded-lg bg-zinc-50 border border-zinc-200">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500 mb-1.5">
+                  Before · Attempt 1 Blind Capture
+                </div>
+                <p className="text-xs text-zinc-700 leading-relaxed">{a1.rawTranscript}</p>
+              </div>
+              <div className="p-3.5 rounded-lg bg-zinc-50 border border-zinc-200">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800 mb-1.5">
+                  After · Attempt 2 Crisp Answer
+                </div>
+                <p className="text-xs font-medium text-zinc-900 leading-relaxed">{a2.cleanedTranscript}</p>
+              </div>
+            </div>
+
+            {Array.isArray(effectiveCard.anchorBeats) && effectiveCard.anchorBeats.length > 0 && (
               <div className="grid gap-2 sm:grid-cols-3 text-xs text-zinc-800">
                 {effectiveCard.anchorBeats.map((b, i) => (
                   <div key={i} className="p-2.5 rounded-lg bg-zinc-50 border border-zinc-200">
@@ -465,21 +432,15 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                   </div>
                 ))}
               </div>
-            </div>
-          )}
+            )}
 
-          <div className="pt-3 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-3 text-[11px] text-zinc-500">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <SarvamAttribution tone="dark" prefix="Powered by" size={12} prefixClassName="text-[11px] text-zinc-600" />
-              <span className="hidden sm:inline text-zinc-300">|</span>
-              <span>Saaras v4 · Instant Voice Cloning · Bulbul v4 · Mayura Translate · Dictate · Sarvam 105B · Token Factory · Sarvam Prism · Document AI</span>
-            </div>
-            <div className="flex items-center gap-2.5">
-              <SarvamMotif tone="dark" width={72} className="hidden sm:inline-block" />
-              <span className="font-semibold text-blue-700">#SarvamYearEndHackathon · @SarvamAI</span>
+            <div className="pt-2 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
+              <SarvamAttribution tone="dark" prefix="Powered by" size={11} />
+              <SarvamMotif tone="dark" width={64} className="hidden sm:inline-block" />
+              <span className="font-mono">#SarvamYearEndHackathon</span>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
