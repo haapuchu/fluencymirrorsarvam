@@ -1,0 +1,818 @@
+import { SarvamAIClient } from 'sarvamai';
+import {
+  buildLocalFluencyAnalysis,
+  buildLocalPrismScores,
+  extractLocalResumeContext,
+} from './localAnalyzer.js';
+import { concatWavBuffers, extractBestSpeechClip, splitWavIntoChunks } from './wavHelper.js';
+
+export const SARVAM_API_BASE = 'https://api.sarvam.ai';
+
+export const V4_SPEAKERS = [
+  { id: 'simran_en_customer', label: 'Simran · Clear English Coach', language: 'en-IN' },
+  { id: 'shubh_enhi_companion', label: 'Shubh · Bilingual Hinglish Coach', language: 'en-IN' },
+  { id: 'dev_en_conversational', label: 'Dev · Direct Engineering Lead', language: 'en-IN' },
+  { id: 'sanchita_hi_interview', label: 'Sanchita · Interviewer Persona', language: 'hi-IN' },
+  { id: 'ishita_enhi_customer_expressive', label: 'Ishita · Expressive Hinglish Probe', language: 'en-IN' },
+  { id: 'rohan_en_recovery', label: 'Rohan · Calm Negotiation Counterpart', language: 'en-IN' },
+  { id: 'arnab_bn_conversation', label: 'Arnab · Bengali Conversational', language: 'bn-IN' },
+  { id: 'gokul_ta_narration', label: 'Gokul · Tamil Clarity Coach', language: 'ta-IN' },
+  { id: 'kavitha_te_conversation', label: 'Kavitha · Telugu Conversational', language: 'te-IN' },
+  { id: 'chaitra_kn_conversation', label: 'Chaitra · Kannada Conversational', language: 'kn-IN' },
+  { id: 'ishita_mr_conversational', label: 'Ishita · Marathi Conversational', language: 'mr-IN' },
+  { id: 'pooja_gu_conversational', label: 'Pooja · Gujarati Conversational', language: 'gu-IN' },
+  { id: 'anand_pa_conversation', label: 'Anand · Punjabi Conversational', language: 'pa-IN' },
+];
+
+const V4_SPEAKER_SET = new Set(V4_SPEAKERS.map((s) => s.id));
+const V3_TO_V4_SPEAKER_FALLBACK = {
+  shubh: 'shubh_enhi_companion',
+  simran: 'simran_en_customer',
+  dev: 'dev_en_conversational',
+  rohan: 'rohan_en_recovery',
+  ishita: 'ishita_enhi_customer_expressive',
+};
+
+const STT_LANGUAGE_MAP = {
+  auto: 'unknown',
+  unknown: 'unknown',
+  en: 'en-IN',
+  'en-IN': 'en-IN',
+  codemix: 'hi-IN',
+  hi: 'hi-IN',
+  'hi-IN': 'hi-IN',
+  ta: 'ta-IN',
+  'ta-IN': 'ta-IN',
+  te: 'te-IN',
+  'te-IN': 'te-IN',
+  kn: 'kn-IN',
+  'kn-IN': 'kn-IN',
+  bn: 'bn-IN',
+  'bn-IN': 'bn-IN',
+  mr: 'mr-IN',
+  'mr-IN': 'mr-IN',
+  gu: 'gu-IN',
+  'gu-IN': 'gu-IN',
+  ml: 'ml-IN',
+  'ml-IN': 'ml-IN',
+  pa: 'pa-IN',
+  'pa-IN': 'pa-IN',
+  od: 'od-IN',
+  'od-IN': 'od-IN',
+};
+
+const TTS_LANGUAGE_SET = new Set([
+  'bn-IN',
+  'en-IN',
+  'gu-IN',
+  'hi-IN',
+  'kn-IN',
+  'ml-IN',
+  'mr-IN',
+  'od-IN',
+  'pa-IN',
+  'ta-IN',
+  'te-IN',
+]);
+
+const VOICE_CLONING_LANG_SET = new Set([
+  'as-IN',
+  'bn-IN',
+  'en-IN',
+  'gu-IN',
+  'hi-IN',
+  'kn-IN',
+  'ml-IN',
+  'mr-IN',
+  'od-IN',
+  'pa-IN',
+  'ta-IN',
+  'te-IN',
+]);
+
+export function resolveSarvamKey(req) {
+  return (
+    req?.headers?.['x-sarvam-key']?.toString().trim() ||
+    req?.body?.sarvamApiKey?.trim() ||
+    process.env.SARVAM_API_KEY?.trim() ||
+    ''
+  );
+}
+
+export function createSarvamClient(apiKey) {
+  if (!apiKey) return null;
+  return new SarvamAIClient({ apiSubscriptionKey: apiKey });
+}
+
+export function normalizeSttLanguage(code = 'en-IN') {
+  return STT_LANGUAGE_MAP[code] || (TTS_LANGUAGE_SET.has(code) ? code : 'unknown');
+}
+
+export function normalizeTtsLanguage(code = 'en-IN') {
+  if (code === 'codemix' || code === 'auto' || code === 'unknown' || code === 'en') {
+    return 'en-IN';
+  }
+  return TTS_LANGUAGE_SET.has(code) ? code : 'en-IN';
+}
+
+export function normalizeV4Speaker(speaker = 'simran_en_customer') {
+  if (V4_SPEAKER_SET.has(speaker)) return speaker;
+  if (V3_TO_V4_SPEAKER_FALLBACK[speaker]) return V3_TO_V4_SPEAKER_FALLBACK[speaker];
+  return 'simran_en_customer';
+}
+
+export function isAuthOrQuotaError(err) {
+  const status = err?.statusCode || err?.status;
+  const msg = String(err?.message || '');
+  return (
+    status === 401 ||
+    status === 402 ||
+    status === 403 ||
+    /\b(401|402|403|unauthorized|forbidden|insufficient|credit|quota|payment)\b/i.test(msg)
+  );
+}
+
+export function sanitizeKeyterms(terms = []) {
+  if (!Array.isArray(terms)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const t of terms) {
+    const clean = String(t || '').trim().slice(0, 64);
+    if (!clean) continue;
+    const low = clean.toLowerCase();
+    if (!seen.has(low)) {
+      seen.add(low);
+      out.push(clean);
+    }
+    if (out.length >= 50) break;
+  }
+  return out;
+}
+
+/**
+ * 1. saaras:v4 Speech-to-Text (dual mode + word timestamps + up to 50 keyterms)
+ */
+export async function transcribeSpeechSarvam({
+  apiKey,
+  wavBuffer,
+  languageCode = 'codemix',
+  keyterms = [],
+  clientOverride = null,
+}) {
+  const client = clientOverride || createSarvamClient(apiKey);
+  if (!client) {
+    return {
+      fallback: true,
+      model: 'local-fallback',
+      mode: 'verbatim',
+      rawTranscript: '',
+      cleanedTranscript: '',
+      words: [],
+      notice: 'No SARVAM_API_KEY configured; browser speech capture / sample mode is active.',
+    };
+  }
+
+  const normalizedLang = normalizeSttLanguage(languageCode);
+  const terms = sanitizeKeyterms(keyterms);
+  const chunks = splitWavIntoChunks(wavBuffer, 25);
+
+  const verbatimParts = [];
+  const cleanParts = [];
+  const allWords = [];
+
+  try {
+    for (const chunk of chunks) {
+      const upload = {
+        data: chunk.buffer,
+        filename: `speech_${Math.round(chunk.offsetSec)}.wav`,
+        contentType: 'audio/wav',
+      };
+
+      const verbatimPromise = client.speechToText.transcribe({
+        file: upload,
+        model: 'saaras:v4',
+        mode: 'verbatim',
+        language_code: normalizedLang,
+        timestamp_granularity: 'word',
+        ...(terms.length ? { keyterms: terms } : {}),
+      });
+
+      const cleanMode = languageCode === 'codemix' || languageCode === 'hi-IN' ? 'codemix' : 'transcribe';
+      const cleanPromise = client.speechToText
+        .transcribe({
+          file: upload,
+          model: 'saaras:v4',
+          mode: cleanMode,
+          language_code: normalizedLang,
+          ...(terms.length ? { keyterms: terms } : {}),
+        })
+        .catch(() => null);
+
+      const [verbRes, cleanRes] = await Promise.all([verbatimPromise, cleanPromise]);
+
+      if (verbRes?.transcript) {
+        verbatimParts.push(verbRes.transcript.trim());
+      }
+      if (cleanRes?.transcript) {
+        cleanParts.push(cleanRes.transcript.trim());
+      } else if (verbRes?.transcript) {
+        cleanParts.push(verbRes.transcript.trim());
+      }
+
+      const wordsList = Array.isArray(verbRes?.words)
+        ? verbRes.words
+        : Array.isArray(verbRes?.segments)
+          ? verbRes.segments
+          : [];
+      for (const w of wordsList) {
+        if (!w) continue;
+        const wordText = String(w.text ?? w.word ?? '').trim();
+        if (!wordText) continue;
+        allWords.push({
+          text: wordText,
+          start: typeof w.start === 'number' ? Number((w.start + chunk.offsetSec).toFixed(2)) : null,
+          end: typeof w.end === 'number' ? Number((w.end + chunk.offsetSec).toFixed(2)) : null,
+        });
+      }
+    }
+
+    return {
+      fallback: false,
+      model: 'saaras:v4',
+      mode: 'verbatim',
+      languageCode: normalizedLang,
+      rawTranscript: verbatimParts.join(' ').trim(),
+      cleanedTranscript: cleanParts.join(' ').trim(),
+      words: allWords,
+      keytermsUsed: terms.length,
+    };
+  } catch (err) {
+    return {
+      fallback: true,
+      model: 'saaras:v4-fallback',
+      mode: 'verbatim',
+      rawTranscript: '',
+      cleanedTranscript: '',
+      words: [],
+      notice: isAuthOrQuotaError(err)
+        ? 'Sarvam API key was rejected or out of credits; falling back cleanly to local speech diagnostics.'
+        : `Saaras v4 temporarily unavailable (${String(err?.message || '').slice(0, 120)}); using local backup.`,
+    };
+  }
+}
+
+/**
+ * 2. bulbul:v4-pro / bulbul:v4-flash Text-to-Speech
+ */
+export async function synthesizeSpeechSarvam({
+  apiKey,
+  text,
+  languageCode = 'en-IN',
+  model = 'bulbul:v4-pro',
+  speaker = 'simran_en_customer',
+  pace = 1.0,
+  pitch = 0.0,
+  loudness = 1.0,
+  dictId = '',
+  clientOverride = null,
+}) {
+  const client = clientOverride || createSarvamClient(apiKey);
+  if (!client) {
+    return {
+      audioBase64: null,
+      mimeType: 'audio/wav',
+      model: 'browser-speech',
+      speaker,
+      browserSpeechOnly: true,
+      notice: 'Add SARVAM_API_KEY in Settings or .env for Bulbul v4 synthesis; using browser speech fallback.',
+    };
+  }
+
+  const cleanText = String(text || '').trim().slice(0, 2400);
+  if (!cleanText) {
+    throw new Error('TTS text cannot be empty.');
+  }
+
+  const ttsLang = normalizeTtsLanguage(languageCode);
+  const v4Speaker = normalizeV4Speaker(speaker);
+  const safePace = Math.max(0.5, Math.min(2.0, Number(pace) || 1.0));
+  const safePitch = Math.max(-0.5, Math.min(0.5, Number(pitch) || 0.0));
+  const safeLoud = Math.max(0.1, Math.min(2.5, Number(loudness) || 1.0));
+
+  const tryModels = model === 'bulbul:v4-pro' ? ['bulbul:v4-pro', 'bulbul:v4-flash'] : ['bulbul:v4-flash'];
+  let lastErr = null;
+
+  for (const m of tryModels) {
+    try {
+      const payload = {
+        text: cleanText,
+        language_code: ttsLang,
+        model: m,
+        speaker: v4Speaker,
+        pace: safePace,
+        pitch: safePitch,
+        loudness: safeLoud,
+        speech_sample_rate: 22050,
+        enable_preprocessing: true,
+        ...(dictId ? { dict_id: dictId } : {}),
+      };
+      const res = await client.textToSpeech.convert(payload);
+      const audioBase64 = Array.isArray(res?.audios) ? res.audios[0] : null;
+      if (audioBase64) {
+        return {
+          audioBase64,
+          mimeType: 'audio/wav',
+          model: m,
+          speaker: v4Speaker,
+          fallbackFromPro: model === 'bulbul:v4-pro' && m !== 'bulbul:v4-pro',
+        };
+      }
+    } catch (err) {
+      lastErr = err;
+      if (isAuthOrQuotaError(err)) break;
+    }
+  }
+
+  return {
+    audioBase64: null,
+    mimeType: 'audio/wav',
+    model: 'browser-speech',
+    speaker: v4Speaker,
+    browserSpeechOnly: true,
+    notice: isAuthOrQuotaError(lastErr)
+      ? 'Sarvam credits/auth unavailable for Bulbul TTS; using browser speech fallback.'
+      : `Bulbul TTS fell back to browser speech (${String(lastErr?.message || '').slice(0, 100)}).`,
+  };
+}
+
+export async function streamSpeechSarvam({
+  apiKey,
+  text,
+  languageCode = 'en-IN',
+  model = 'bulbul:v4-pro',
+  speaker = 'simran_en_customer',
+  pace = 1.05,
+  pitch = 0.0,
+  loudness = 1.05,
+  dictId = '',
+}) {
+  const client = createSarvamClient(apiKey);
+  if (!client) throw new Error('KEY_NOT_SET');
+
+  const ttsLang = normalizeTtsLanguage(languageCode);
+  const v4Speaker = normalizeV4Speaker(speaker);
+  const tryModels = model === 'bulbul:v4-pro' ? ['bulbul:v4-pro', 'bulbul:v4-flash'] : ['bulbul:v4-flash'];
+  let lastErr = null;
+
+  for (const m of tryModels) {
+    try {
+      const response = await client.textToSpeech.convertStream({
+        text: String(text || '').trim().slice(0, 3400),
+        language_code: ttsLang,
+        model: m,
+        speaker: v4Speaker,
+        pace: Math.max(0.5, Math.min(2.0, Number(pace) || 1.05)),
+        pitch: Math.max(-0.5, Math.min(0.5, Number(pitch) || 0.0)),
+        loudness: Math.max(0.1, Math.min(2.5, Number(loudness) || 1.05)),
+        speech_sample_rate: 16000,
+        output_audio_codec: 'mp3',
+        enable_preprocessing: true,
+        ...(dictId ? { dict_id: dictId } : {}),
+      });
+      return { response, model: m, speaker: v4Speaker };
+    } catch (err) {
+      lastErr = err;
+      if (isAuthOrQuotaError(err)) throw err;
+    }
+  }
+  throw lastErr || new Error('Bulbul stream failed');
+}
+
+function splitIntoSentenceChunks(text = '', maxLen = 420) {
+  const sentences = text
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (sentences.length <= 1 && text.length <= maxLen) return [text];
+
+  const chunks = [];
+  let buf = '';
+  for (const s of sentences) {
+    if ((buf + ' ' + s).trim().length > maxLen && buf) {
+      chunks.push(buf.trim());
+      buf = s;
+    } else {
+      buf = (buf + ' ' + s).trim();
+    }
+  }
+  if (buf.trim()) chunks.push(buf.trim());
+  return chunks.length ? chunks : [text.slice(0, maxLen)];
+}
+
+/**
+ * 3. Instant Voice Cloning Beta ("Hear Your Crisp Self") with automatic Bulbul v4 fallback
+ */
+export async function cloneAndSpeakSarvam({
+  apiKey,
+  wavBuffer,
+  text,
+  languageCode = 'en-IN',
+  fallbackSpeaker = 'simran_en_customer',
+  clientOverride = null,
+}) {
+  const cleanText = String(text || '').trim().slice(0, 1200);
+  if (!cleanText) {
+    throw new Error('Tightened script is empty; nothing to synthesize.');
+  }
+
+  const client = clientOverride || createSarvamClient(apiKey);
+  if (!client) {
+    return {
+      audioBase64: null,
+      mimeType: 'audio/wav',
+      model: 'browser-speech',
+      cloned: false,
+      fallbackUsed: true,
+      browserSpeechOnly: true,
+      notice: 'Add SARVAM_API_KEY in Settings or .env to clone your voice; playing tightened script via local speech.',
+    };
+  }
+
+  const normalizedLang = normalizeTtsLanguage(languageCode);
+  const cloneLang = VOICE_CLONING_LANG_SET.has(normalizedLang) ? normalizedLang : 'en-IN';
+
+  if (!wavBuffer || wavBuffer.length < 16000 * 2 * 3) {
+    const bulbulRes = await synthesizeSpeechSarvam({
+      apiKey,
+      text: cleanText,
+      languageCode: normalizedLang,
+      model: 'bulbul:v4-flash',
+      speaker: fallbackSpeaker,
+      clientOverride: client,
+    });
+    return {
+      ...bulbulRes,
+      cloned: false,
+      fallbackUsed: true,
+      notice: 'Mic clip was too short or unavailable to clone; playing with Sarvam Coach voice.',
+    };
+  }
+
+  let clip;
+  try {
+    clip = extractBestSpeechClip(wavBuffer, 14);
+  } catch {
+    clip = { buffer: wavBuffer, durationSec: 0, hasEnoughSpeech: false };
+  }
+
+  if (!clip.hasEnoughSpeech) {
+    const bulbulRes = await synthesizeSpeechSarvam({
+      apiKey,
+      text: cleanText,
+      languageCode: normalizedLang,
+      model: 'bulbul:v4-flash',
+      speaker: fallbackSpeaker,
+      clientOverride: client,
+    });
+    return {
+      ...bulbulRes,
+      cloned: false,
+      fallbackUsed: true,
+      notice: 'Mic clip was too short/noisy to clone; playing with Sarvam Coach voice.',
+    };
+  }
+
+  let voiceId = null;
+  try {
+    const created = await client.voiceCloning.createVoice({
+      file: {
+        data: clip.buffer,
+        filename: 'crisp_self_ref.wav',
+        contentType: 'audio/wav',
+      },
+      name: `fm_crisp_${Date.now()}`,
+      language: cloneLang,
+      style: 'conversational',
+      remove_background_noise: true,
+    });
+
+    voiceId = created?.data?.voice_id;
+    if (!voiceId) {
+      throw new Error('Voice creation returned no voice_id');
+    }
+
+    const segments = splitIntoSentenceChunks(cleanText, 450);
+    const wavParts = [];
+    for (const seg of segments) {
+      const convRes = await client.voiceCloning.convert({
+        voice_id: voiceId,
+        text: seg,
+        language_code: cloneLang,
+      });
+      const b64 = Array.isArray(convRes?.audios) ? convRes.audios[0] : null;
+      if (b64) {
+        wavParts.push(Buffer.from(b64, 'base64'));
+      }
+    }
+
+    if (wavParts.length === 0) {
+      throw new Error('No cloned audio segments returned');
+    }
+
+    const mergedWav = concatWavBuffers(wavParts);
+    return {
+      audioBase64: mergedWav.toString('base64'),
+      mimeType: 'audio/wav',
+      model: 'sarvam-voice-cloning',
+      cloned: true,
+      fallbackUsed: false,
+      clipDurationSec: clip.durationSec,
+      notice: 'Synthesized tightened 30-second answer using your own cloned voice.',
+    };
+  } catch (err) {
+    const bulbulRes = await synthesizeSpeechSarvam({
+      apiKey,
+      text: cleanText,
+      languageCode: normalizedLang,
+      model: 'bulbul:v4-flash',
+      speaker: fallbackSpeaker,
+      clientOverride: client,
+    });
+    return {
+      ...bulbulRes,
+      cloned: false,
+      fallbackUsed: true,
+      notice: isAuthOrQuotaError(err)
+        ? 'Sarvam Voice Cloning auth/credits unavailable; playing with fallback voice.'
+        : 'Mic clip did not pass voice-cloning quality check; playing with Sarvam Coach voice.',
+    };
+  } finally {
+    if (voiceId && client?.voiceCloning?.deleteVoice) {
+      client.voiceCloning.deleteVoice(voiceId).catch(() => {});
+    }
+  }
+}
+
+/**
+ * 4. sarvam-105b & sarvam-105b-conversations Chat Completions
+ */
+export async function chatSarvam({
+  apiKey,
+  model = 'sarvam-105b',
+  systemPrompt,
+  userPrompt,
+  temperature = 0.3,
+  maxTokens = 2048,
+  jsonMode = true,
+  clientOverride = null,
+}) {
+  const client = clientOverride || createSarvamClient(apiKey);
+  if (!client) throw new Error('SARVAM_API_KEY missing');
+
+  const payload = {
+    model,
+    temperature,
+    max_tokens: maxTokens,
+    ...(model === 'sarvam-105b' ? { reasoning_effort: null } : {}),
+    ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
+    messages: [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userPrompt },
+    ],
+  };
+
+  const res = await client.chat.completions(payload);
+  return res?.choices?.[0]?.message?.content || '';
+}
+
+/**
+ * 5. Sarvam Prism (POST /v2/systemone -> client.decisions.create)
+ */
+export async function scoreWithSarvamPrism({
+  apiKey,
+  prompt,
+  category,
+  rawTranscript,
+  cleanedTranscript,
+  stats,
+  clientOverride = null,
+}) {
+  const client = clientOverride || createSarvamClient(apiKey);
+  const lowSubstance = (cleanedTranscript || rawTranscript || '').trim().split(/\s+/).filter(Boolean).length < 6;
+
+  if (!client || lowSubstance) {
+    return buildLocalPrismScores({ stats, lowSubstance });
+  }
+
+  try {
+    const prismState = JSON.stringify({
+      prompt,
+      scenario_category: category,
+      duration_sec: stats.durationSec,
+      estimated_time_to_point_sec: stats.timeToPointSec,
+      crutch_count: stats.crutchCount,
+      silence_freezes_over_1_2s: stats.freezeCount,
+      raw_verbatim_transcript: String(rawTranscript || '').slice(0, 2500),
+      cleaned_transcript: String(cleanedTranscript || '').slice(0, 2500),
+    });
+
+    const response = await client.decisions.create({
+      model: 'sarvam-prism',
+      state: prismState,
+      questions: {
+        directness: {
+          type: 'score',
+          instruction: 'Did the speaker deliver the core answer clearly within the first 5 seconds?',
+          criteria: [
+            '1 - Long rambling preamble or greetings; point delayed over 15s',
+            '2 - Noticeable preamble before core answer (>8s)',
+            '3 - Reached the main point within 5 to 8 seconds',
+            '4 - Clear opening within 5 seconds with minor filler',
+            '5 - Immediate direct opening (<3.5s) answering the prompt upfront',
+          ],
+        },
+        structure: {
+          type: 'score',
+          instruction: 'How structured is the spoken answer (opening lead, concrete evidence, clear close)?',
+          criteria: [
+            '1 - Disjointed fragments with no coherent thread',
+            '2 - Loosely connected thoughts without clear proof',
+            '3 - Understandable flow but weak proof or abrupt ending',
+            '4 - Clear beginning, factual evidence, and logical close',
+            '5 - Tight executive sequence: direct lead, concrete metric/action, clean takeaway',
+          ],
+        },
+        filler_control: {
+          type: 'score',
+          instruction: 'How clean is the speech delivery regarding fillers ("like", "basically", "uh") and code-mix crutches ("matlab", "toh", "yaar")?',
+          criteria: [
+            '1 - Heavy continuous fillers (>12 per minute)',
+            '2 - Frequent crutch words disrupting clarity (7-12 per minute)',
+            '3 - Moderate filler usage (4-6 per minute)',
+            '4 - Mostly clean delivery with occasional minor crutches (1-3 per minute)',
+            '5 - Virtually zero crutch words (<1 per minute)',
+          ],
+        },
+        pressure_recovery: {
+          type: 'noul',
+          instruction: 'Did the speaker recover smoothly after any silence freeze or hesitation without losing their train of thought?',
+        },
+      },
+    });
+
+    const answers = response?.answers || {};
+    const toOneToFive = (ans, fallbackScore) => {
+      if (ans && typeof ans.score === 'number') {
+        return Number(Math.max(1, Math.min(5, ans.score + 1)).toFixed(2));
+      }
+      return fallbackScore;
+    };
+
+    const fallback = buildLocalPrismScores({ stats, lowSubstance: false });
+    const dirScore = toOneToFive(answers.directness, fallback.directness.score);
+    const strScore = toOneToFive(answers.structure, fallback.structure.score);
+    const filScore = toOneToFive(answers.filler_control, fallback.filler_control.score);
+    const recProb =
+      answers.pressure_recovery && typeof answers.pressure_recovery.noul === 'number'
+        ? Number(answers.pressure_recovery.noul.toFixed(2))
+        : fallback.pressure_recovery.probability;
+
+    const clarityScore = Math.round(((dirScore + strScore + filScore) / 15) * 80 + recProb * 20);
+
+    return {
+      source: 'sarvam_prism',
+      model: 'sarvam-prism',
+      directness: {
+        score: dirScore,
+        confidence: Number((answers.directness?.confidence ?? 0.8).toFixed(2)),
+        label: dirScore >= 4 ? 'Direct opening (<5s)' : dirScore >= 2.8 ? 'Moderate preamble' : 'Buried lead',
+      },
+      structure: {
+        score: strScore,
+        confidence: Number((answers.structure?.confidence ?? 0.8).toFixed(2)),
+        label: strScore >= 4 ? 'Clear beats & close' : 'Loose structure',
+      },
+      filler_control: {
+        score: filScore,
+        confidence: Number((answers.filler_control?.confidence ?? 0.8).toFixed(2)),
+        label: filScore >= 4 ? 'Crisp phrasing' : 'Frequent crutches',
+      },
+      pressure_recovery: {
+        probability: recProb,
+        recovered: recProb >= 0.55,
+      },
+      clarityScore: Math.max(0, Math.min(100, clarityScore)),
+    };
+  } catch (err) {
+    const local = buildLocalFluencyAnalysis({
+      prompt,
+      category,
+      rawTranscript,
+      cleanedTranscript,
+      durationSec: stats.durationSec,
+      silenceFreezes: [],
+    });
+    return {
+      ...local.prism,
+      warning: isAuthOrQuotaError(err) ? 'Sarvam Prism credits/auth unavailable' : 'Sarvam Prism fallback used',
+    };
+  }
+}
+
+/**
+ * 6. Document AI / Sarvam Vision (docAi.parse -> getStatus(job_id) -> getResults(job_id))
+ */
+export async function parseDocumentSarvam({
+  apiKey,
+  fileBuffer,
+  filename = 'document.pdf',
+  contentType = 'application/pdf',
+  language = 'en-IN',
+  clientOverride = null,
+}) {
+  const client = clientOverride || createSarvamClient(apiKey);
+  if (!client || !fileBuffer) {
+    return { ok: false, fallbackRequired: true, text: '', source: 'local' };
+  }
+
+  try {
+    const startRes = await client.docAi.parse({
+      file: [
+        {
+          data: fileBuffer,
+          filename,
+          contentType,
+        },
+      ],
+      language,
+      output_format: 'md',
+      content_type: 'mixed',
+      digital_text: true,
+    });
+
+    const jobId = startRes?.job_id;
+    if (!jobId) {
+      throw new Error('Document AI did not return a job_id.');
+    }
+
+    const terminalStatuses = new Set(['completed', 'partially_completed', 'failed', 'rejected']);
+    let jobStatus = startRes.status || 'pending';
+    let attempts = 0;
+
+    while (!terminalStatuses.has(jobStatus) && attempts < 18) {
+      await new Promise((r) => setTimeout(r, 900));
+      const statusRes = await client.docAi.getStatus(jobId);
+      jobStatus = statusRes?.status || 'failed';
+      attempts += 1;
+    }
+
+    if (jobStatus === 'failed' || jobStatus === 'rejected') {
+      throw new Error(`Document AI job ended with status: ${jobStatus}`);
+    }
+
+    const results = await client.docAi.getResults(jobId, { format: 'json' });
+    const extractedParts = [];
+    for (const doc of results?.documents || []) {
+      for (const page of doc?.pages || []) {
+        const blocks = [...(page?.blocks || [])].sort(
+          (a, b) => (a?.reading_order ?? 0) - (b?.reading_order ?? 0)
+        );
+        for (const blk of blocks) {
+          if (blk?.text) extractedParts.push(blk.text.trim());
+        }
+      }
+    }
+
+    const text = extractedParts.join('\n').replace(/\s+\n/g, '\n').trim();
+    if (!text) {
+      return { ok: false, fallbackRequired: true, text: '', source: 'sarvam-vision-empty' };
+    }
+
+    return {
+      ok: true,
+      fallbackRequired: false,
+      jobId,
+      pagesProcessed: results?.usage?.pages_processed || results?.documents?.[0]?.page_count || 1,
+      text,
+      source: 'sarvam-vision',
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      fallbackRequired: true,
+      text: '',
+      source: 'doc-ai-fallback',
+      error: String(err?.message || 'Document AI parse failed').slice(0, 140),
+    };
+  }
+}
+
+export async function createPronunciationDictSarvam({ apiKey, entries = {} }) {
+  const client = createSarvamClient(apiKey);
+  if (!client) throw new Error('KEY_NOT_SET');
+  return client.pronunciationDictionary.create({
+    dictionary: entries,
+  });
+}
+
+export { extractLocalResumeContext };

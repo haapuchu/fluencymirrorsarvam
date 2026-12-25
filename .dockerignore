@@ -1,0 +1,7 @@
+node_modules
+dist
+.git
+.env
+*.log
+sarvam_hackathon_winning_playbook.tex
+sarvam_hackathon_winning_playbook.pdf

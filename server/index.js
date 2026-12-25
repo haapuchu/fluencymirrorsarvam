@@ -1,0 +1,406 @@
+import 'dotenv/config';
+import express from 'express';
+import path from 'node:path';
+import fs from 'node:fs';
+import { Readable } from 'node:stream';
+import { fileURLToPath } from 'node:url';
+import {
+  analyzeFluency,
+  extractResumeContext,
+  generateLiveInterruption,
+} from './lib/llm.js';
+import { fetchJobPostingFromUrl } from './lib/jobFetcher.js';
+import { extractFallbackPdfText } from './lib/pdfFallback.js';
+import {
+  V4_SPEAKERS,
+  cloneAndSpeakSarvam,
+  createPronunciationDictSarvam,
+  parseDocumentSarvam,
+  resolveSarvamKey,
+  streamSpeechSarvam,
+  synthesizeSpeechSarvam,
+  transcribeSpeechSarvam,
+} from './lib/sarvam.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const rootDir = path.resolve(__dirname, '..');
+const distDir = path.join(rootDir, 'dist');
+
+export function createApp() {
+  const app = express();
+  app.use(express.json({ limit: '25mb' }));
+
+  app.get('/api/health', (_req, res) => {
+    res.json({
+      ok: true,
+      engine: 'sarvam-ai',
+      envKeys: {
+        sarvam: Boolean(process.env.SARVAM_API_KEY?.trim()),
+      },
+      products: [
+        'saaras:v4',
+        'bulbul:v4-pro',
+        'bulbul:v4-flash',
+        'sarvam-105b',
+        'sarvam-105b-conversations',
+        'sarvam-prism',
+        'sarvam-voice-cloning',
+        'sarvam-doc-ai',
+      ],
+      speakers: V4_SPEAKERS,
+    });
+  });
+
+  app.post('/api/sarvam/stt', async (req, res) => {
+    try {
+      const apiKey = resolveSarvamKey(req);
+      const { audioBase64 = '', languageCode = 'codemix', keyterms = [] } = req.body || {};
+      if (!audioBase64) {
+        return res.status(400).json({ error: 'AUDIO_REQUIRED', message: 'Base64 WAV audio is required.' });
+      }
+      const wavBuffer = Buffer.from(audioBase64, 'base64');
+      const result = await transcribeSpeechSarvam({
+        apiKey,
+        wavBuffer,
+        languageCode,
+        keyterms,
+      });
+      return res.json(result);
+    } catch (err) {
+      return res.status(500).json({
+        error: 'STT_ERROR',
+        message: err?.message || 'Speech-to-text processing failed.',
+      });
+    }
+  });
+
+  app.post('/api/sarvam/voice-clone', async (req, res) => {
+    try {
+      const apiKey = resolveSarvamKey(req);
+      const {
+        audioBase64 = '',
+        text = '',
+        languageCode = 'en-IN',
+        speaker = 'simran_en_customer',
+      } = req.body || {};
+
+      if (!String(text || '').trim()) {
+        return res.status(400).json({ error: 'TEXT_REQUIRED', message: 'Script text is required for synthesis.' });
+      }
+
+      const wavBuffer = audioBase64 ? Buffer.from(audioBase64, 'base64') : null;
+      const result = await cloneAndSpeakSarvam({
+        apiKey,
+        wavBuffer,
+        text,
+        languageCode,
+        fallbackSpeaker: speaker,
+      });
+      return res.json(result);
+    } catch (err) {
+      return res.status(500).json({
+        error: 'VOICE_CLONE_ERROR',
+        message: err?.message || 'Voice cloning failed cleanly.',
+      });
+    }
+  });
+
+  app.post('/api/sarvam/tts', async (req, res) => {
+    try {
+      const apiKey = resolveSarvamKey(req);
+      const {
+        text = '',
+        languageCode = 'en-IN',
+        model = 'bulbul:v4-pro',
+        speaker = 'simran_en_customer',
+        pace = 1.0,
+        pitch = 0.0,
+        loudness = 1.0,
+        dictId = '',
+      } = req.body || {};
+
+      if (!String(text || '').trim()) {
+        return res.status(400).json({ error: 'TEXT_REQUIRED', message: 'Provide text to convert to speech.' });
+      }
+
+      const result = await synthesizeSpeechSarvam({
+        apiKey,
+        text,
+        languageCode,
+        model,
+        speaker,
+        pace,
+        pitch,
+        loudness,
+        dictId,
+      });
+      return res.json(result);
+    } catch (err) {
+      return res.status(500).json({
+        error: 'TTS_ERROR',
+        message: err?.message || 'Text-to-speech failed.',
+      });
+    }
+  });
+
+  app.post('/api/sarvam/tts-stream', async (req, res) => {
+    try {
+      const apiKey = resolveSarvamKey(req);
+      if (!apiKey) {
+        return res.status(400).json({ error: 'KEY_NOT_SET', message: 'Sarvam API key required for binary TTS streaming.' });
+      }
+      const {
+        text = '',
+        languageCode = 'en-IN',
+        model = 'bulbul:v4-pro',
+        speaker = 'simran_en_customer',
+        pace = 1.05,
+        pitch = 0.0,
+        loudness = 1.05,
+        dictId = '',
+      } = req.body || {};
+
+      const { response } = await streamSpeechSarvam({
+        apiKey,
+        text,
+        languageCode,
+        model,
+        speaker,
+        pace,
+        pitch,
+        loudness,
+        dictId,
+      });
+      res.setHeader('Content-Type', 'audio/mpeg');
+      const nodeStream = Readable.fromWeb(response.stream());
+      nodeStream.pipe(res);
+    } catch (err) {
+      return res.status(502).json({
+        error: 'TTS_STREAM_ERROR',
+        message: err?.message || 'Unable to stream audio from Bulbul v4.',
+      });
+    }
+  });
+
+  app.post('/api/sarvam/interrupt', async (req, res) => {
+    try {
+      const apiKey = resolveSarvamKey(req);
+      const {
+        prompt = '',
+        category = 'Campus Placement',
+        partialTranscript = '',
+        reason = 'long_preamble',
+        speaker = 'simran_en_customer',
+        model = 'bulbul:v4-pro',
+        languageCode = 'en-IN',
+      } = req.body || {};
+
+      const result = await generateLiveInterruption({
+        apiKey,
+        prompt,
+        category,
+        partialTranscript,
+        reason,
+        speaker,
+        model,
+        languageCode,
+      });
+      return res.json(result);
+    } catch (err) {
+      return res.status(500).json({
+        error: 'INTERRUPT_ERROR',
+        message: err?.message || 'Live interruption failed.',
+      });
+    }
+  });
+
+  app.post('/api/sarvam/pronunciation-dict', async (req, res) => {
+    try {
+      const apiKey = resolveSarvamKey(req);
+      if (!apiKey) {
+        return res.status(400).json({ error: 'KEY_NOT_SET', message: 'Sarvam API key required for pronunciation dictionaries.' });
+      }
+      const entries = req.body?.entries || {};
+      const result = await createPronunciationDictSarvam({ apiKey, entries });
+      return res.json(result);
+    } catch (err) {
+      return res.status(500).json({
+        error: 'PRONUNCIATION_DICT_ERROR',
+        message: err?.message || 'Failed to create pronunciation dictionary.',
+      });
+    }
+  });
+
+  app.post('/api/job-context', async (req, res) => {
+    try {
+      const jobUrl = req.body?.jobUrl?.trim() || '';
+      if (!jobUrl) {
+        return res.status(400).json({ error: 'EMPTY_URL', message: 'Provide a job posting or target URL.' });
+      }
+      const result = await fetchJobPostingFromUrl(jobUrl);
+      return res.json(result);
+    } catch (err) {
+      return res.status(400).json({
+        error: 'JOB_FETCH_ERROR',
+        message: err.message || 'Unable to parse target URL.',
+      });
+    }
+  });
+
+  app.post('/api/resume-context', async (req, res) => {
+    try {
+      const apiKey = resolveSarvamKey(req);
+      let resumeText = req.body?.resumeText?.trim() || '';
+      const jobText = req.body?.jobText?.trim() || '';
+      const jobUrl = req.body?.jobUrl?.trim() || '';
+      const fileBase64 = req.body?.fileBase64 || req.body?.pdfBase64 || '';
+      const filename = req.body?.filename || 'uploaded_document.pdf';
+      const contentType = req.body?.contentType || 'application/pdf';
+      const docLang = req.body?.languageCode || 'en-IN';
+      let extractionSource = 'text';
+
+      if (fileBase64) {
+        const buffer = Buffer.from(fileBase64, 'base64');
+        const isImage = /^image\//i.test(contentType) || /\.(png|jpe?g|webp)$/i.test(filename);
+
+        if (apiKey) {
+          const docRes = await parseDocumentSarvam({
+            apiKey,
+            fileBuffer: buffer,
+            filename,
+            contentType,
+            language: docLang === 'codemix' || docLang === 'auto' ? 'en-IN' : docLang,
+          });
+          if (docRes.ok && docRes.text) {
+            resumeText = docRes.text;
+            extractionSource = docRes.source;
+          }
+        }
+
+        if (extractionSource === 'text') {
+          if (isImage) {
+            return res.status(400).json({
+              error: 'IMAGE_REQUIRES_SARVAM_KEY',
+              message:
+                'Reading scanned images requires SARVAM_API_KEY (Sarvam Document AI). Upload a digital PDF or paste text directly in zero-key mode.',
+            });
+          }
+          try {
+            const pdfText = extractFallbackPdfText(buffer);
+            if (!pdfText) {
+              return res.status(400).json({
+                error: 'EMPTY_PDF_TEXT',
+                message:
+                  'Could not extract selectable text from this PDF without Document AI. Add SARVAM_API_KEY for OCR or paste your notes below.',
+              });
+            }
+            resumeText = pdfText;
+            extractionSource = 'local-pdf-fallback';
+          } catch {
+            return res.status(400).json({
+              error: 'INVALID_PDF',
+              message: 'Unable to read this PDF file. Please verify it is a valid PDF or paste text below.',
+            });
+          }
+        }
+      }
+
+      if (!resumeText && !jobText) {
+        return res.status(400).json({
+          error: 'EMPTY_CONTEXT',
+          message: 'Provide resume/note text, upload a PDF or image, or paste target context.',
+        });
+      }
+
+      const result = await extractResumeContext({
+        apiKey,
+        resumeText,
+        jobText,
+        jobUrl,
+      });
+
+      return res.json({
+        ...result,
+        extractionSource,
+        extractedResumeText: resumeText ? resumeText.slice(0, 6000) : '',
+      });
+    } catch (err) {
+      return res.status(500).json({
+        error: 'RESUME_CONTEXT_ERROR',
+        message: err.message || 'Failed to extract document context.',
+      });
+    }
+  });
+
+  app.post('/api/analyze', async (req, res) => {
+    try {
+      const apiKey = resolveSarvamKey(req);
+      const {
+        prompt,
+        category = 'Campus Placement',
+        roleFocus = '',
+        rawTranscript = '',
+        cleanedTranscript = '',
+        durationSec = 30,
+        silenceFreezes = [],
+        wordTimestamps = [],
+        dictionaryContext = [],
+        resumeContextText = '',
+        jobContextText = '',
+        jobUrl = '',
+      } = req.body || {};
+
+      if (!rawTranscript.trim() && !cleanedTranscript.trim()) {
+        return res.status(400).json({
+          error: 'NO_TRANSCRIPT',
+          message: 'No speech transcript was captured. Please re-record or run 1-Click Sample Diagnostics.',
+        });
+      }
+
+      const analysis = await analyzeFluency({
+        apiKey,
+        prompt: prompt || 'Explain your work clearly',
+        category,
+        roleFocus,
+        rawTranscript,
+        cleanedTranscript,
+        durationSec,
+        silenceFreezes,
+        wordTimestamps,
+        dictionaryContext,
+        resumeContextText,
+        jobContextText,
+        jobUrl,
+      });
+
+      return res.json(analysis);
+    } catch (err) {
+      return res.status(500).json({
+        error: 'ANALYZE_ERROR',
+        message: err.message || 'Failed to analyze fluency session.',
+      });
+    }
+  });
+
+  if (fs.existsSync(distDir)) {
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  } else {
+    app.get('/', (_req, res) => {
+      res.send('Fluency Mirror v2 (Sarvam AI) API running. Run "npm run build" to serve the frontend bundle.');
+    });
+  }
+
+  return app;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  const port = Number(process.env.PORT || 3000);
+  const app = createApp();
+  app.listen(port, '0.0.0.0', () => {
+    console.log(`Fluency Mirror (Sarvam AI) listening on http://localhost:${port}`);
+  });
+}

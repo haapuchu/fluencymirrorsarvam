@@ -1,0 +1,259 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import { createApp } from './index.js';
+import {
+  cloneAndSpeakSarvam,
+  parseDocumentSarvam,
+  scoreWithSarvamPrism,
+} from './lib/sarvam.js';
+import { buildSyntheticSilenceWav, splitWavIntoChunks } from './lib/wavHelper.js';
+
+const app = createApp();
+const server = http.createServer(app);
+
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const { port } = server.address();
+const baseUrl = `http://127.0.0.1:${port}`;
+
+try {
+  // 1. Health endpoint reflects Sarvam AI stack and works with zero keys
+  const healthRes = await fetch(`${baseUrl}/api/health`);
+  assert.equal(healthRes.status, 200);
+  const health = await healthRes.json();
+  assert.equal(health.ok, true);
+  assert.equal(health.engine, 'sarvam-ai');
+  assert.ok(Array.isArray(health.products) && health.products.includes('saaras:v4'));
+  assert.ok(health.products.includes('sarvam-prism'));
+  assert.ok(Array.isArray(health.speakers) && health.speakers.length >= 10);
+
+  // 2. Analyze returns deterministic diagnostics + valid Sarvam Prism schema without keys
+  const analyzeRes = await fetch(`${baseUrl}/api/analyze`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      prompt: 'Anchor your compensation cleanly',
+      category: 'Salary & Rate Negotiation',
+      rawTranscript:
+        'So basically matlab I want 24 LPA because actually my backend work reduced latency by 40 percent.',
+      cleanedTranscript: 'I am targeting 24 LPA because my backend work reduced latency by 40 percent.',
+      durationSec: 26,
+      silenceFreezes: [{ startSec: 11.2, durationSec: 1.8 }],
+      wordTimestamps: [
+        { text: 'So', start: 0.3, end: 0.6 },
+        { text: 'basically', start: 0.8, end: 1.4 },
+        { text: 'matlab', start: 2.1, end: 2.7 },
+      ],
+      resumeContextText: 'Backend Engineer working with Node.js, Redis, PostgreSQL, Docker.',
+      jobContextText: 'Senior Platform Engineer scaling API latency.',
+    }),
+  });
+  assert.equal(analyzeRes.status, 200);
+  const analysis = await analyzeRes.json();
+  assert.ok(typeof analysis.timeToPointSec === 'number');
+  assert.ok(Array.isArray(analysis.events) && analysis.events.length >= 3);
+  assert.ok(Array.isArray(analysis.anchorBeats) && analysis.anchorBeats.length === 3);
+  assert.ok(analysis.tightenedScript.length > 10);
+  assert.ok(analysis.prism && typeof analysis.prism.clarityScore === 'number');
+  assert.ok(analysis.prism.directness.score >= 1 && analysis.prism.directness.score <= 5);
+  assert.ok(analysis.prism.structure.score >= 1 && analysis.prism.structure.score <= 5);
+  assert.ok(analysis.prism.filler_control.score >= 1 && analysis.prism.filler_control.score <= 5);
+  assert.equal(typeof analysis.prism.pressure_recovery.recovered, 'boolean');
+
+  // 3. Mocked Sarvam Prism adapter test (verifies 0-4 index -> 1-5 score mapping)
+  const prismMockRes = await scoreWithSarvamPrism({
+    apiKey: 'mock_key',
+    prompt: 'Explain project impact',
+    category: 'Campus Placement',
+    rawTranscript: 'I built an intelligent queue system reducing patient waits by 60 percent in React and Node.',
+    cleanedTranscript: 'I built an intelligent queue system reducing patient waits by 60 percent in React and Node.',
+    stats: { durationSec: 20, timeToPointSec: 2.2, crutchCount: 0, freezeCount: 0 },
+    clientOverride: {
+      decisions: {
+        create: async (payload) => {
+          assert.equal(payload.model, 'sarvam-prism');
+          assert.ok(payload.questions.directness && payload.questions.pressure_recovery);
+          return {
+            model: 'sarvam-prism',
+            answers: {
+              directness: { score: 3.6, confidence: 0.91 },
+              structure: { score: 3.2, confidence: 0.87 },
+              filler_control: { score: 3.8, confidence: 0.95 },
+              pressure_recovery: { noul: 0.92 },
+            },
+          };
+        },
+      },
+    },
+  });
+  assert.equal(prismMockRes.source, 'sarvam_prism');
+  assert.equal(prismMockRes.directness.score, 4.6);
+  assert.equal(prismMockRes.pressure_recovery.recovered, true);
+
+  // 4. Document AI mock polling adapter test (positional getStatus(job_id) + list file[])
+  let polledId = null;
+  const docRes = await parseDocumentSarvam({
+    apiKey: 'mock_key',
+    fileBuffer: Buffer.from('%PDF-1.4\nMock bytes'),
+    filename: 'notes.pdf',
+    clientOverride: {
+      docAi: {
+        parse: async (reqObj) => {
+          assert.ok(Array.isArray(reqObj.file) && reqObj.file.length === 1);
+          assert.equal(reqObj.output_format, 'md');
+          return { job_id: 'job_doc_123', status: 'pending' };
+        },
+        getStatus: async (jobId) => {
+          polledId = jobId;
+          return { job_id: jobId, status: 'completed' };
+        },
+        getResults: async (jobId) => {
+          assert.equal(jobId, 'job_doc_123');
+          return {
+            usage: { pages_processed: 1 },
+            documents: [
+              {
+                page_count: 1,
+                pages: [
+                  {
+                    page_num: 1,
+                    blocks: [
+                      { reading_order: 2, text: 'Reduced checkout p95 latency by 45 percent.' },
+                      { reading_order: 1, text: 'Built Node.js microservice architecture with Redis.' },
+                    ],
+                  },
+                ],
+              },
+            ],
+          };
+        },
+      },
+    },
+  });
+  assert.equal(docRes.ok, true);
+  assert.equal(polledId, 'job_doc_123');
+  assert.ok(docRes.text.startsWith('Built Node.js microservice architecture'));
+
+  // 5. Voice Cloning fallback + mocked createVoice/convert/deleteVoice cleanup
+  const zeroKeyCloneRes = await fetch(`${baseUrl}/api/sarvam/voice-clone`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text: 'Thank you for sending the offer. I am targeting 24 LPA based on my distributed systems work.',
+      languageCode: 'en-IN',
+    }),
+  });
+  assert.equal(zeroKeyCloneRes.status, 200);
+  const zeroKeyClone = await zeroKeyCloneRes.json();
+  assert.equal(zeroKeyClone.fallbackUsed, true);
+  assert.equal(zeroKeyClone.cloned, false);
+  assert.ok(zeroKeyClone.notice.length > 10);
+
+  let voiceDeleted = false;
+  const loudWav = buildSyntheticSilenceWav(4, 16000);
+  const mockClone = await cloneAndSpeakSarvam({
+    apiKey: 'mock_key',
+    wavBuffer: loudWav,
+    text: 'This is a clear 30 second version.',
+    languageCode: 'en-IN',
+    clientOverride: {
+      voiceCloning: {
+        createVoice: async () => ({ status: 'success', data: { voice_id: 'vc_test_99', status: 'saved' } }),
+        convert: async ({ voice_id }) => {
+          assert.equal(voice_id, 'vc_test_99');
+          return { audios: [loudWav.toString('base64')] };
+        },
+        deleteVoice: async (id) => {
+          assert.equal(id, 'vc_test_99');
+          voiceDeleted = true;
+        },
+      },
+    },
+  });
+  assert.equal(mockClone.cloned, true);
+  assert.equal(voiceDeleted, true);
+
+  // 6. WAV 25s splitting works cleanly for >30s recordings
+  const longWav = buildSyntheticSilenceWav(34, 16000);
+  const chunks = splitWavIntoChunks(longWav, 25);
+  assert.equal(chunks.length, 2);
+  assert.equal(chunks[0].offsetSec, 0);
+  assert.equal(chunks[1].offsetSec, 25);
+
+  // 7. Job URL SSRF guard rejects private/loopback URLs
+  const ssrfRes = await fetch(`${baseUrl}/api/job-context`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jobUrl: 'http://127.0.0.1:3000/' }),
+  });
+  assert.equal(ssrfRes.status, 400);
+
+  // 8. PDF extraction overrides pasted text cleanly + invalid PDFs return 400
+  const demoPdfBase64 = fs
+    .readFileSync(new URL('../demo/Aarav_Kulkarni_Resume.pdf', import.meta.url))
+    .toString('base64');
+  const pdfRes = await fetch(`${baseUrl}/api/resume-context`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      resumeText: 'Old text to replace',
+      fileBase64: demoPdfBase64,
+      filename: 'Aarav_Kulkarni_Resume.pdf',
+      contentType: 'application/pdf',
+    }),
+  });
+  assert.equal(pdfRes.status, 200);
+  const pdfData = await pdfRes.json();
+  assert.match(pdfData.extractedResumeText, /Aarav|MediQueue|Keka/i);
+  assert.ok(Array.isArray(pdfData.dictionaryContext) && pdfData.dictionaryContext.length >= 3);
+
+  const badPdfRes = await fetch(`${baseUrl}/api/resume-context`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fileBase64: Buffer.from('not-a-pdf').toString('base64'),
+      filename: 'broken.pdf',
+      contentType: 'application/pdf',
+    }),
+  });
+  assert.equal(badPdfRes.status, 400);
+
+  // 9. Evidence grounding: filler-only transcript does not fabricate answers
+  const fillerRes = await fetch(`${baseUrl}/api/analyze`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      prompt: 'Explain your pricing tradeoff',
+      category: 'Salary & Rate Negotiation',
+      rawTranscript: 'um matlab hello check',
+      cleanedTranscript: 'hello check',
+      durationSec: 8,
+    }),
+  });
+  assert.equal(fillerRes.status, 200);
+  const fillerData = await fillerRes.json();
+  assert.match(fillerData.anchorBeats[0], /No core answer|No substantive/i);
+
+  // 10. Interruption endpoint returns crisp deterministic nudge even without API key
+  const intrRes = await fetch(`${baseUrl}/api/sarvam/interrupt`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      prompt: 'Pitch your product in 45s',
+      category: '60-Second Pitch / Explain Your Idea',
+      reason: 'silence_freeze',
+    }),
+  });
+  assert.equal(intrRes.status, 200);
+  const intrData = await intrRes.json();
+  assert.ok(intrData.text.length > 5);
+
+  console.log('ALL FLUENCY MIRROR V2 BACKEND SMOKE TESTS PASSED', {
+    productsCount: health.products.length,
+    prismScore: analysis.prism.clarityScore,
+    eventsDetected: analysis.events.length,
+    dictionaryCount: pdfData.dictionaryContext.length,
+  });
+} finally {
+  server.close();
+}

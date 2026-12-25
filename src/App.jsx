@@ -1,0 +1,681 @@
+import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { SCENARIOS } from './data/scenarios.js';
+import { useVoiceSession } from './audio/useVoiceSession.js';
+import { buildSampleCadenceWav } from './audio/wavUtils.js';
+import { ApiKeyPanel } from './components/ApiKeyPanel.jsx';
+import { ScenarioSetup } from './components/ScenarioSetup.jsx';
+import { BlindCapture } from './components/BlindCapture.jsx';
+import { FluencyMirror } from './components/FluencyMirror.jsx';
+import { RespeakComparison } from './components/RespeakComparison.jsx';
+import { CrutchMemoryBar } from './components/CrutchMemoryBar.jsx';
+import { OnboardingGuide } from './components/OnboardingGuide.jsx';
+import { LandingPage } from './pages/LandingPage.jsx';
+import { DashboardPage } from './pages/DashboardPage.jsx';
+import { ShareCardPage } from './pages/ShareCardPage.jsx';
+import {
+  clearCrutchMemory,
+  clearRoleProfile,
+  getSarvamHeaders,
+  loadCrutchMemory,
+  loadOnboardingDismissed,
+  loadRoleProfile,
+  loadSettings,
+  recordCrutchesToMemory,
+  recordPracticeSession,
+  saveOnboardingDismissed,
+  saveRoleProfile,
+  saveSettings,
+  saveShareCard,
+} from './lib/storage.js';
+
+const DEMO_JOB_TEXT = `Full Stack & Voice AI Engineer
+ClarionVoice Labs · Bengaluru, India
+Responsibilities:
+- Build low-latency 16 kHz PCM browser audio pipelines with AudioWorklet and silence freeze detection.
+- Integrate Sarvam AI (Saaras v4 STT, Instant Voice Cloning, Bulbul v4 TTS, Sarvam 105B, and Sarvam Prism) with deterministic fallbacks.
+- Lead concise <5s Time-to-Point technical standups, customer demos, and compensation discussions.`;
+
+const DEMO_RESUME_TEXT = `Aarav Kulkarni — Software Engineer
+Featured Work — Fluency Mirror (React, Node.js, Sarvam AI, Docker):
+- Built a voice-first spoken clarity coach helping speakers eliminate >1.2s mid-sentence freezes and Hinglish crutches (matlab, toh, basically).
+- Engineered 16 kHz mono PCM AudioWorklet recording with Hostel Whisper Mode (3.2x gain) and clickable 64-bar waveform scrubbing.
+- Integrated Saaras v4 dual-mode transcription, Instant Voice Cloning playback, Bulbul v4 live interruptions, Document AI PDF extraction, and calibrated Sarvam Prism rubric scoring.`;
+
+export default function App() {
+  const [loc, setLoc] = useState(() => ({
+    pathname: window.location.pathname || '/',
+    search: window.location.search || '',
+  }));
+
+  const isWorkspaceRoute =
+    loc.pathname.startsWith('/app') ||
+    loc.pathname.startsWith('/scenarios') ||
+    loc.pathname.startsWith('/dashboard') ||
+    loc.pathname.startsWith('/share');
+
+  useEffect(() => {
+    const onPopState = () =>
+      setLoc({ pathname: window.location.pathname || '/', search: window.location.search || '' });
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.route = isWorkspaceRoute ? 'app' : 'landing';
+    if (isWorkspaceRoute) document.body.classList.remove('nav-locked');
+    document.querySelectorAll('[data-landing-css]').forEach((el) => {
+      el.disabled = isWorkspaceRoute;
+    });
+    document.querySelectorAll('link[rel="stylesheet"]:not([data-landing-css])').forEach((el) => {
+      if (el.href && el.href.includes('fonts.googleapis.com')) return;
+      el.disabled = !isWorkspaceRoute;
+    });
+  }, [isWorkspaceRoute]);
+
+  const navigateTo = useCallback((target) => {
+    const u = new URL(target, window.location.origin);
+    const nextPath = u.pathname || '/';
+    const nextSearch = u.search || '';
+    if (window.location.pathname !== nextPath || window.location.search !== nextSearch) {
+      window.history.pushState({}, '', `${nextPath}${nextSearch}`);
+      setLoc({ pathname: nextPath, search: nextSearch });
+      window.scrollTo(0, 0);
+    }
+  }, []);
+
+  if (!isWorkspaceRoute) {
+    return <LandingPage onNavigateApp={(p = '/app') => navigateTo(p)} />;
+  }
+
+  return (
+    <ProductWorkspace
+      pathname={loc.pathname}
+      search={loc.search}
+      onNavigate={navigateTo}
+    />
+  );
+}
+
+function ProductWorkspace({ pathname, search, onNavigate }) {
+  const [settings, setSettings] = useState(() => loadSettings());
+  const [crutchMemory, setCrutchMemory] = useState(() => loadCrutchMemory());
+
+  const initialRoleProfile = loadRoleProfile();
+  const initialTailored = Array.isArray(initialRoleProfile.customQuestions)
+    ? initialRoleProfile.customQuestions.map((q) => ({ ...q, isTailored: true }))
+    : [];
+
+  const [envKeys, setEnvKeys] = useState({ sarvam: false });
+  const [showKeyPanel, setShowKeyPanel] = useState(false);
+  const [showGuide, setShowGuide] = useState(() => !loadOnboardingDismissed());
+
+  const [scenarios, setScenarios] = useState(() => [...initialTailored, ...SCENARIOS]);
+  const [selectedScenario, setSelectedScenario] = useState(
+    () => initialTailored[0] || SCENARIOS[0]
+  );
+  const [activeFilter, setActiveFilter] = useState(() =>
+    initialTailored.length > 0 ? 'Tailored' : 'All'
+  );
+
+  const [step, setStep] = useState('setup'); // setup | capture | mirror
+  const [attemptNumber, setAttemptNumber] = useState(1);
+
+  const [resumeText, setResumeText] = useState(initialRoleProfile.resumeText || '');
+  const [jobUrl, setJobUrl] = useState(initialRoleProfile.jobUrl || '');
+  const [jobText, setJobText] = useState(initialRoleProfile.jobText || '');
+  const [jobFetching, setJobFetching] = useState(false);
+  const [jobFetchError, setJobFetchError] = useState('');
+  const [jobFetchSuccess, setJobFetchSuccess] = useState('');
+  const [dictionaryContext, setDictionaryContext] = useState(
+    initialRoleProfile.dictionaryContext || []
+  );
+  const [contextSummary, setContextSummary] = useState(
+    initialRoleProfile.contextSummary || ''
+  );
+  const [contextLoading, setContextLoading] = useState(false);
+
+  const [attempt1Analysis, setAttempt1Analysis] = useState(null);
+  const [attempt2Analysis, setAttempt2Analysis] = useState(null);
+  const [sampleMedia, setSampleMedia] = useState(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [errorBanner, setErrorBanner] = useState('');
+
+  const voice = useVoiceSession();
+
+  useEffect(() => {
+    fetch('/api/health')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.envKeys) setEnvKeys(data.envKeys);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleUpdateSettings = (next) => {
+    setSettings(next);
+    saveSettings(next);
+  };
+
+  const hasSarvamKey = Boolean(settings.sarvamApiKey?.trim() || envKeys.sarvam);
+
+  const runAnalysis = useCallback(
+    async ({
+      prompt,
+      category,
+      roleFocus,
+      rawTranscript,
+      cleanedTranscript,
+      durationSec,
+      silenceFreezes,
+      wordTimestamps = [],
+      attempt,
+    }) => {
+      setAnalyzing(true);
+      setErrorBanner('');
+      try {
+        const res = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: getSarvamHeaders(settings),
+          body: JSON.stringify({
+            prompt,
+            category,
+            roleFocus,
+            rawTranscript,
+            cleanedTranscript,
+            durationSec,
+            silenceFreezes,
+            wordTimestamps,
+            dictionaryContext,
+            resumeContextText: resumeText,
+            jobContextText: jobText,
+            jobUrl,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Analysis failed.');
+
+        const nextMem = recordCrutchesToMemory(data.events || []);
+        setCrutchMemory(nextMem);
+
+        if (attempt === 1) {
+          setAttempt1Analysis(data);
+        } else {
+          setAttempt2Analysis(data);
+          recordPracticeSession({
+            scenarioId: selectedScenario?.id,
+            scenarioTitle: selectedScenario?.title || category,
+            category,
+            languageCode: settings.languageCode,
+            attempt1: {
+              timeToPointSec: attempt1Analysis?.timeToPointSec || 0,
+              crutchesPerMin: attempt1Analysis?.crutchesPerMin || 0,
+              freezeCount: attempt1Analysis?.freezeCount || 0,
+              prismScore: attempt1Analysis?.prism?.clarityScore || 0,
+            },
+            attempt2: {
+              timeToPointSec: data.timeToPointSec,
+              crutchesPerMin: data.crutchesPerMin,
+              freezeCount: data.freezeCount,
+              prismScore: data.prism?.clarityScore || 0,
+            },
+          });
+        }
+        setStep('mirror');
+      } catch (err) {
+        setErrorBanner(err.message || 'Could not run fluency analysis.');
+      } finally {
+        setAnalyzing(false);
+      }
+    },
+    [attempt1Analysis, dictionaryContext, jobText, jobUrl, resumeText, selectedScenario, settings]
+  );
+
+  const handleRunSampleForScenario = useCallback(
+    async (sc) => {
+      const target = sc || selectedScenario || SCENARIOS[0];
+      setSelectedScenario(target);
+      setAttemptNumber(1);
+      setAttempt2Analysis(null);
+      const media = buildSampleCadenceWav({ durationSec: 8, pauses: true });
+      setSampleMedia(media);
+
+      await runAnalysis({
+        prompt: target.prompt,
+        category: target.category,
+        roleFocus: target.roleFocus,
+        rawTranscript: target.sampleRaw,
+        cleanedTranscript: target.sampleClean,
+        durationSec: target.sampleDurationSec || 35,
+        silenceFreezes: target.sampleFreezes || [{ startSec: 11.4, durationSec: 1.7 }],
+        wordTimestamps: target.sampleWords || [],
+        attempt: 1,
+      });
+    },
+    [runAnalysis, selectedScenario]
+  );
+
+  useEffect(() => {
+    const params = new URLSearchParams(search || '');
+    const scId = params.get('scenario');
+    const isSample = params.get('sample') === '1';
+    const isWarmup = params.get('warmup') === '1';
+
+    let target = null;
+    if (scId) {
+      target = SCENARIOS.find((s) => s.id === scId) || null;
+    } else if (isWarmup) {
+      target = SCENARIOS[1];
+    }
+
+    if (target) {
+      setSelectedScenario(target);
+      setStep('setup');
+      if (isSample) {
+        handleRunSampleForScenario(target);
+      }
+    } else if (isSample && pathname.startsWith('/app')) {
+      handleRunSampleForScenario(SCENARIOS[0]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
+
+  const handleStopAndAnalyze = useCallback(async () => {
+    const capture = await voice.stopRecording();
+    if (!capture) return;
+    setSampleMedia(null);
+    await runAnalysis({
+      prompt: selectedScenario?.prompt || 'Explain clearly',
+      category: selectedScenario?.category || 'Campus Placement',
+      roleFocus: selectedScenario?.roleFocus || '',
+      rawTranscript: capture.rawTranscript,
+      cleanedTranscript: capture.cleanedTranscript,
+      durationSec: capture.durationSec,
+      silenceFreezes: capture.silenceFreezes,
+      wordTimestamps: capture.wordTimestamps,
+      attempt: attemptNumber,
+    });
+  }, [attemptNumber, runAnalysis, selectedScenario, voice]);
+
+  const beginCapture = async (nextAttempt = 1) => {
+    setErrorBanner('');
+    setSampleMedia(null);
+    setAttemptNumber(nextAttempt);
+    if (nextAttempt === 1) {
+      setAttempt1Analysis(null);
+      setAttempt2Analysis(null);
+    }
+    setStep('capture');
+
+    await voice.startRecording({
+      prompt: selectedScenario?.prompt || '',
+      category: selectedScenario?.category || 'Campus Placement',
+      whisperMode: settings.whisperMode,
+      cutMeOff: settings.cutMeOff,
+      ttsModel: settings.ttsModel,
+      speaker: settings.speaker,
+      targetSec: nextAttempt === 2 ? 30 : selectedScenario?.targetSec || 45,
+      languageCode: settings.languageCode,
+      dictionaryContext,
+      onAutoTimerEnd: handleStopAndAnalyze,
+    });
+  };
+
+  const handleFetchJobUrl = async () => {
+    if (!jobUrl.trim()) return;
+    setJobFetching(true);
+    setJobFetchError('');
+    setJobFetchSuccess('');
+    try {
+      const res = await fetch('/api/job-context', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jobUrl: jobUrl.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.fetched) {
+        setJobFetchError(data.message || 'Could not extract job text automatically.');
+      } else {
+        setJobText(data.jobText);
+        setJobFetchSuccess(data.message);
+      }
+    } catch (err) {
+      setJobFetchError(err.message);
+    } finally {
+      setJobFetching(false);
+    }
+  };
+
+  const handleExtractContext = async ({
+    resumeText: rt = resumeText,
+    fileBase64 = '',
+    filename = '',
+    contentType = 'application/pdf',
+    fileError = '',
+  } = {}) => {
+    if (fileError) {
+      setErrorBanner(fileError);
+      return;
+    }
+    setContextLoading(true);
+    setErrorBanner('');
+    try {
+      const res = await fetch('/api/resume-context', {
+        method: 'POST',
+        headers: getSarvamHeaders(settings),
+        body: JSON.stringify({
+          resumeText: rt,
+          fileBase64,
+          filename,
+          contentType,
+          jobText,
+          jobUrl,
+          languageCode: settings.languageCode,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Could not sync Document AI context.');
+
+      const effectiveResume = data.extractedResumeText || rt;
+      if (effectiveResume) setResumeText(effectiveResume);
+      setDictionaryContext(data.dictionaryContext || []);
+      setContextSummary(data.summary || '');
+
+      const customQs = (data.customQuestions || []).map((q) => ({ ...q, isTailored: true }));
+      const nextScenarios = [...customQs, ...SCENARIOS];
+      setScenarios(nextScenarios);
+      if (customQs[0]) {
+        setSelectedScenario(customQs[0]);
+        setActiveFilter('Tailored');
+      }
+
+      saveRoleProfile({
+        jobUrl,
+        jobText,
+        resumeText: effectiveResume,
+        contextSummary: data.summary || '',
+        dictionaryContext: data.dictionaryContext || [],
+        customQuestions: data.customQuestions || [],
+      });
+    } catch (err) {
+      setErrorBanner(err.message || 'Document context failed.');
+    } finally {
+      setContextLoading(false);
+    }
+  };
+
+  const handleLoadDemoProfile = async () => {
+    setJobText(DEMO_JOB_TEXT);
+    setResumeText(DEMO_RESUME_TEXT);
+    await handleExtractContext({ resumeText: DEMO_RESUME_TEXT });
+  };
+
+  const handleClearProfile = () => {
+    setJobUrl('');
+    setJobText('');
+    setResumeText('');
+    setDictionaryContext([]);
+    setContextSummary('');
+    setScenarios(SCENARIOS);
+    setSelectedScenario(SCENARIOS[0]);
+    setActiveFilter('All');
+    clearRoleProfile();
+  };
+
+  const handleCreateShareCard = () => {
+    const id = saveShareCard({
+      scenarioTitle: selectedScenario?.title || selectedScenario?.category,
+      category: selectedScenario?.category || 'Daily Clarity',
+      languageCode: settings.languageCode,
+      attempt1: {
+        durationSec: attempt1Analysis?.durationSec || 0,
+        timeToPointSec: attempt1Analysis?.timeToPointSec || 0,
+        crutchesPerMin: attempt1Analysis?.crutchesPerMin || 0,
+        freezeCount: attempt1Analysis?.freezeCount || 0,
+        prismScore: attempt1Analysis?.prism?.clarityScore || 0,
+        rawTranscript: voice.rawTranscript || selectedScenario?.sampleRaw || '',
+      },
+      attempt2: {
+        durationSec: attempt2Analysis?.durationSec || 0,
+        timeToPointSec: attempt2Analysis?.timeToPointSec || 0,
+        crutchesPerMin: attempt2Analysis?.crutchesPerMin || 0,
+        freezeCount: attempt2Analysis?.freezeCount || 0,
+        prismScore: attempt2Analysis?.prism?.clarityScore || 0,
+        cleanedTranscript: voice.cleanedTranscript || voice.rawTranscript || '',
+      },
+      anchorBeats: attempt1Analysis?.anchorBeats || [],
+    });
+    onNavigate(`/share/${id}`);
+  };
+
+  const activeAnalysis = attemptNumber === 2 ? attempt2Analysis : attempt1Analysis;
+
+  return (
+    <div className="fm-app">
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 sm:gap-5 min-w-0">
+            <a
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/');
+              }}
+              className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-950 no-underline shrink-0"
+            >
+              <span className="w-2.5 h-2.5 rounded-full border-2 border-blue-600" />
+              <span>Fluency Mirror</span>
+            </a>
+
+            <nav className="flex items-center gap-1 overflow-x-auto text-xs font-medium">
+              {[
+                { path: '/app', label: 'Studio' },
+                { path: '/dashboard', label: 'Progress' },
+                { path: '/share/demo', label: 'Sample Card' },
+              ].map((nav) => {
+                const active =
+                  nav.path === '/app'
+                    ? pathname.startsWith('/app') || pathname.startsWith('/scenarios')
+                    : pathname.startsWith(nav.path);
+                return (
+                  <a
+                    key={nav.path}
+                    href={nav.path}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigate(nav.path);
+                    }}
+                    className={`px-2.5 py-1.5 rounded-md no-underline whitespace-nowrap transition-colors ${
+                      active
+                        ? 'bg-zinc-900 text-white'
+                        : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950'
+                    }`}
+                  >
+                    {nav.label}
+                  </a>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setShowGuide(true);
+                saveOnboardingDismissed(false);
+              }}
+              className="hidden sm:inline-flex btn btn-ghost btn-sm bg-white"
+            >
+              Guide
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowKeyPanel((v) => !v)}
+              className="status-pill"
+              title="Configure Sarvam AI Indus Key & Voice Settings"
+            >
+              <span className={`status-dot ${hasSarvamKey ? 'active' : 'fallback'}`} />
+              <span>{hasSarvamKey ? 'Sarvam Live' : 'Zero-Key Mode'}</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
+        <ApiKeyPanel
+          isOpen={showKeyPanel}
+          onClose={() => setShowKeyPanel(false)}
+          settings={settings}
+          onChange={handleUpdateSettings}
+          envKeys={envKeys}
+        />
+
+        {pathname.startsWith('/dashboard') ? (
+          <DashboardPage onNavigate={onNavigate} />
+        ) : pathname.startsWith('/share') ? (
+          <ShareCardPage
+            shareId={pathname.replace(/^\/share\/?/, '') || 'demo'}
+            onNavigate={onNavigate}
+          />
+        ) : (
+          <>
+            <OnboardingGuide
+              isOpen={showGuide && step === 'setup' && !analyzing}
+              onDismiss={() => {
+                setShowGuide(false);
+                saveOnboardingDismissed(true);
+              }}
+              onRunSampleDemo={() => handleRunSampleForScenario(selectedScenario)}
+              onLoadDemoProfile={handleLoadDemoProfile}
+              analyzing={analyzing}
+              contextLoading={contextLoading}
+              hasRoleContext={Boolean(dictionaryContext.length || resumeText || jobText)}
+              hasSarvamKey={hasSarvamKey}
+              onOpenSettings={() => setShowKeyPanel(true)}
+            />
+
+            <CrutchMemoryBar
+              memory={crutchMemory}
+              onReset={() => setCrutchMemory(clearCrutchMemory())}
+            />
+
+            {errorBanner && <div className="alert alert-error mb-5">{errorBanner}</div>}
+
+            {analyzing && (
+              <div className="max-w-2xl mx-auto card p-6 sm:p-8 text-center space-y-2">
+                <div className="text-base font-semibold text-zinc-900">
+                  Analyzing with Saaras v4, Sarvam 105B &amp; Sarvam Prism…
+                </div>
+                <p className="text-xs text-zinc-500">
+                  Mapping crutches, silence freezes, Anchor Beats, and calibrated rubric scores.
+                </p>
+              </div>
+            )}
+
+            {!analyzing && step === 'setup' && (
+              <ScenarioSetup
+                scenarios={scenarios}
+                selectedScenario={selectedScenario}
+                onSelectScenario={setSelectedScenario}
+                activeFilter={activeFilter}
+                onChangeFilter={setActiveFilter}
+                whisperMode={settings.whisperMode}
+                onToggleWhisperMode={(v) => handleUpdateSettings({ ...settings, whisperMode: v })}
+                cutMeOff={settings.cutMeOff}
+                onToggleCutMeOff={(v) => handleUpdateSettings({ ...settings, cutMeOff: v })}
+                languageCode={settings.languageCode}
+                onChangeLanguageCode={(v) => handleUpdateSettings({ ...settings, languageCode: v })}
+                hasSarvamKey={hasSarvamKey}
+                onOpenSettings={() => setShowKeyPanel(true)}
+                dictionaryContext={dictionaryContext}
+                resumeText={resumeText}
+                onChangeResumeText={setResumeText}
+                jobUrl={jobUrl}
+                onChangeJobUrl={setJobUrl}
+                jobText={jobText}
+                onChangeJobText={setJobText}
+                onFetchJobUrl={handleFetchJobUrl}
+                jobFetching={jobFetching}
+                jobFetchError={jobFetchError}
+                jobFetchSuccess={jobFetchSuccess}
+                onExtractContext={handleExtractContext}
+                onLoadDemoProfile={handleLoadDemoProfile}
+                contextLoading={contextLoading}
+                contextSummary={contextSummary}
+                onClearProfile={handleClearProfile}
+                analyzing={analyzing}
+                onStartSpeaking={() => beginCapture(1)}
+                onRunSampleDemo={() => handleRunSampleForScenario(selectedScenario)}
+              />
+            )}
+
+            {!analyzing && step === 'capture' && (
+              <BlindCapture
+                scenario={selectedScenario}
+                attemptNumber={attemptNumber}
+                whisperMode={settings.whisperMode}
+                cutMeOff={settings.cutMeOff}
+                status={voice.status}
+                analyzing={analyzing}
+                elapsedSec={voice.elapsedSec}
+                volumeLevel={voice.volumeLevel}
+                noiseWarning={voice.noiseWarning}
+                liveNudge={voice.liveNudge}
+                interruptionEvent={voice.interruptionEvent}
+                silenceFreezes={voice.silenceFreezes}
+                anchorBeats={attemptNumber === 2 ? attempt1Analysis?.anchorBeats || [] : []}
+                captureError={voice.captureError}
+                onStopAndAnalyze={handleStopAndAnalyze}
+                onCancel={async () => {
+                  await voice.stopRecording();
+                  setStep(attemptNumber === 2 ? 'mirror' : 'setup');
+                }}
+              />
+            )}
+
+            {!analyzing && step === 'mirror' && activeAnalysis && (
+              <div>
+                {attemptNumber === 2 && (
+                  <RespeakComparison
+                    attempt1={attempt1Analysis}
+                    attempt2={attempt2Analysis}
+                    onCreateShareCard={handleCreateShareCard}
+                  />
+                )}
+                <FluencyMirror
+                  scenario={selectedScenario}
+                  attemptNumber={attemptNumber}
+                  analysis={activeAnalysis}
+                  rawTranscript={sampleMedia ? selectedScenario?.sampleRaw : voice.rawTranscript}
+                  cleanedTranscript={sampleMedia ? selectedScenario?.sampleClean : voice.cleanedTranscript}
+                  audioUrl={sampleMedia ? sampleMedia.audioUrl : voice.audioUrl}
+                  audioBase64={sampleMedia ? sampleMedia.audioBase64 : voice.audioBase64}
+                  settings={settings}
+                  hasRoleContext={Boolean(dictionaryContext.length || resumeText || jobText)}
+                  onStartRespeak={() => beginCapture(2)}
+                  onPracticeFollowUp={(probe) => {
+                    setSelectedScenario({
+                      ...selectedScenario,
+                      id: `probe-${Date.now()}`,
+                      title: probe.focus || 'Follow-Up Probe',
+                      prompt: probe.question,
+                      targetSec: 45,
+                    });
+                    beginCapture(1);
+                  }}
+                  onRetrySameAttempt={() => beginCapture(attemptNumber)}
+                  onBackToSetup={() => {
+                    setSampleMedia(null);
+                    setStep('setup');
+                  }}
+                  onOpenSettings={() => setShowKeyPanel(true)}
+                />
+              </div>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

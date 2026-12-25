@@ -1,0 +1,157 @@
+import React, { useState } from 'react';
+import { loadShareCard } from '../lib/storage.js';
+
+export function ShareCardPage({ shareId = 'demo', onNavigate }) {
+  const card = loadShareCard(shareId);
+  const [copied, setCopied] = useState(false);
+
+  if (!card) {
+    return (
+      <div className="max-w-xl mx-auto card p-8 text-center space-y-3">
+        <h1 className="text-lg font-semibold text-zinc-900">Share Card Not Found Locally</h1>
+        <p className="text-xs text-zinc-500">
+          Share cards are stored locally in browser storage. View the sample Delta Card or complete a drill first.
+        </p>
+        <div className="flex justify-center gap-2 pt-2">
+          <button type="button" onClick={() => onNavigate('/share/demo')} className="btn btn-ghost btn-sm bg-white">
+            View Sample Card
+          </button>
+          <button type="button" onClick={() => onNavigate('/app')} className="btn btn-primary btn-sm">
+            Open Studio
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const a1 = card.attempt1 || {};
+  const a2 = card.attempt2 || {};
+  const ttpDelta = Number(((a2.timeToPointSec || 0) - (a1.timeToPointSec || 0)).toFixed(1));
+  const cpmDelta = Number(((a2.crutchesPerMin || 0) - (a1.crutchesPerMin || 0)).toFixed(1));
+  const prismDelta = Math.round((a2.prismScore || 0) - (a1.prismScore || 0));
+
+  const shareText = [
+    `Trained spoken clarity on Fluency Mirror (Powered by @SarvamAI):`,
+    `Scenario: ${card.scenarioTitle}`,
+    `Time-to-Point: ${a1.timeToPointSec}s -> ${a2.timeToPointSec}s (${ttpDelta}s)`,
+    `Crutches/min: ${a1.crutchesPerMin} -> ${a2.crutchesPerMin} (${cpmDelta})`,
+    `Sarvam Prism Clarity: ${a1.prismScore}/100 -> ${a2.prismScore}/100 (+${prismDelta} pts)`,
+    `#SarvamYearEndHackathon @SarvamForDevs`,
+  ].join('\n');
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-4 fade-in">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span className="badge badge-neutral mb-1">Before &amp; After Delta Card</span>
+          <h1 className="text-xl font-bold text-zinc-950 tracking-tight">Measured Spoken Clarity Delta</h1>
+        </div>
+        <div className="flex gap-2">
+          <button type="button" onClick={handleCopy} className="btn btn-accent btn-sm">
+            {copied ? 'Copied Summary' : 'Copy Share Summary'}
+          </button>
+          <button type="button" onClick={() => onNavigate('/app')} className="btn btn-primary btn-sm">
+            New Drill -&gt;
+          </button>
+        </div>
+      </div>
+
+      <div className="fm-grain-stage rounded-2xl p-3 sm:p-5">
+        <div className="card p-5 sm:p-7 space-y-5 shadow-md">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-100 pb-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="badge bg-zinc-900 text-white">Fluency Mirror · Sarvam AI</span>
+                <span className="badge badge-neutral">{card.category}</span>
+              </div>
+              <h2 className="mt-2 text-xl font-bold text-zinc-950">{card.scenarioTitle}</h2>
+              <p className="text-xs text-zinc-500 mt-0.5">
+                Evaluated with Sarvam Prism · Language: {card.languageCode || 'codemix'}
+              </p>
+            </div>
+            <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-right">
+              <div className="text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
+                Prism Gain
+              </div>
+              <div className="font-mono text-xl font-bold text-emerald-700">
+                {prismDelta >= 0 ? `+${prismDelta}` : prismDelta} pts
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-4 text-center">
+            <div className="p-3 rounded-lg bg-slate-50 border border-zinc-200">
+              <div className="metric-label">Time to Point</div>
+              <div className="font-mono text-lg font-bold text-zinc-950">
+                {a1.timeToPointSec}s -&gt; {a2.timeToPointSec}s
+              </div>
+            </div>
+            <div className="p-3 rounded-lg bg-slate-50 border border-zinc-200">
+              <div className="metric-label">Crutches / Min</div>
+              <div className="font-mono text-lg font-bold text-zinc-950">
+                {a1.crutchesPerMin} -&gt; {a2.crutchesPerMin}
+              </div>
+            </div>
+            <div className="p-3 rounded-lg bg-slate-50 border border-zinc-200">
+              <div className="metric-label">Freezes</div>
+              <div className="font-mono text-lg font-bold text-zinc-950">
+                {a1.freezeCount} -&gt; {a2.freezeCount}
+              </div>
+            </div>
+            <div className="p-3 rounded-lg bg-slate-50 border border-zinc-200">
+              <div className="metric-label">Sarvam Prism</div>
+              <div className="font-mono text-lg font-bold text-blue-700">
+                {a1.prismScore} -&gt; {a2.prismScore}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-amber-800 mb-1.5">
+                Before · Attempt 1 Blind Capture
+              </div>
+              <p className="text-xs text-zinc-700 leading-relaxed">{a1.rawTranscript}</p>
+            </div>
+            <div className="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800 mb-1.5">
+                After · Attempt 2 Crisp Answer
+              </div>
+              <p className="text-xs font-medium text-zinc-900 leading-relaxed">{a2.cleanedTranscript}</p>
+            </div>
+          </div>
+
+          {Array.isArray(card.anchorBeats) && card.anchorBeats.length > 0 && (
+            <div className="pt-3 border-t border-zinc-100">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500 mb-2">
+                3 Anchor Beats Practiced
+              </div>
+              <div className="grid gap-2 sm:grid-cols-3 text-xs text-zinc-800">
+                {card.anchorBeats.map((b, i) => (
+                  <div key={i} className="p-2.5 rounded-lg bg-zinc-50 border border-zinc-200">
+                    {b}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="pt-3 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
+            <span>Saaras v4 · Instant Voice Cloning · Bulbul v4 · Sarvam 105B · Sarvam Prism · Document AI</span>
+            <span className="font-semibold text-blue-700">#SarvamYearEndHackathon · @SarvamAI</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
