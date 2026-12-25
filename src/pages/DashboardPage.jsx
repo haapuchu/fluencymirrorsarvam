@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { SarvamAttribution, SarvamLogomark } from '../components/SarvamBrand.jsx';
 import {
   buildLast7DayActivity,
   clearCrutchMemory,
@@ -274,35 +275,56 @@ export function DashboardPage({ onNavigate }) {
 
   return (
     <div className="space-y-5 fade-in">
-      <div className="card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            <span className="badge badge-neutral">Resolution 04 · Learn a New Skill</span>
-            <span className="badge bg-blue-50 text-blue-700 border border-blue-200/80">
-              {idbActive ? 'IndexedDB + LocalStorage Synced' : 'Local-First Storage'}
-            </span>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-zinc-950 tracking-tight">
-            Spoken Clarity Progress &amp; Crutch Heatmap
-          </h1>
-          <p className="text-xs sm:text-sm text-zinc-500 mt-1">
-            Local-first skill log tracking Time-to-Point, filler reduction, daily streak, and Sarvam Prism gains.
-          </p>
-        </div>
+      <div className="fm-grain-stage rounded-2xl p-3 sm:p-5">
+        <div className="card p-4 sm:p-6 grid gap-5 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-8 space-y-3 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="badge bg-zinc-950 text-white inline-flex items-center gap-1.5">
+                <SarvamLogomark tone="light" size={11} />
+                <span>Resolution 04 · Learn a New Skill</span>
+              </span>
+              <span className="badge bg-blue-50 text-blue-700 border border-blue-200/80">
+                {idbActive ? 'IndexedDB + LocalStorage Synced' : 'Local-First Storage'}
+              </span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-bold text-zinc-950 tracking-tight">
+              Spoken Clarity Progress &amp; Crutch Heatmap
+            </h1>
+            <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
+              Local-first skill log tracking Time-to-Point, filler reduction, daily streak, and calibrated Sarvam Prism rubric gains.
+            </p>
 
-        <div className="flex flex-wrap gap-2">
-          {sessions.length === 0 ? (
-            <button type="button" onClick={handleSeedDemoHistory} className="btn btn-ghost btn-sm bg-white">
-              Load 3-Day Sample Trend
-            </button>
-          ) : (
-            <button type="button" onClick={handleExportProgress} className="btn btn-ghost btn-sm bg-white">
-              Export JSON
-            </button>
-          )}
-          <button type="button" onClick={() => onNavigate('/app?warmup=1')} className="btn btn-primary btn-sm">
-            Start 60-Second Daily Warm-Up -&gt;
-          </button>
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              {sessions.length === 0 ? (
+                <button type="button" onClick={handleSeedDemoHistory} className="btn btn-ghost btn-sm bg-white">
+                  Load 3-Day Sample Trend
+                </button>
+              ) : (
+                <button type="button" onClick={handleExportProgress} className="btn btn-ghost btn-sm bg-white">
+                  Export JSON
+                </button>
+              )}
+              <button type="button" onClick={() => onNavigate('/app?warmup=1')} className="btn btn-primary btn-sm">
+                Start 60-Second Daily Warm-Up -&gt;
+              </button>
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200 text-[11px]">
+                <SarvamAttribution tone="dark" prefix="Scored by" size={11} prefixClassName="text-[11px] text-slate-600" />
+              </span>
+            </div>
+          </div>
+
+          <div className="lg:col-span-4 min-w-0">
+            <div className="rounded-xl overflow-hidden bg-slate-50 border border-slate-200/90 p-2 shadow-sm">
+              <img
+                src="/assets/img/pictorial-skill-cadence.svg"
+                alt="Spoken clarity habit trajectory and 7-day cadence curve"
+                width="420"
+                height="240"
+                className="w-full h-auto rounded-lg"
+                decoding="async"
+              />
+            </div>
+          </div>
         </div>
       </div>
 

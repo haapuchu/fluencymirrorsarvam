@@ -9,6 +9,7 @@ import { FluencyMirror } from './components/FluencyMirror.jsx';
 import { RespeakComparison } from './components/RespeakComparison.jsx';
 import { CrutchMemoryBar } from './components/CrutchMemoryBar.jsx';
 import { OnboardingGuide } from './components/OnboardingGuide.jsx';
+import { SarvamAttribution, SarvamLogomark, SarvamMotif } from './components/SarvamBrand.jsx';
 import { LandingPage } from './pages/LandingPage.jsx';
 import { ScenariosPage } from './pages/ScenariosPage.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
@@ -547,7 +548,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
     <div className="fm-app">
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-x-3 sm:flex-nowrap sm:h-14">
-          <div className="h-12 sm:h-auto flex items-center justify-between w-full sm:w-auto sm:justify-start sm:gap-5">
+          <div className="h-12 sm:h-auto flex items-center justify-between w-full sm:w-auto sm:justify-start sm:gap-4">
             <a
               href="/"
               onClick={(e) => {
@@ -560,6 +561,14 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
               <span>Fluency Mirror</span>
             </a>
 
+            <SarvamAttribution
+              tone="dark"
+              prefix="Powered by"
+              size={11}
+              className="hidden md:inline-flex pl-3 border-l border-slate-200/90"
+              prefixClassName="text-[11px] text-slate-500"
+            />
+
             <div className="flex items-center gap-2 sm:hidden shrink-0">
               <button
                 type="button"
@@ -567,6 +576,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
                 className="status-pill"
                 title="Configure Sarvam AI Indus Key & Voice Settings"
               >
+                <SarvamLogomark tone="dark" size={12} />
                 <span className={`status-dot ${hasSarvamKey ? 'active' : 'fallback'}`} />
                 <span>{hasSarvamKey ? 'Sarvam Live' : 'Zero-Key Mode'}</span>
               </button>
@@ -619,6 +629,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
               className="status-pill"
               title="Configure Sarvam AI Indus Key & Voice Settings"
             >
+              <SarvamLogomark tone="dark" size={13} />
               <span className={`status-dot ${hasSarvamKey ? 'active' : 'fallback'}`} />
               <span>{hasSarvamKey ? 'Sarvam Live' : 'Zero-Key Mode'}</span>
             </button>
@@ -843,6 +854,24 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
           </>
         )}
       </main>
+
+      <footer className="max-w-6xl mx-auto px-4 sm:px-6 pb-8 pt-2 fm-no-print">
+        <div className="pt-5 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center gap-3">
+            <SarvamAttribution
+              tone="dark"
+              prefix="Fluency Mirror · Powered by"
+              size={12}
+              prefixClassName="text-slate-600"
+            />
+            <span className="hidden sm:inline text-slate-300">|</span>
+            <span className="hidden sm:inline text-[11px] text-slate-500">
+              Saaras v4 · Instant Voice Cloning · Bulbul v4 · Sarvam 105B · Sarvam Prism · Document AI
+            </span>
+          </div>
+          <SarvamMotif tone="dark" width={92} />
+        </div>
+      </footer>
     </div>
   );
 }

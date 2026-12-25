@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { base64ToBlobUrl } from '../audio/wavUtils.js';
 import { getSarvamHeaders } from '../lib/storage.js';
+import { SarvamAttribution, SarvamLogomark } from './SarvamBrand.jsx';
 
 function formatClock(sec) {
   const safe = Math.max(0, Math.round(Number(sec) || 0));
@@ -544,7 +545,7 @@ export function FluencyMirror({
             <span className="badge bg-zinc-900 text-white">Attempt {attemptNumber}</span>
             {scenario?.category && <span className="badge badge-neutral">{scenario.category}</span>}
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200/80">
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
+              <SarvamLogomark tone="dark" size={12} />
               {formatModeLabel(analysis.mode)}
             </span>
             {analysis.mode === 'local-fallback' && onOpenSettings && (
@@ -847,6 +848,7 @@ export function FluencyMirror({
             <div className="pt-2.5 border-t border-zinc-200/80 space-y-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  <img src="/assets/icons/voice-clone.svg" alt="" aria-hidden="true" width="14" height="14" className="shrink-0" />
                   <span className="font-semibold uppercase tracking-wide text-emerald-800">
                     Track 2 · Tightened Crisp Self (~{Math.round(activeCrispDuration)}s)
                   </span>
@@ -911,6 +913,15 @@ export function FluencyMirror({
                 <p className="mt-2 text-xs text-zinc-800 leading-relaxed line-clamp-2">
                   {analysis.tightenedScript}
                 </p>
+                <div className="mt-2 pt-2 border-t border-emerald-200/60 flex items-center justify-between gap-2 text-[10.5px] text-emerald-800">
+                  <SarvamAttribution
+                    tone="dark"
+                    prefix="Instant Voice Cloning ·"
+                    size={10}
+                    prefixClassName="text-[10.5px] text-emerald-800"
+                  />
+                  <span className="font-mono text-emerald-700">16 kHz Mirror</span>
+                </div>
               </div>
 
               {(cloneState.audioUrl || cloneState.notice) && (

@@ -1,4 +1,5 @@
 import React from 'react';
+import { SarvamAttribution, SarvamLogomark } from './SarvamBrand.jsx';
 
 const DEMO_WAVE_BARS = [
   24, 42, 68, 84, 58, 76, 92, 64, 48,
@@ -7,16 +8,6 @@ const DEMO_WAVE_BARS = [
   13, 11, 12, 11, 13,
   34, 62, 88, 94, 72, 80, 60, 86, 68, 50, 74, 90, 64, 52, 78, 66, 46, 58, 40, 32, 44, 30, 22, 18,
 ];
-
-function SarvamMark({ size = 13 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="shrink-0">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 3a9 9 0 0 1 6.36 15.36" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-}
 
 export function OnboardingGuide({
   isOpen,
@@ -39,7 +30,7 @@ export function OnboardingGuide({
       <div className="p-4 sm:p-6 bg-white/80 border-b border-zinc-200/80">
         <div className="flex flex-wrap items-center justify-between gap-2.5 mb-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 text-white text-[11px] sm:text-xs font-medium tracking-tight max-w-full">
-            <SarvamMark size={12} />
+            <SarvamLogomark tone="light" size={13} />
             <span className="truncate">Sarvam AI · Resolution 04 Spoken Clarity Loop</span>
           </div>
 
@@ -102,14 +93,30 @@ export function OnboardingGuide({
           </div>
 
           <div className="lg:col-span-6 min-w-0">
-            <div className="fm-grain-stage rounded-xl p-3 sm:p-4">
+            <div className="fm-grain-stage rounded-xl p-3 sm:p-4 space-y-3">
+              <div className="rounded-lg bg-white/95 border border-slate-200/90 shadow-sm overflow-hidden p-1.5">
+                <img
+                  src="/assets/img/pictorial-voice-mirror.svg"
+                  alt="Acoustic mirror transforms hesitations into your crisp voice script"
+                  width="420"
+                  height="260"
+                  className="w-full h-auto rounded-md"
+                  decoding="async"
+                />
+              </div>
               <div className="rounded-lg bg-white/95 border border-slate-200/90 shadow-sm overflow-hidden">
                 <div className="px-3 py-2 border-b border-zinc-100 bg-zinc-50/80 flex items-center justify-between gap-2 text-[11px]">
                   <div className="flex items-center gap-1.5 font-semibold text-zinc-900">
-                    <span className="w-2 h-2 rounded-full bg-blue-600" />
+                    <SarvamLogomark tone="dark" size={12} />
                     <span>Diagnostic Mirror · Preview</span>
                   </div>
-                  <span className="font-mono text-zinc-500">Saaras v4 · 16 kHz PCM</span>
+                  <SarvamAttribution
+                    tone="dark"
+                    prefix="Saaras v4 ·"
+                    size={10}
+                    className="flex-nowrap shrink-0"
+                    prefixClassName="text-[10.5px] font-mono text-zinc-500 whitespace-nowrap"
+                  />
                 </div>
 
                 <div className="p-3 space-y-2.5">

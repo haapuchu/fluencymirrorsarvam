@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SCENARIO_CATEGORIES } from '../data/scenarios.js';
 import { DocumentContextDropzone } from '../components/DocumentContextDropzone.jsx';
+import { SarvamAttribution, SarvamLogomark } from '../components/SarvamBrand.jsx';
 
 export function ScenariosPage({
   scenarios = [],
@@ -89,41 +90,72 @@ export function ScenariosPage({
     <div className="space-y-6 fade-in">
       {/* Directory Header Banner */}
       <section className="fm-grain-stage rounded-2xl p-5 sm:p-7">
-        <div className="max-w-3xl space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="badge bg-zinc-950 text-white">Scenario Directory</span>
-            <span className="badge bg-white/90 text-zinc-700 border border-zinc-200">
-              {everydayCount} Everyday · {careerCount} Career
-            </span>
-            {tailoredCount > 0 && (
-              <span className="badge badge-success">
-                +{tailoredCount} Document AI Tailored
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-7 space-y-3 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="badge bg-zinc-950 text-white inline-flex items-center gap-1.5">
+                <SarvamLogomark tone="light" size={11} />
+                <span>Scenario Directory</span>
               </span>
-            )}
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-zinc-950 tracking-tight">
-            Everyday Conversations, Negotiations &amp; Career Drills
-          </h1>
-          <p className="text-sm text-zinc-700 leading-relaxed max-w-2xl">
-            Train clarity in real moments that punish hesitation—salary anchors, 60-second pitches, pushbacks with landlords or managers, regional-to-English recaps, or your own uploaded PDF or scanned notes.
-          </p>
-          <div className="flex flex-wrap gap-2.5 pt-1">
-            <button
-              type="button"
-              onClick={() => docSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              className="btn btn-primary btn-sm"
-            >
-              Upload Any PDF or Note Photo
-            </button>
-            {tailoredCount > 0 && (
+              <span className="badge bg-white/90 text-zinc-700 border border-zinc-200">
+                {everydayCount} Everyday · {careerCount} Career
+              </span>
+              {tailoredCount > 0 && (
+                <span className="badge badge-success">
+                  +{tailoredCount} Document AI Tailored
+                </span>
+              )}
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-zinc-950 tracking-tight">
+              Everyday Conversations, Negotiations &amp; Career Drills
+            </h1>
+            <p className="text-sm text-zinc-700 leading-relaxed max-w-2xl">
+              Train clarity in real moments that punish hesitation—salary anchors, 60-second pitches, pushbacks with landlords or managers, regional-to-English recaps, or your own uploaded PDF or scanned notes.
+            </p>
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <button
                 type="button"
-                onClick={handleViewTailored}
-                className="btn btn-ghost btn-sm bg-white/90 border border-zinc-300"
+                onClick={() => docSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                className="btn btn-primary btn-sm"
               >
-                Show {tailoredCount} Tailored Drills
+                Upload Any PDF or Note Photo
               </button>
-            )}
+              {tailoredCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleViewTailored}
+                  className="btn btn-ghost btn-sm bg-white/90 border border-zinc-300"
+                >
+                  Show {tailoredCount} Tailored Drills
+                </button>
+              )}
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-white/90 border border-slate-200/90 text-[11px]">
+                <SarvamAttribution tone="dark" prefix="Engine" size={11} prefixClassName="text-[11px] text-slate-600" />
+              </span>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 min-w-0">
+            <div className="rounded-2xl bg-white/95 p-2.5 border border-white/80 shadow-md">
+              <img
+                src="/assets/img/pictorial-everyday-scenes.svg"
+                alt="Everyday speaking scenarios and Document AI context extraction"
+                width="420"
+                height="260"
+                className="w-full h-auto rounded-xl"
+                decoding="async"
+              />
+              <div className="mt-2 px-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-600">
+                <span className="inline-flex items-center gap-1.5 font-medium text-zinc-800">
+                  <img src="/assets/icons/saaras.svg" alt="" aria-hidden="true" width="13" height="13" />
+                  Saaras v4 · 22 Languages
+                </span>
+                <span className="inline-flex items-center gap-1.5 font-medium text-zinc-800">
+                  <img src="/assets/icons/doc-ai.svg" alt="" aria-hidden="true" width="13" height="13" />
+                  Document AI (50 keyterms)
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </section>

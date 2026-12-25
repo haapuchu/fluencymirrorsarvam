@@ -1,14 +1,5 @@
 import React, { useRef, useState } from 'react';
-
-function SarvamMark({ size = 12 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="shrink-0">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 3a9 9 0 0 1 6.36 15.36" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-}
+import { SarvamLogomark } from './SarvamBrand.jsx';
 
 function UploadIcon({ size = 18 }) {
   return (
@@ -131,6 +122,7 @@ export function DocumentContextDropzone({
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="flex flex-wrap items-center gap-2">
+            <img src="/assets/icons/doc-ai.svg" alt="" aria-hidden="true" width="18" height="18" className="shrink-0" />
             <h2 className="text-base font-semibold text-zinc-950 tracking-tight">
               Document AI &amp; Context Sync
             </h2>
@@ -445,7 +437,7 @@ export function DocumentContextDropzone({
                 onClick={() => setTermsExpanded((v) => !v)}
                 className="text-xs font-medium text-zinc-700 hover:text-zinc-950 flex items-center gap-1.5"
               >
-                <SarvamMark size={11} />
+                <SarvamLogomark tone="dark" size={12} />
                 <span>
                   {dictionaryContext.length}/50 keyterms loaded for Saaras v4 {termsExpanded ? '(hide)' : '(expand)'}
                 </span>

@@ -1,16 +1,7 @@
 import React, { useEffect } from 'react';
 import { LANGUAGES } from '../data/scenarios.js';
 import { DocumentContextDropzone } from './DocumentContextDropzone.jsx';
-
-function SarvamMark({ size = 12 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="shrink-0">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 3a9 9 0 0 1 6.36 15.36" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-}
+import { SarvamAttribution, SarvamLogomark } from './SarvamBrand.jsx';
 
 export function ScenarioSetup({
   scenarios,
@@ -190,8 +181,8 @@ export function ScenarioSetup({
           <div className="border-t border-zinc-200 bg-zinc-50/80 px-4 py-3.5 sm:px-5 sm:py-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex flex-wrap items-center gap-2 text-zinc-700">
-                <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-zinc-900 text-white">
-                  <SarvamMark size={11} />
+                <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-zinc-900 text-white shadow-sm">
+                  <SarvamLogomark tone="light" size={14} />
                 </span>
                 <span>
                   <strong className="text-zinc-950">
@@ -202,6 +193,13 @@ export function ScenarioSetup({
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   Ready
                 </span>
+                <SarvamAttribution
+                  tone="dark"
+                  prefix="·"
+                  size={10}
+                  className="hidden sm:inline-flex"
+                  prefixClassName="text-zinc-400"
+                />
               </div>
               <button
                 type="button"

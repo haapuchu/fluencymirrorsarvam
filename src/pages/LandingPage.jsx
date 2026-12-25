@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { createTimeline, spring, stagger, svg as animeSvg } from 'animejs';
 import { base64ToBlobUrl, buildSampleCadenceWav } from '../audio/wavUtils.js';
 import { getSarvamHeaders, loadSettings } from '../lib/storage.js';
+import { SarvamAttribution, SarvamLogomark, SarvamMotif, SarvamWordmark } from '../components/SarvamBrand.jsx';
 
 const HERO_DIAGNOSTIC_EVENTS = [
   { id: 'h-1', sec: '5.4s', kind: 'hinglish', tag: 'Hinglish', label: 'matlab', fix: 'that means' },
@@ -51,16 +52,6 @@ const DIAGRAM_SPEC = JSON.stringify({
   ],
   output: { label: 'Prism Delta', icon: 'prism', kindCompact: 'pill' },
 });
-
-function SarvamMark({ size = 14 }) {
-  return (
-    <svg className="fm-brand-inline" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 3a9 9 0 0 1 6.36 15.36" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-}
 
 function ArrowGlyph() {
   return (
@@ -415,8 +406,8 @@ export function LandingPage({ onNavigateApp }) {
               <div className="hero__text span-5">
                 <p className="hero__kicker">
                   <span className="dot" aria-hidden="true" />
-                  <SarvamMark size={13} />
-                  Resolution 04 · Powered by Sarvam AI
+                  <span>Resolution 04 · Powered by</span>
+                  <SarvamWordmark tone="dark" size={11} />
                 </p>
                 <h1 id="hero-h">Speak clearly under pressure.</h1>
                 <p className="hero__lead">
@@ -443,7 +434,7 @@ export function LandingPage({ onNavigateApp }) {
                       <div className="ui ui-panel fm-mock-panel" role="region" aria-label="Fluency Mirror interactive Before and After preview">
                         <div className="ui-head">
                           <span className="fm-head-brand" aria-hidden="true">
-                            <SarvamMark size={13} />
+                            <SarvamLogomark tone="dark" size={13} />
                           </span>
                           <div className="fm-teaser-tabs" role="tablist">
                             <button
@@ -482,7 +473,7 @@ export function LandingPage({ onNavigateApp }) {
                             <div className="fm-wave-meta">
                               <span>0:00</span>
                               <span className="fm-wave-codec">
-                                <SarvamMark size={11} />
+                                <SarvamLogomark tone="dark" size={11} />
                                 {teaserMode === 'before' ? 'Saaras v4 · 16 kHz PCM' : 'Instant Voice Cloning'}
                               </span>
                               <span>{teaserMode === 'before' ? 'Prism 46/100' : 'Prism 91/100'}</span>
@@ -640,7 +631,7 @@ export function LandingPage({ onNavigateApp }) {
                     <div className="ui ui-panel fm-blind-panel" role="region" aria-label="Blind Capture live masking state">
                       <div className="ui-head">
                         <span className="fm-head-brand" aria-hidden="true">
-                          <SarvamMark size={13} />
+                          <SarvamLogomark tone="dark" size={13} />
                         </span>
                         <span className="ui-title">Blind Capture</span>
                         <span className="ui-chip ui-chip--accent ui-chip--live">Recording</span>
@@ -697,11 +688,67 @@ export function LandingPage({ onNavigateApp }) {
           aria-labelledby="features-h"
         >
           <div className="wrap">
-            <div className="section-head">
+            <div className="section-head fm-features-top">
               <h2 id="features-h">
                 Built end-to-end on Sarvam AI.{' '}
                 <span className="muted">Zero-key deterministic local fallback works everywhere with one click.</span>
               </h2>
+              <div className="fm-brand-pill">
+                <SarvamAttribution tone="dark" prefix="Core Stack · Powered by" size={13} />
+              </div>
+            </div>
+
+            <div className="fm-triptych" aria-label="Fluency Mirror 90-second visual walkthrough">
+              <figure className="fm-pictorial-card">
+                <div className="fm-pictorial-media">
+                  <img
+                    src="/assets/img/pictorial-blind-capture.svg"
+                    alt="Blind 16 kHz acoustic recording with live words masked"
+                    width="420"
+                    height="260"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+                <figcaption className="fm-pictorial-caption">
+                  <strong>01 · 16 kHz Blind Capture</strong>
+                  <span>Live text stays hidden while Saaras v4 and AudioWorklet catch real pauses.</span>
+                </figcaption>
+              </figure>
+
+              <figure className="fm-pictorial-card">
+                <div className="fm-pictorial-media">
+                  <img
+                    src="/assets/img/pictorial-voice-mirror.svg"
+                    alt="Acoustic mirror turns raw stumbles into your tightened voice script"
+                    width="420"
+                    height="260"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+                <figcaption className="fm-pictorial-caption">
+                  <strong>02 · Hear Your Crisp Self</strong>
+                  <span>Instant Voice Cloning plays your tightened 30s answer in your own voice.</span>
+                </figcaption>
+              </figure>
+
+              <figure className="fm-pictorial-card">
+                <div className="fm-pictorial-media">
+                  <img
+                    src="/assets/img/pictorial-skill-cadence.svg"
+                    alt="Calibrated daily progress curve tracking Time-to-Point and clarity"
+                    width="420"
+                    height="260"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+                <figcaption className="fm-pictorial-caption">
+                  <strong>03 · Resolution 04 Habit Arc</strong>
+                  <span>Measure Time-to-Point, crutch drops, and Sarvam Prism deltas daily.</span>
+                </figcaption>
+              </figure>
             </div>
 
             <div className="grid fill">
@@ -835,6 +882,10 @@ export function LandingPage({ onNavigateApp }) {
                     </a>
                   </li>
                 </ul>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 2px 6px', gap: '10px 12px', flexWrap: 'wrap' }}>
+                  <SarvamAttribution tone="dark" prefix="Custom drills via Document AI ·" size={11} />
+                  <SarvamMotif tone="dark" width={90} />
+                </div>
               </div>
 
               <div className="frame frame--photo frame--fill span-6 start-7">
@@ -859,10 +910,10 @@ export function LandingPage({ onNavigateApp }) {
       <footer className="footer closing ground-surface" id="close" aria-labelledby="close-h">
         <div className="wrap">
           <div className="closing__cta fm-close-panel">
+            <SarvamMotif tone="light" width={150} className="fm-close-motif" />
             <div className="fm-close-copy">
               <div className="fm-close-eyebrow">
-                <SarvamMark size={13} />
-                <span>90-Second Daily Habit · Powered by Sarvam AI</span>
+                <SarvamAttribution tone="light" prefix="90-Second Daily Habit · Powered by" size={11} />
               </div>
               <h2 id="close-h">Hear your clearest self in 90 seconds</h2>
               <p className="fm-close-sub">
@@ -893,8 +944,7 @@ export function LandingPage({ onNavigateApp }) {
                 </a>
                 <p className="footer__lede">Voice-first spoken clarity coach trained on your own voice and pauses.</p>
                 <div className="fm-footer-partner">
-                  <SarvamMark size={14} />
-                  <span>Powered by Sarvam AI</span>
+                  <SarvamAttribution tone="dark" prefix="Powered by" size={13} />
                 </div>
               </div>
               <div className="span-2 footer__col">

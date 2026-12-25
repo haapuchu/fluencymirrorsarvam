@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { LANGUAGES, V4_SPEAKERS } from '../data/scenarios.js';
+import { SarvamAttribution, SarvamLogomark } from './SarvamBrand.jsx';
 
 export function ApiKeyPanel({
   isOpen,
@@ -21,16 +22,22 @@ export function ApiKeyPanel({
   return (
     <div id="fm-capture-settings" className="card p-5 mb-6 fade-in border-zinc-300 scroll-mt-6">
       <div className="flex items-start justify-between gap-3 pb-3 mb-4 border-b border-zinc-100">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-sm font-semibold text-zinc-900">Sarvam Engine &amp; Capture Settings</h2>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide bg-blue-50 text-blue-700 border border-blue-200/80">
-              Single Key · Full Stack
-            </span>
+        <div className="flex items-start gap-3">
+          <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/90 flex items-center justify-center shrink-0 mt-0.5">
+            <SarvamLogomark tone="dark" size={20} />
           </div>
-          <p className="text-xs text-zinc-500 mt-1">
-            One unified Sarvam AI (Indus) API key powers Saaras v4 STT, Instant Voice Cloning, Bulbul v4, Sarvam 105B, Sarvam Prism, and Document AI.
-          </p>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-semibold text-zinc-900">Sarvam Engine &amp; Capture Settings</h2>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide bg-blue-50 text-blue-700 border border-blue-200/80">
+                Single Key · Full Stack
+              </span>
+              <SarvamAttribution tone="dark" prefix="" size={11} />
+            </div>
+            <p className="text-xs text-zinc-500 mt-1">
+              One unified Sarvam AI (Indus) API key powers Saaras v4 STT, Instant Voice Cloning, Bulbul v4, Sarvam 105B, Sarvam Prism, and Document AI.
+            </p>
+          </div>
         </div>
         <button type="button" onClick={onClose} className="btn btn-ghost btn-sm shrink-0">
           Done

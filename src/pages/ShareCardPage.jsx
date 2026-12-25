@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { loadShareCard, loadShareCardAsync } from '../lib/storage.js';
+import { SarvamAttribution, SarvamLogomark, SarvamMotif } from '../components/SarvamBrand.jsx';
 
 export function ShareCardPage({ shareId = 'demo', onNavigate }) {
   const [card, setCard] = useState(() => loadShareCard(shareId));
@@ -120,22 +121,42 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
       <div className="fm-grain-stage rounded-2xl p-3 sm:p-5">
         <div className="card p-5 sm:p-7 space-y-5 shadow-md">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-100 pb-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="badge bg-zinc-900 text-white">Fluency Mirror · Sarvam AI</span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="badge bg-zinc-900 text-white inline-flex items-center gap-1.5">
+                  <SarvamLogomark tone="light" size={11} />
+                  <span>Fluency Mirror</span>
+                </span>
                 <span className="badge badge-neutral">{card.category}</span>
+                <SarvamAttribution
+                  tone="dark"
+                  prefix="Verified by"
+                  size={11}
+                  className="px-2 py-0.5 rounded-full bg-slate-50 border border-slate-200/80 text-[11px]"
+                />
               </div>
               <h2 className="mt-2 text-xl font-bold text-zinc-950">{card.scenarioTitle}</h2>
               <p className="text-xs text-zinc-500 mt-0.5">
                 Evaluated with Sarvam Prism · Language: {card.languageCode || 'codemix'}
               </p>
             </div>
-            <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-right">
-              <div className="text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
-                Prism Gain
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="hidden sm:block w-[118px] rounded-xl overflow-hidden border border-slate-200/90 bg-slate-50 p-1 shadow-sm">
+                <img
+                  src="/assets/img/pictorial-voice-mirror.svg"
+                  alt="Acoustic mirror comparison preview"
+                  width="420"
+                  height="260"
+                  className="w-full h-auto rounded-lg"
+                />
               </div>
-              <div className="font-mono text-xl font-bold text-emerald-700">
-                {prismDelta >= 0 ? `+${prismDelta}` : prismDelta} pts
+              <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-right">
+                <div className="text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
+                  Prism Gain
+                </div>
+                <div className="font-mono text-xl font-bold text-emerald-700">
+                  {prismDelta >= 0 ? `+${prismDelta}` : prismDelta} pts
+                </div>
               </div>
             </div>
           </div>
@@ -225,9 +246,16 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             </div>
           )}
 
-          <div className="pt-3 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
-            <span>Saaras v4 · Instant Voice Cloning · Bulbul v4 · Sarvam 105B · Sarvam Prism · Document AI</span>
-            <span className="font-semibold text-blue-700">#SarvamYearEndHackathon · @SarvamAI</span>
+          <div className="pt-3 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-3 text-[11px] text-zinc-500">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <SarvamAttribution tone="dark" prefix="Powered by" size={12} prefixClassName="text-[11px] text-zinc-600" />
+              <span className="hidden sm:inline text-zinc-300">|</span>
+              <span>Saaras v4 · Instant Voice Cloning · Bulbul v4 · Sarvam 105B · Sarvam Prism · Document AI</span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <SarvamMotif tone="dark" width={72} className="hidden sm:inline-block" />
+              <span className="font-semibold text-blue-700">#SarvamYearEndHackathon · @SarvamAI</span>
+            </div>
           </div>
         </div>
       </div>
