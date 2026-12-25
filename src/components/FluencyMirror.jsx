@@ -110,6 +110,7 @@ export function FluencyMirror({
   isSample = false,
   settings,
   hasRoleContext,
+  dictionaryContext = [],
   onStartRespeak,
   onPracticeFollowUp,
   onBackToSetup,
@@ -136,6 +137,7 @@ export function FluencyMirror({
   );
   const [showFullScript, setShowFullScript] = useState(false);
   const [showTranscripts, setShowTranscripts] = useState(false);
+  const [showAllMissedTerms, setShowAllMissedTerms] = useState(false);
 
   const [cloneState, setCloneState] = useState({
     loading: false,
@@ -1602,6 +1604,122 @@ export function FluencyMirror({
           </p>
         </div>
       </div>
+
+      {/* Document AI Keyterms Hit Tracker */}
+      {(() => {
+        const cov = analysis?.keytermCoverage;
+        const fallbackTerms = Array.isArray(dictionaryContext) ? dictionaryContext : [];
+        let resolved = cov && cov.total > 0 ? cov : null;
+        if (!resolved && fallbackTerms.length > 0) {
+          const hay = `${rawTranscript || ''}\n${cleanedTranscript || ''}`.toLowerCase();
+          const hitTerms = fallbackTerms.filter((t) => hay.includes(String(t || '').toLowerCase()));
+          const missedTerms = fallbackTerms.filter((t) => !hitTerms.includes(t));
+          resolved = {
+            total: fallbackTerms.length,
+            hitCount: hitTerms.length,
+            hitRatePct: Math.round((hitTerms.length / fallbackTerms.length) * 100),
+            hitTerms,
+            missedTerms,
+          };
+        }
+        if (!resolved || resolved.total === 0) return null;
+
+        const visibleMissed = showAllMissedTerms
+          ? resolved.missedTerms
+          : resolved.missedTerms.slice(0, 10);
+        const hiddenMissedCount = Math.max(0, resolved.missedTerms.length - visibleMissed.length);
+
+        return (
+          <div className="card p-4 sm:p-5 space-y-3 min-w-0 fade-in">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <SarvamLogomark tone="dark" size={14} />
+                <div className="min-w-0">
+                  <h3 className="section-heading">Document AI Keyterms Hit Tracker</h3>
+                  <p className="text-[11.5px] text-zinc-500">
+                    Compares your uploaded PDF / note keyterms against what you actually said aloud via Saaras v4.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="badge bg-zinc-900 text-white font-mono">
+                  {resolved.hitCount}/{resolved.total} Spoken ({resolved.hitRatePct}%)
+                </span>
+              </div>
+            </div>
+
+            <div className="h-1.5 rounded-full bg-zinc-100 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  resolved.hitRatePct >= 40 ? 'bg-emerald-500' : resolved.hitRatePct > 0 ? 'bg-blue-600' : 'bg-amber-500'
+                }`}
+                style={{ width: `${Math.max(4, Math.min(100, resolved.hitRatePct))}%` }}
+              />
+            </div>
+
+            <div className="grid gap-3 md:grid-cols-2 text-xs">
+              <div className="p-3 rounded-xl bg-emerald-50/50 border border-emerald-200/80 space-y-2">
+                <div className="text-[10.5px] font-semibold uppercase tracking-wide text-emerald-800">
+                  Spoken Aloud ({resolved.hitTerms.length})
+                </div>
+                {resolved.hitTerms.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {resolved.hitTerms.map((term) => (
+                      <span
+                        key={term}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-emerald-900 font-medium text-[11px]"
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        {term}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-zinc-500">
+                    None of your uploaded Document AI terms were spoken yet—hit 2–3 in Attempt 2 for stronger role calibration.
+                  </p>
+                )}
+              </div>
+
+              <div className="p-3 rounded-xl bg-slate-50 border border-zinc-200 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10.5px] font-semibold uppercase tracking-wide text-zinc-600">
+                    Ready to Pull Into Attempt 2 ({resolved.missedTerms.length})
+                  </span>
+                  {resolved.missedTerms.length > 10 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllMissedTerms((v) => !v)}
+                      className="text-[11px] font-medium text-blue-700 hover:underline"
+                    >
+                      {showAllMissedTerms ? 'Show fewer' : `+${resolved.missedTerms.length - 10} more`}
+                    </button>
+                  )}
+                </div>
+                {visibleMissed.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {visibleMissed.map((term) => (
+                      <span
+                        key={term}
+                        className="inline-flex items-center px-2 py-0.5 rounded-md bg-white border border-dashed border-zinc-300 text-zinc-700 text-[11px]"
+                      >
+                        {term}
+                      </span>
+                    ))}
+                    {hiddenMissedCount > 0 && (
+                      <span className="text-[11px] text-zinc-500 self-center">+{hiddenMissedCount} more</span>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-emerald-700 font-medium">
+                    Every extracted Document AI term appeared in your spoken answer.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Dictate Structured Notes + Token Factory Open-Weight Second Opinion */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 min-w-0">

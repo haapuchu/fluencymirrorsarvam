@@ -514,17 +514,22 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
   };
 
   const handleCreateShareCard = () => {
+    const streakInfo = computeDailyStreak();
     const id = saveShareCard({
       scenarioTitle: selectedScenario?.title || selectedScenario?.category,
       category: selectedScenario?.category || 'Daily Clarity',
       languageCode: settings.languageCode,
+      streakDays: Math.max(1, streakInfo.currentStreak || 1),
       attempt1: {
         durationSec: attempt1Analysis?.durationSec || 0,
         timeToPointSec: attempt1Analysis?.timeToPointSec || 0,
         crutchesPerMin: attempt1Analysis?.crutchesPerMin || 0,
         freezeCount: attempt1Analysis?.freezeCount || 0,
+        wordsPerMin: attempt1Analysis?.wordsPerMin || 0,
         prismScore: attempt1Analysis?.prism?.clarityScore || 0,
         prism: attempt1Analysis?.prism || null,
+        events: (attempt1Analysis?.events || []).slice(0, 14),
+        keytermCoverage: attempt1Analysis?.keytermCoverage || null,
         rawTranscript: voice.rawTranscript || selectedScenario?.sampleRaw || '',
       },
       attempt2: {
@@ -532,8 +537,10 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
         timeToPointSec: attempt2Analysis?.timeToPointSec || 0,
         crutchesPerMin: attempt2Analysis?.crutchesPerMin || 0,
         freezeCount: attempt2Analysis?.freezeCount || 0,
+        wordsPerMin: attempt2Analysis?.wordsPerMin || 0,
         prismScore: attempt2Analysis?.prism?.clarityScore || 0,
         prism: attempt2Analysis?.prism || null,
+        keytermCoverage: attempt2Analysis?.keytermCoverage || null,
         cleanedTranscript: voice.cleanedTranscript || voice.rawTranscript || '',
       },
       anchorBeats: attempt1Analysis?.anchorBeats || [],
@@ -834,6 +841,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
                   isSample={Boolean(sampleMedia)}
                   settings={settings}
                   hasRoleContext={Boolean(dictionaryContext.length || resumeText || jobText)}
+                  dictionaryContext={dictionaryContext}
                   onStartRespeak={() => beginCapture(2)}
                   onPracticeFollowUp={(probe) => {
                     const defenseScenario = {

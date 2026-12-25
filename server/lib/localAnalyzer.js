@@ -368,6 +368,7 @@ export function buildLocalFluencyAnalysis({
   durationSec,
   silenceFreezes,
   wordTimestamps = [],
+  dictionaryContext = [],
   resumeContextText = '',
   jobContextText = '',
 }) {
@@ -451,6 +452,12 @@ export function buildLocalFluencyAnalysis({
     tailoredQuestions.push(...preset);
   }
 
+  const keytermCoverage = evaluateKeytermCoverage(
+    dictionaryContext,
+    rawTranscript,
+    cleanedTranscript
+  );
+
   return {
     mode: 'local-fallback',
     ...stats,
@@ -458,8 +465,56 @@ export function buildLocalFluencyAnalysis({
     tightenedScript,
     roleFeedback,
     prism,
+    keytermCoverage,
     followUpQuestion: tailoredQuestions[0],
     tailoredQuestions,
+  };
+}
+
+export function evaluateKeytermCoverage(dictionaryContext = [], rawTranscript = '', cleanedTranscript = '') {
+  const uniqueTerms = [];
+  const seen = new Set();
+  for (const raw of Array.isArray(dictionaryContext) ? dictionaryContext : []) {
+    const clean = String(raw || '').trim().slice(0, 64);
+    const lower = clean.toLowerCase();
+    if (clean && !seen.has(lower)) {
+      seen.add(lower);
+      uniqueTerms.push(clean);
+    }
+    if (uniqueTerms.length >= 50) break;
+  }
+
+  if (!uniqueTerms.length) {
+    return { total: 0, hitCount: 0, hitRatePct: 0, hitTerms: [], missedTerms: [] };
+  }
+
+  const haystack = `${rawTranscript || ''}\n${cleanedTranscript || ''}`.trim();
+  const hitTerms = [];
+  const missedTerms = [];
+
+  for (const term of uniqueTerms) {
+    const exactRx = unicodeWordBoundaryRegex(term);
+    const loose = term.replace(/[._/-]+/g, ' ').trim();
+    const matched =
+      Boolean(haystack && exactRx.test(haystack)) ||
+      Boolean(
+        haystack &&
+          loose &&
+          loose.toLowerCase() !== term.toLowerCase() &&
+          unicodeWordBoundaryRegex(loose).test(haystack)
+      );
+    if (matched) hitTerms.push(term);
+    else missedTerms.push(term);
+  }
+
+  const total = uniqueTerms.length;
+  const hitCount = hitTerms.length;
+  return {
+    total,
+    hitCount,
+    hitRatePct: Math.round((hitCount / total) * 100),
+    hitTerms,
+    missedTerms,
   };
 }
 

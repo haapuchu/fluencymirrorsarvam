@@ -15,6 +15,7 @@ const KEYS = {
   ONBOARDING: 'fm_onboarding_dismissed_v2',
   SESSIONS: 'fm_sessions_v2',
   SHARES: 'fm_shares_v2',
+  SPEAKER_HANDLE: 'fm_speaker_handle_v2',
 };
 
 export const DEFAULT_SETTINGS = {
@@ -99,6 +100,19 @@ export function loadOnboardingDismissed() {
 export function saveOnboardingDismissed(val) {
   if (typeof window === 'undefined') return;
   window.localStorage.setItem(KEYS.ONBOARDING, val ? 'true' : 'false');
+}
+
+export function loadSpeakerHandle() {
+  if (typeof window === 'undefined') return '';
+  return window.localStorage.getItem(KEYS.SPEAKER_HANDLE) || '';
+}
+
+export function saveSpeakerHandle(handle = '') {
+  if (typeof window === 'undefined') return '';
+  const clean = String(handle || '').trim().slice(0, 36);
+  if (clean) window.localStorage.setItem(KEYS.SPEAKER_HANDLE, clean);
+  else window.localStorage.removeItem(KEYS.SPEAKER_HANDLE);
+  return clean;
 }
 
 export function loadCrutchMemory() {
@@ -279,12 +293,23 @@ export const DEMO_SHARE_CARD = {
   scenarioTitle: 'Salary & Rate Negotiation',
   category: 'Salary & Rate Negotiation',
   languageCode: 'codemix',
+  streakDays: 3,
   attempt1: {
     durationSec: 38,
     timeToPointSec: 15.2,
     crutchesPerMin: 11.4,
     freezeCount: 2,
+    wordsPerMin: 118,
     prismScore: 46,
+    events: [
+      { kind: 'filler', timestampSec: 1.5, word: 'uh' },
+      { kind: 'filler', timestampSec: 3.2, word: 'actually' },
+      { kind: 'hinglish', timestampSec: 6.4, word: 'matlab' },
+      { kind: 'freeze', timestampSec: 10.5, word: '1.8s freeze' },
+      { kind: 'hinglish', timestampSec: 13.8, word: 'bas' },
+      { kind: 'hinglish', timestampSec: 18.2, word: 'yaar' },
+      { kind: 'freeze', timestampSec: 23.0, word: '1.5s freeze' },
+    ],
     prism: {
       directness: { score: 2.1 },
       structure: { score: 2.4 },
@@ -299,7 +324,15 @@ export const DEMO_SHARE_CARD = {
     timeToPointSec: 2.1,
     crutchesPerMin: 0.0,
     freezeCount: 0,
+    wordsPerMin: 142,
     prismScore: 91,
+    keytermCoverage: {
+      total: 6,
+      hitCount: 5,
+      hitRatePct: 83,
+      hitTerms: ['24 LPA', 'API latency', '40 percent', 'checkout', 'base'],
+      missedTerms: ['p95 SLA'],
+    },
     prism: {
       directness: { score: 4.8 },
       structure: { score: 4.6 },
@@ -315,6 +348,48 @@ export const DEMO_SHARE_CARD = {
     'Impact: Commit clearly to signing this week once base aligns.',
   ],
 };
+
+export function computeEarnedTier(card) {
+  const a1 = card?.attempt1 || {};
+  const a2 = card?.attempt2 || {};
+  const prism1 = Number(a1.prismScore || 0);
+  const prism2 = Number(a2.prismScore || 0);
+  const prismDelta = Math.round(prism2 - prism1);
+  const ttp2 = Number(a2.timeToPointSec || 0);
+  const freezes2 = Number(a2.freezeCount || 0);
+  const cpm2 = Number(a2.crutchesPerMin || 0);
+
+  if (prism2 >= 88 && ttp2 > 0 && ttp2 <= 3.0 && freezes2 === 0 && cpm2 <= 0.5) {
+    return {
+      tierCode: 'TIER S',
+      tierLabel: 'RAZOR SHARP',
+      headline: 'Direct Under 3s · Zero Freezes',
+      tone: 'emerald',
+    };
+  }
+  if (prismDelta >= 20) {
+    return {
+      tierCode: 'TIER A+',
+      tierLabel: `BREAKTHROUGH +${prismDelta}`,
+      headline: `+${prismDelta} pts Calibrated Prism Swing`,
+      tone: 'blue',
+    };
+  }
+  if (prism2 >= 75) {
+    return {
+      tierCode: 'TIER A',
+      tierLabel: 'VERIFIED CLARITY',
+      headline: 'Structured Under Pressure',
+      tone: 'emerald',
+    };
+  }
+  return {
+    tierCode: 'ACTIVE REP',
+    tierLabel: 'CLARITY LOGGED',
+    headline: '90-Second Daily Drill Completed',
+    tone: 'neutral',
+  };
+}
 
 export function saveShareCard(payload) {
   if (typeof window === 'undefined') return 'demo';

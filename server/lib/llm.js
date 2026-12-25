@@ -3,6 +3,7 @@ import {
   buildLocalFluencyAnalysis,
   buildLowSubstanceGuidance,
   detectCrutchesAndTimestamps,
+  evaluateKeytermCoverage,
   extractLocalResumeContext,
   getRoleCalibrationFeedback,
 } from './localAnalyzer.js';
@@ -51,6 +52,7 @@ export async function analyzeFluency({
       durationSec,
       silenceFreezes,
       wordTimestamps,
+      dictionaryContext,
       resumeContextText,
       jobContextText,
     });
@@ -157,6 +159,7 @@ Return JSON with this exact schema:
       tightenedScript,
       roleFeedback: String(parsed.roleFeedback || getRoleCalibrationFeedback(category)).trim(),
       prism,
+      keytermCoverage: evaluateKeytermCoverage(dictionaryContext, sourceRaw, sourceClean),
       followUpQuestion: tailoredQuestions[0],
       tailoredQuestions,
     };
@@ -169,6 +172,7 @@ Return JSON with this exact schema:
       durationSec,
       silenceFreezes,
       wordTimestamps,
+      dictionaryContext,
       resumeContextText,
       jobContextText,
     });

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import { createApp } from './index.js';
-import { detectCrutchesAndTimestamps } from './lib/localAnalyzer.js';
+import { detectCrutchesAndTimestamps, evaluateKeytermCoverage } from './lib/localAnalyzer.js';
 import {
   cloneAndSpeakSarvam,
   critiqueWithTokenFactorySarvam,
@@ -56,6 +56,7 @@ try {
         { text: 'basically', start: 0.8, end: 1.4 },
         { text: 'matlab', start: 2.1, end: 2.7 },
       ],
+      dictionaryContext: ['Redis', 'PostgreSQL', '24 LPA', 'Kubernetes'],
       resumeContextText: 'Backend Engineer working with Node.js, Redis, PostgreSQL, Docker.',
       jobContextText: 'Senior Platform Engineer scaling API latency.',
     }),
@@ -66,6 +67,10 @@ try {
   assert.ok(Array.isArray(analysis.events) && analysis.events.length >= 3);
   assert.ok(Array.isArray(analysis.anchorBeats) && analysis.anchorBeats.length === 3);
   assert.ok(analysis.tightenedScript.length > 10);
+  assert.ok(analysis.keytermCoverage && analysis.keytermCoverage.total === 4);
+  assert.equal(analysis.keytermCoverage.hitCount, 1);
+  assert.deepEqual(analysis.keytermCoverage.hitTerms, ['24 LPA']);
+  assert.ok(analysis.keytermCoverage.missedTerms.includes('Redis'));
   assert.ok(analysis.prism && typeof analysis.prism.clarityScore === 'number');
   assert.ok(analysis.prism.directness.score >= 1 && analysis.prism.directness.score <= 5);
   assert.ok(analysis.prism.structure.score >= 1 && analysis.prism.structure.score <= 5);
@@ -472,6 +477,19 @@ try {
   assert.equal(mockTokenFactory.fallbackUsed, false);
   assert.equal(mockTokenFactory.model, 'qwen38-27b');
   assert.ok(mockTokenFactory.strength.includes('38%'));
+
+  // 13. PDF Keyterms Hit Tracker unit validation + OG metadata HTML check
+  const cov = evaluateKeytermCoverage(
+    ['Node.js', 'Redis', 'AudioWorklet', 'Node.js'],
+    'I built the service with Node js and PostgreSQL.',
+    'Built with Node.js and AudioWorklet capture.'
+  );
+  assert.equal(cov.total, 3);
+  assert.equal(cov.hitCount, 2);
+  assert.ok(cov.hitTerms.includes('Node.js') && cov.hitTerms.includes('AudioWorklet'));
+  assert.deepEqual(cov.missedTerms, ['Redis']);
+  const indexHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(indexHtml.includes('og:image:width') && indexHtml.includes('twitter:image:alt'));
 
   console.log('ALL FLUENCY MIRROR V2 BACKEND SMOKE TESTS PASSED', {
     productsCount: health.products.length,
