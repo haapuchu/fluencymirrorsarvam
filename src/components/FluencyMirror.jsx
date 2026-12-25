@@ -102,6 +102,7 @@ const BEAT_STAGES = ['LEAD', 'PROOF', 'IMPACT'];
 export function FluencyMirror({
   scenario,
   attemptNumber,
+  defenseMode = false,
   analysis,
   rawTranscript,
   cleanedTranscript,
@@ -112,6 +113,8 @@ export function FluencyMirror({
   hasRoleContext,
   dictionaryContext = [],
   onStartRespeak,
+  onRunSampleRespeak,
+  onReturnFromDefense,
   onPracticeFollowUp,
   onBackToSetup,
   onRetrySameAttempt,
@@ -859,7 +862,9 @@ export function FluencyMirror({
       <div className="card p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 min-w-0">
         <div className="space-y-1.5 min-w-0">
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <span className="badge bg-zinc-900 text-white">Attempt {attemptNumber}</span>
+            <span className="badge bg-zinc-900 text-white">
+              {defenseMode ? '20s Defense' : `Attempt ${attemptNumber}`}
+            </span>
             {scenario?.category && <span className="badge badge-neutral">{scenario.category}</span>}
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200/80">
               <SarvamLogomark tone="dark" size={12} />
@@ -892,7 +897,17 @@ export function FluencyMirror({
           <button type="button" onClick={onRetrySameAttempt} className="btn btn-ghost btn-sm justify-center min-h-[38px] sm:min-h-0">
             Re-record
           </button>
-          {attemptNumber === 1 && (
+          {defenseMode && onReturnFromDefense && (
+            <button type="button" onClick={onReturnFromDefense} className="btn btn-primary btn-sm col-span-2 sm:col-span-1 w-full sm:w-auto justify-center min-h-[40px] sm:min-h-0">
+              &lt;- Back to Drill Mirror
+            </button>
+          )}
+          {!defenseMode && attemptNumber === 1 && onRunSampleRespeak && (
+            <button type="button" onClick={onRunSampleRespeak} className="btn btn-accent btn-sm justify-center min-h-[38px] sm:min-h-0">
+              Preview Sample Attempt 2
+            </button>
+          )}
+          {!defenseMode && attemptNumber === 1 && (
             <button type="button" onClick={onStartRespeak} className="btn btn-primary btn-sm col-span-2 sm:col-span-1 w-full sm:w-auto justify-center min-h-[40px] sm:min-h-0">
               Practice Tightened Version -&gt;
             </button>
@@ -1928,12 +1943,28 @@ export function FluencyMirror({
           )}
         </div>
 
-        {attemptNumber === 1 ? (
+        {defenseMode ? (
+          <div className="card px-4 py-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="text-xs sm:text-sm text-zinc-600">
+              Finished sparring this counterpart follow-up? Return cleanly to your saved Attempt 1/2 diagnostics.
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" onClick={onRetrySameAttempt} className="btn btn-ghost btn-sm">
+                Re-record 20s Defense
+              </button>
+              {onReturnFromDefense && (
+                <button type="button" onClick={onReturnFromDefense} className="btn btn-primary btn-sm">
+                  &lt;- Return to Original Drill Mirror
+                </button>
+              )}
+            </div>
+          </div>
+        ) : attemptNumber === 1 ? (
           <div className="rounded-xl bg-zinc-900 text-white px-4 py-4 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 shadow-sm">
             <div className="space-y-0.5">
               <div className="text-sm font-semibold">Ready to prove your Attempt 2 improvement?</div>
               <p className="text-xs text-zinc-300">
-                Re-speak in 30s from your 3 Anchor Beats to beat {analysis.timeToPointSec}s Time-to-Point and {prism.clarityScore ?? 0}/100 Sarvam Prism score.
+                Re-speak in 30s from your 3 Anchor Beats to beat {analysis.timeToPointSec}s Time-to-Point and {prism.clarityScore ?? 0}/100 Sarvam Prism score, or preview the crisp Attempt 2 delta without a mic.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
@@ -1944,6 +1975,15 @@ export function FluencyMirror({
               >
                 &lt;- Back to Drills
               </button>
+              {onRunSampleRespeak && (
+                <button
+                  type="button"
+                  onClick={onRunSampleRespeak}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-emerald-500 text-zinc-950 text-xs sm:text-sm font-semibold hover:bg-emerald-400 active:scale-[0.98] transition-all"
+                >
+                  Preview Sample Attempt 2
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onStartRespeak}

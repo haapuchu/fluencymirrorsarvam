@@ -4,6 +4,9 @@ import { SarvamAttribution, SarvamLogomark } from './SarvamBrand.jsx';
 export function BlindCapture({
   scenario,
   attemptNumber,
+  isDefense = false,
+  defenseFocus = '',
+  parentTitle = '',
   whisperMode,
   cutMeOff,
   status,
@@ -26,8 +29,13 @@ export function BlindCapture({
     <div className="max-w-2xl mx-auto space-y-5 fade-in">
       <div className="card p-5 bg-slate-50/70 border-zinc-200 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="badge bg-zinc-900 text-white">ATTEMPT {attemptNumber}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="badge bg-zinc-900 text-white">
+              {isDefense ? '20S LIVE DEFENSE' : `ATTEMPT ${attemptNumber}`}
+            </span>
+            {isDefense && defenseFocus && (
+              <span className="badge bg-blue-50 text-blue-700 border border-blue-200">{defenseFocus}</span>
+            )}
             <span className="badge badge-neutral">{scenario?.category}</span>
           </div>
           <span className="badge badge-neutral">{status}</span>
@@ -35,6 +43,11 @@ export function BlindCapture({
         <p className="text-sm sm:text-base font-medium text-zinc-900 leading-relaxed">
           {scenario?.prompt}
         </p>
+        {isDefense && parentTitle && (
+          <p className="text-[11px] text-zinc-500">
+            Sparring follow-up from &ldquo;{parentTitle}&rdquo; · your Attempt 1/2 diagnostics stay saved.
+          </p>
+        )}
       </div>
 
       {attemptNumber === 2 && anchorBeats.length > 0 && (
@@ -164,7 +177,7 @@ export function BlindCapture({
           disabled={analyzing || status === 'finalizing'}
           className="btn btn-ghost"
         >
-          Cancel
+          {isDefense ? 'Cancel -> Back to Mirror' : 'Cancel'}
         </button>
       </div>
     </div>

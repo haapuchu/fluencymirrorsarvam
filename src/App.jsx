@@ -18,6 +18,7 @@ import {
   attachShareIdToSession,
   clearCrutchMemory,
   clearRoleProfile,
+  computeDailyStreak,
   getSarvamHeaders,
   hydrateStorageFromIndexedDb,
   loadCrutchMemory,
@@ -142,6 +143,10 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
 
   const [attempt1Analysis, setAttempt1Analysis] = useState(null);
   const [attempt2Analysis, setAttempt2Analysis] = useState(null);
+  const [attempt1Transcripts, setAttempt1Transcripts] = useState({ raw: '', clean: '' });
+  const [attempt2Transcripts, setAttempt2Transcripts] = useState({ raw: '', clean: '' });
+  const [defenseState, setDefenseState] = useState(null);
+  const [inDefenseMode, setInDefenseMode] = useState(false);
   const [sampleMedia, setSampleMedia] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [errorBanner, setErrorBanner] = useState('');
@@ -179,6 +184,9 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
       wordTimestamps = [],
       attempt,
       isSample = false,
+      isDefense = false,
+      defenseMeta = null,
+      defenseAudio = null,
     }) => {
       setAnalyzing(true);
       setErrorBanner('');
@@ -207,8 +215,25 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
         const nextMem = recordCrutchesToMemory(data.events || []);
         setCrutchMemory(nextMem);
 
+        if (isDefense) {
+          setDefenseState((prev) => ({
+            ...(prev || {}),
+            ...(defenseMeta || {}),
+            analysis: data,
+            rawTranscript,
+            cleanedTranscript,
+            audioUrl: defenseAudio?.audioUrl || '',
+            audioBase64: defenseAudio?.audioBase64 || '',
+            isSample,
+          }));
+          setInDefenseMode(true);
+          setStep('mirror');
+          return;
+        }
+
         if (attempt === 1) {
           setAttempt1Analysis(data);
+          setAttempt1Transcripts({ raw: rawTranscript, clean: cleanedTranscript });
           if (!isSample) {
             const nextSessId = `sess_${Date.now().toString(36)}`;
             activeSessionIdRef.current = nextSessId;
@@ -230,6 +255,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
           }
         } else {
           setAttempt2Analysis(data);
+          setAttempt2Transcripts({ raw: rawTranscript, clean: cleanedTranscript });
           const sessId = activeSessionIdRef.current || `sess_${Date.now().toString(36)}`;
           activeSessionIdRef.current = sessId;
           recordPracticeSession({
@@ -263,12 +289,83 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
   );
 
   const handleRunSampleForScenario = useCallback(
-    async (sc) => {
+    async (sc, { attempt = 1 } = {}) => {
       const target = sc || selectedScenario || SCENARIOS[0];
+      setInDefenseMode(false);
+      setDefenseState(null);
       setSelectedScenario(target);
+
+      if (attempt === 2) {
+        setAnalyzing(true);
+        setErrorBanner('');
+        try {
+          setAttemptNumber(2);
+          const crispUrl =
+            target.sampleCrispAudioUrl ||
+            (SCENARIOS.some((s) => s.id === target.id)
+              ? `/assets/samples/${target.id}-crisp.mp3`
+              : '');
+          const media = await loadSpeechSampleAsWav(crispUrl, {
+            durationSec: 12.5,
+            pauses: false,
+            freezeWindows: [],
+          });
+          const targetDur = media.durationSec || 12.5;
+          setSampleMedia(media);
+
+          let rawText = target.sampleClean || '';
+          let cleanText = target.sampleClean || '';
+          let sttWords = [];
+
+          if (media.isRealSpeech && media.audioBase64) {
+            try {
+              const sttRes = await fetch('/api/sarvam/stt', {
+                method: 'POST',
+                headers: getSarvamHeaders(settings),
+                body: JSON.stringify({
+                  audioBase64: media.audioBase64,
+                  languageCode: settings.languageCode,
+                  keyterms: dictionaryContext,
+                }),
+              });
+              if (sttRes.ok) {
+                const sttData = await sttRes.json();
+                if (sttData.rawTranscript?.trim()) rawText = sttData.rawTranscript.trim();
+                if (sttData.cleanedTranscript?.trim()) cleanText = sttData.cleanedTranscript.trim();
+                if (Array.isArray(sttData.words)) sttWords = sttData.words;
+              }
+            } catch {
+              // Keep deterministic sampleClean when STT is unavailable offline.
+            }
+          }
+
+          await runAnalysis({
+            prompt: target.prompt,
+            category: target.category,
+            roleFocus: target.roleFocus,
+            rawTranscript: rawText,
+            cleanedTranscript: cleanText || rawText,
+            durationSec: targetDur,
+            silenceFreezes: [],
+            wordTimestamps: sttWords,
+            attempt: 2,
+            isSample: false,
+          });
+        } catch (err) {
+          setErrorBanner(err.message || 'Could not simulate Attempt 2 re-speak.');
+          setAnalyzing(false);
+        }
+        return;
+      }
+
       setAttemptNumber(1);
       setAttempt2Analysis(null);
-      const rawUrl = target.sampleRawAudioUrl || `/assets/samples/${target.id}-raw.mp3`;
+      setAttempt2Transcripts({ raw: '', clean: '' });
+      const rawUrl =
+        target.sampleRawAudioUrl ||
+        (SCENARIOS.some((s) => s.id === target.id)
+          ? `/assets/samples/${target.id}-raw.mp3`
+          : '');
       const targetFreezes = target.sampleFreezes || [{ startSec: 7.2, durationSec: 1.7 }];
       const media = await loadSpeechSampleAsWav(rawUrl, {
         durationSec: target.sampleDurationSec || 19,
@@ -291,7 +388,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
         isSample: true,
       });
     },
-    [runAnalysis, selectedScenario]
+    [dictionaryContext, runAnalysis, selectedScenario, settings]
   );
 
   useEffect(() => {
@@ -324,7 +421,9 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
         handleRunSampleForScenario(target);
       }
     } else if (isSample && pathname.startsWith('/app')) {
-      handleRunSampleForScenario(scenarios[0] || SCENARIOS[0]);
+      const flagshipSample =
+        scenarios.find((s) => Boolean(s.sampleRawAudioUrl)) || SCENARIOS[0];
+      handleRunSampleForScenario(flagshipSample);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, search]);
@@ -332,6 +431,23 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
   const handleStopAndAnalyze = useCallback(async () => {
     const capture = await voice.stopRecording();
     if (!capture) return;
+    if (inDefenseMode && defenseState?.scenario) {
+      await runAnalysis({
+        prompt: defenseState.scenario.prompt,
+        category: defenseState.scenario.category,
+        roleFocus: 'Answer the counterpart follow-up directly in under 20 seconds with one concrete number or proof.',
+        rawTranscript: capture.rawTranscript,
+        cleanedTranscript: capture.cleanedTranscript,
+        durationSec: capture.durationSec,
+        silenceFreezes: capture.silenceFreezes,
+        wordTimestamps: capture.wordTimestamps,
+        attempt: 1,
+        isDefense: true,
+        defenseMeta: { scenario: defenseState.scenario, focus: defenseState.focus, question: defenseState.question },
+        defenseAudio: { audioUrl: capture.audioUrl, audioBase64: capture.audioBase64 },
+      });
+      return;
+    }
     setSampleMedia(null);
     await runAnalysis({
       prompt: selectedScenario?.prompt || 'Explain clearly',
@@ -344,16 +460,35 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
       wordTimestamps: capture.wordTimestamps,
       attempt: attemptNumber,
     });
-  }, [attemptNumber, runAnalysis, selectedScenario, voice]);
+  }, [attemptNumber, defenseState, inDefenseMode, runAnalysis, selectedScenario, voice]);
 
-  const beginCapture = async (nextAttempt = 1, scenarioOverride = null) => {
+  const beginCapture = async (nextAttempt = 1, scenarioOverride = null, { isDefense = false, defenseFocus = '' } = {}) => {
     const activeScenario = scenarioOverride || selectedScenario;
     setErrorBanner('');
-    setSampleMedia(null);
-    setAttemptNumber(nextAttempt);
-    if (nextAttempt === 1) {
-      setAttempt1Analysis(null);
-      setAttempt2Analysis(null);
+
+    if (isDefense) {
+      setDefenseState({
+        focus: defenseFocus || 'Counterpart Probe',
+        question: activeScenario?.prompt || '',
+        scenario: activeScenario,
+        analysis: null,
+        rawTranscript: '',
+        cleanedTranscript: '',
+        audioUrl: '',
+        audioBase64: '',
+      });
+      setInDefenseMode(true);
+    } else {
+      setInDefenseMode(false);
+      setDefenseState(null);
+      setSampleMedia(null);
+      setAttemptNumber(nextAttempt);
+      if (nextAttempt === 1) {
+        setAttempt1Analysis(null);
+        setAttempt2Analysis(null);
+        setAttempt1Transcripts({ raw: '', clean: '' });
+        setAttempt2Transcripts({ raw: '', clean: '' });
+      }
     }
     setStep('capture');
 
@@ -364,7 +499,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
       cutMeOff: settings.cutMeOff,
       ttsModel: settings.ttsModel,
       speaker: settings.speaker,
-      targetSec: nextAttempt === 2 ? 30 : activeScenario?.targetSec || 45,
+      targetSec: isDefense ? 20 : nextAttempt === 2 ? 30 : activeScenario?.targetSec || 45,
       languageCode: settings.languageCode,
       dictionaryContext,
       onAutoTimerEnd: handleStopAndAnalyze,
@@ -530,7 +665,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
         prism: attempt1Analysis?.prism || null,
         events: (attempt1Analysis?.events || []).slice(0, 14),
         keytermCoverage: attempt1Analysis?.keytermCoverage || null,
-        rawTranscript: voice.rawTranscript || selectedScenario?.sampleRaw || '',
+        rawTranscript: attempt1Transcripts.raw || selectedScenario?.sampleRaw || '',
       },
       attempt2: {
         durationSec: attempt2Analysis?.durationSec || 0,
@@ -541,7 +676,13 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
         prismScore: attempt2Analysis?.prism?.clarityScore || 0,
         prism: attempt2Analysis?.prism || null,
         keytermCoverage: attempt2Analysis?.keytermCoverage || null,
-        cleanedTranscript: voice.cleanedTranscript || voice.rawTranscript || '',
+        cleanedTranscript:
+          attempt2Transcripts.clean ||
+          attempt2Transcripts.raw ||
+          voice.cleanedTranscript ||
+          voice.rawTranscript ||
+          selectedScenario?.sampleClean ||
+          '',
       },
       anchorBeats: attempt1Analysis?.anchorBeats || [],
     });
@@ -551,7 +692,40 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
     onNavigate(`/share/${id}`);
   };
 
-  const activeAnalysis = attemptNumber === 2 ? attempt2Analysis : attempt1Analysis;
+  const activeAnalysis =
+    inDefenseMode && defenseState?.analysis
+      ? defenseState.analysis
+      : attemptNumber === 2
+        ? attempt2Analysis
+        : attempt1Analysis;
+
+  const activeMirrorRaw =
+    inDefenseMode && defenseState?.analysis
+      ? defenseState.rawTranscript
+      : attemptNumber === 2
+        ? attempt2Transcripts.raw || (sampleMedia ? selectedScenario?.sampleClean : voice.rawTranscript)
+        : attempt1Transcripts.raw || (sampleMedia ? selectedScenario?.sampleRaw : voice.rawTranscript);
+
+  const activeMirrorClean =
+    inDefenseMode && defenseState?.analysis
+      ? defenseState.cleanedTranscript
+      : attemptNumber === 2
+        ? attempt2Transcripts.clean || (sampleMedia ? selectedScenario?.sampleClean : voice.cleanedTranscript)
+        : attempt1Transcripts.clean || (sampleMedia ? selectedScenario?.sampleClean : voice.cleanedTranscript);
+
+  const activeMirrorAudioUrl =
+    inDefenseMode && defenseState?.analysis
+      ? defenseState.audioUrl
+      : sampleMedia
+        ? sampleMedia.audioUrl
+        : voice.audioUrl;
+
+  const activeMirrorAudioBase64 =
+    inDefenseMode && defenseState?.analysis
+      ? defenseState.audioBase64
+      : sampleMedia
+        ? sampleMedia.audioBase64
+        : voice.audioBase64;
 
   return (
     <div className="fm-app">
@@ -799,8 +973,11 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
 
             {!analyzing && step === 'capture' && (
               <BlindCapture
-                scenario={selectedScenario}
-                attemptNumber={attemptNumber}
+                scenario={inDefenseMode && defenseState?.scenario ? defenseState.scenario : selectedScenario}
+                attemptNumber={inDefenseMode ? 'Defense' : attemptNumber}
+                isDefense={inDefenseMode}
+                defenseFocus={defenseState?.focus || ''}
+                parentTitle={selectedScenario?.title || ''}
                 whisperMode={settings.whisperMode}
                 cutMeOff={settings.cutMeOff}
                 status={voice.status}
@@ -811,52 +988,104 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
                 liveNudge={voice.liveNudge}
                 interruptionEvent={voice.interruptionEvent}
                 silenceFreezes={voice.silenceFreezes}
-                anchorBeats={attemptNumber === 2 ? attempt1Analysis?.anchorBeats || [] : []}
+                anchorBeats={
+                  inDefenseMode
+                    ? []
+                    : attemptNumber === 2
+                      ? attempt1Analysis?.anchorBeats || []
+                      : []
+                }
                 captureError={voice.captureError}
                 onStopAndAnalyze={handleStopAndAnalyze}
                 onCancel={async () => {
                   await voice.stopRecording();
-                  setStep(attemptNumber === 2 ? 'mirror' : 'setup');
+                  if (inDefenseMode) {
+                    setInDefenseMode(false);
+                    setStep('mirror');
+                  } else {
+                    setStep(attemptNumber === 2 ? 'mirror' : 'setup');
+                  }
                 }}
               />
             )}
 
             {!analyzing && step === 'mirror' && activeAnalysis && (
               <div>
-                {attemptNumber === 2 && (
-                  <RespeakComparison
-                    attempt1={attempt1Analysis}
-                    attempt2={attempt2Analysis}
-                    onCreateShareCard={handleCreateShareCard}
-                  />
+                {inDefenseMode ? (
+                  <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50/75 px-4 py-3 flex flex-wrap items-center justify-between gap-3 fade-in">
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="badge bg-zinc-950 text-white">20s Counterpart Defense</span>
+                        {defenseState?.focus && (
+                          <span className="badge bg-white border border-blue-200 text-blue-800">{defenseState.focus}</span>
+                        )}
+                      </div>
+                      <p className="text-xs text-zinc-700 truncate">
+                        Original drill ({selectedScenario?.title} · Attempt {attemptNumber}) is safely preserved.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setInDefenseMode(false)}
+                      className="btn btn-primary btn-sm shrink-0"
+                    >
+                      &lt;- Return to Original Drill Mirror
+                    </button>
+                  </div>
+                ) : (
+                  attemptNumber === 2 && (
+                    <RespeakComparison
+                      attempt1={attempt1Analysis}
+                      attempt2={attempt2Analysis}
+                      onCreateShareCard={handleCreateShareCard}
+                    />
+                  )
                 )}
                 <FluencyMirror
-                  scenario={selectedScenario}
-                  attemptNumber={attemptNumber}
+                  scenario={inDefenseMode && defenseState?.scenario ? defenseState.scenario : selectedScenario}
+                  attemptNumber={inDefenseMode ? 'Defense' : attemptNumber}
+                  defenseMode={inDefenseMode}
                   analysis={activeAnalysis}
-                  rawTranscript={sampleMedia ? selectedScenario?.sampleRaw : voice.rawTranscript}
-                  cleanedTranscript={sampleMedia ? selectedScenario?.sampleClean : voice.cleanedTranscript}
-                  audioUrl={sampleMedia ? sampleMedia.audioUrl : voice.audioUrl}
-                  audioBase64={sampleMedia ? sampleMedia.audioBase64 : voice.audioBase64}
-                  isSample={Boolean(sampleMedia)}
+                  rawTranscript={activeMirrorRaw}
+                  cleanedTranscript={activeMirrorClean}
+                  audioUrl={activeMirrorAudioUrl}
+                  audioBase64={activeMirrorAudioBase64}
+                  isSample={inDefenseMode ? Boolean(defenseState?.isSample) : Boolean(sampleMedia)}
                   settings={settings}
                   hasRoleContext={Boolean(dictionaryContext.length || resumeText || jobText)}
                   dictionaryContext={dictionaryContext}
                   onStartRespeak={() => beginCapture(2)}
+                  onRunSampleRespeak={
+                    selectedScenario?.sampleClean || selectedScenario?.sampleCrispAudioUrl
+                      ? () => handleRunSampleForScenario(selectedScenario, { attempt: 2 })
+                      : null
+                  }
+                  onReturnFromDefense={() => setInDefenseMode(false)}
                   onPracticeFollowUp={(probe) => {
                     const defenseScenario = {
-                      ...selectedScenario,
+                      ...(selectedScenario || {}),
                       id: `probe-${Date.now()}`,
                       title: `Live 20s Defense · ${probe.focus || 'Counterpart Probe'}`,
                       prompt: probe.question,
                       targetSec: 20,
                     };
-                    setSampleMedia(null);
-                    setSelectedScenario(defenseScenario);
-                    beginCapture(1, defenseScenario);
+                    beginCapture(1, defenseScenario, {
+                      isDefense: true,
+                      defenseFocus: probe.focus || 'Counterpart Probe',
+                    });
                   }}
-                  onRetrySameAttempt={() => beginCapture(attemptNumber)}
+                  onRetrySameAttempt={() => {
+                    if (inDefenseMode && defenseState?.scenario) {
+                      beginCapture(1, defenseState.scenario, {
+                        isDefense: true,
+                        defenseFocus: defenseState.focus || 'Counterpart Probe',
+                      });
+                    } else {
+                      beginCapture(attemptNumber);
+                    }
+                  }}
                   onBackToSetup={() => {
+                    setInDefenseMode(false);
                     setSampleMedia(null);
                     setStep('setup');
                   }}
