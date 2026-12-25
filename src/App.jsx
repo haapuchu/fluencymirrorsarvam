@@ -267,7 +267,13 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
       setSelectedScenario(target);
       setAttemptNumber(1);
       setAttempt2Analysis(null);
-      const media = buildSampleCadenceWav({ durationSec: 8, pauses: true });
+      const targetDur = target.sampleDurationSec || 35;
+      const targetFreezes = target.sampleFreezes || [{ startSec: 11.4, durationSec: 1.7 }];
+      const media = buildSampleCadenceWav({
+        durationSec: targetDur,
+        pauses: true,
+        freezeWindows: targetFreezes,
+      });
       setSampleMedia(media);
 
       await runAnalysis({
@@ -276,8 +282,8 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
         roleFocus: target.roleFocus,
         rawTranscript: target.sampleRaw,
         cleanedTranscript: target.sampleClean,
-        durationSec: target.sampleDurationSec || 35,
-        silenceFreezes: target.sampleFreezes || [{ startSec: 11.4, durationSec: 1.7 }],
+        durationSec: targetDur,
+        silenceFreezes: targetFreezes,
         wordTimestamps: target.sampleWords || [],
         attempt: 1,
         isSample: true,
@@ -445,7 +451,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
       const customQs = (data.customQuestions || []).map((q) => ({
         ...q,
         isTailored: true,
-        group: 'Everyday',
+        group: 'Tailored',
         tags: ['Document AI', 'Custom Drill'],
       }));
       const nextScenarios = [...customQs, ...SCENARIOS];
@@ -540,8 +546,8 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
   return (
     <div className="fm-app">
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 sm:gap-5 min-w-0">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-x-3 sm:flex-nowrap sm:h-14">
+          <div className="h-12 sm:h-auto flex items-center justify-between w-full sm:w-auto sm:justify-start sm:gap-5">
             <a
               href="/"
               onClick={(e) => {
@@ -554,43 +560,55 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
               <span>Fluency Mirror</span>
             </a>
 
-            <nav className="flex items-center gap-1 overflow-x-auto text-xs font-medium">
-              {[
-                { path: '/app', label: 'Studio' },
-                { path: '/scenarios', label: 'Scenarios' },
-                { path: '/dashboard', label: 'Progress' },
-                { path: '/share/demo', label: 'Sample Card' },
-              ].map((nav) => {
-                const active = pathname.startsWith(nav.path);
-                return (
-                  <a
-                    key={nav.path}
-                    href={nav.path}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      onNavigate(nav.path);
-                    }}
-                    className={`px-2.5 py-1.5 rounded-md no-underline whitespace-nowrap transition-colors ${
-                      active
-                        ? 'bg-zinc-900 text-white'
-                        : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950'
-                    }`}
-                  >
-                    {nav.label}
-                  </a>
-                );
-              })}
-            </nav>
+            <div className="flex items-center gap-2 sm:hidden shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowKeyPanel((v) => !v)}
+                className="status-pill"
+                title="Configure Sarvam AI Indus Key & Voice Settings"
+              >
+                <span className={`status-dot ${hasSarvamKey ? 'active' : 'fallback'}`} />
+                <span>{hasSarvamKey ? 'Sarvam Live' : 'Zero-Key Mode'}</span>
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <nav className="order-3 w-full border-t border-slate-200/70 py-1.5 flex items-center justify-between sm:order-none sm:w-auto sm:border-t-0 sm:py-0 sm:justify-start sm:gap-1 sm:mr-auto text-xs font-medium">
+            {[
+              { path: '/app', label: 'Studio' },
+              { path: '/scenarios', label: 'Scenarios' },
+              { path: '/dashboard', label: 'Progress' },
+              { path: '/share/demo', label: 'Sample Card' },
+            ].map((nav) => {
+              const active = pathname.startsWith(nav.path);
+              return (
+                <a
+                  key={nav.path}
+                  href={nav.path}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate(nav.path);
+                  }}
+                  className={`px-2 sm:px-2.5 py-1.5 rounded-md no-underline whitespace-nowrap transition-colors ${
+                    active
+                      ? 'bg-zinc-900 text-white'
+                      : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950'
+                  }`}
+                >
+                  {nav.label}
+                </a>
+              );
+            })}
+          </nav>
+
+          <div className="hidden sm:flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => {
                 setShowGuide(true);
                 saveOnboardingDismissed(false);
               }}
-              className="hidden sm:inline-flex btn btn-ghost btn-sm bg-white"
+              className="btn btn-ghost btn-sm bg-white"
             >
               Guide
             </button>

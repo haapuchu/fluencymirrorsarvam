@@ -199,9 +199,12 @@ export function DocumentContextDropzone({
         }`}
       >
         <input
+          id={`doc-file-input-${variant}`}
+          name="documentUpload"
           ref={inputRef}
           type="file"
           accept=".pdf,image/png,image/jpeg,image/webp"
+          aria-label="Upload PDF or image document"
           onChange={handleInputChange}
           className="hidden"
         />
@@ -303,6 +306,7 @@ export function DocumentContextDropzone({
           <div className="flex flex-col sm:flex-row gap-2">
             <input
               id={`job-url-input-${variant}`}
+              name="jobUrl"
               type="url"
               value={jobUrl}
               onChange={(e) => onChangeJobUrl(e.target.value)}
@@ -326,7 +330,12 @@ export function DocumentContextDropzone({
           {!jobFetchError && jobFetchSuccess && (
             <p className="text-xs text-emerald-700 leading-snug">{jobFetchSuccess}</p>
           )}
+          <label htmlFor={`job-brief-notes-${variant}`} className="sr-only">
+            Target Role or Counterpart Notes
+          </label>
           <textarea
+            id={`job-brief-notes-${variant}`}
+            name="jobText"
             rows={variant === 'directory' ? 3 : 2}
             value={jobText}
             onChange={(e) => onChangeJobText(e.target.value)}
@@ -337,9 +346,15 @@ export function DocumentContextDropzone({
 
         <div className="p-3 rounded-xl bg-zinc-50/70 border border-zinc-200/80 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor={`resume-notes-input-${variant}`} className="block text-[11px] font-semibold text-zinc-700 uppercase tracking-wide">
-              Extracted Document / Note Text
-            </label>
+            {notesExpanded || resumeText.trim() || variant === 'compact' ? (
+              <label htmlFor={`resume-notes-input-${variant}`} className="block text-[11px] font-semibold text-zinc-700 uppercase tracking-wide">
+                Extracted Document / Note Text
+              </label>
+            ) : (
+              <span className="block text-[11px] font-semibold text-zinc-700 uppercase tracking-wide">
+                Extracted Document / Note Text
+              </span>
+            )}
             {variant === 'directory' && (
               <button
                 type="button"
@@ -353,6 +368,7 @@ export function DocumentContextDropzone({
           {(notesExpanded || resumeText.trim() || variant === 'compact') && (
             <textarea
               id={`resume-notes-input-${variant}`}
+              name="resumeText"
               rows={variant === 'directory' ? 4 : 3}
               value={resumeText}
               onChange={(e) => onChangeResumeText(e.target.value)}

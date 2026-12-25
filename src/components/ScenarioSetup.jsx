@@ -214,45 +214,41 @@ export function ScenarioSetup({
 
             <div className="flex flex-wrap items-center justify-between gap-3 py-2.5 border-y border-zinc-200/80">
               <div className="flex flex-wrap items-center gap-5">
-                <label className="flex items-center gap-2.5 cursor-pointer select-none">
-                  <div
-                    className={`toggle-track ${whisperMode ? 'on' : ''}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      onToggleWhisperMode(!whisperMode);
-                    }}
-                  >
-                    <div className="toggle-thumb" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-medium text-zinc-900">Whisper Mode</span>
-                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
-                        3.2x
-                      </span>
-                    </div>
-                  </div>
-                </label>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={whisperMode}
+                  onClick={() => onToggleWhisperMode(!whisperMode)}
+                  className="flex items-center gap-2.5 cursor-pointer select-none text-left bg-transparent border-0 p-0"
+                >
+                  <span className={`toggle-track ${whisperMode ? 'on' : ''}`} aria-hidden="true">
+                    <span className="toggle-thumb" />
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="text-xs font-medium text-zinc-900">Whisper Mode</span>
+                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                      3.2x
+                    </span>
+                  </span>
+                </button>
 
-                <label className="flex items-center gap-2.5 cursor-pointer select-none">
-                  <div
-                    className={`toggle-track ${cutMeOff ? 'on' : ''}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      onToggleCutMeOff(!cutMeOff);
-                    }}
-                  >
-                    <div className="toggle-thumb" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-medium text-zinc-900">&ldquo;Cut Me Off&rdquo; Live</span>
-                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-                        Bulbul v4
-                      </span>
-                    </div>
-                  </div>
-                </label>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={cutMeOff}
+                  onClick={() => onToggleCutMeOff(!cutMeOff)}
+                  className="flex items-center gap-2.5 cursor-pointer select-none text-left bg-transparent border-0 p-0"
+                >
+                  <span className={`toggle-track ${cutMeOff ? 'on' : ''}`} aria-hidden="true">
+                    <span className="toggle-thumb" />
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="text-xs font-medium text-zinc-900">&ldquo;Cut Me Off&rdquo; Live</span>
+                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                      Bulbul v4
+                    </span>
+                  </span>
+                </button>
               </div>
 
               <div className="flex items-center gap-2">
@@ -261,6 +257,7 @@ export function ScenarioSetup({
                 </label>
                 <select
                   id="code-switch-select"
+                  name="languageCode"
                   value={languageCode}
                   onChange={(e) => onChangeLanguageCode(e.target.value)}
                   className="bg-white border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"

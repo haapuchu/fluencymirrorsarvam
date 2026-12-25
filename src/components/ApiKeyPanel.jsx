@@ -92,6 +92,7 @@ export function ApiKeyPanel({
           <div className="relative">
             <input
               id="fm-sarvam-key-input"
+              name="sarvamApiKey"
               type={showKey ? 'text' : 'password'}
               value={browserKey}
               onChange={(e) => onChange({ ...settings, sarvamApiKey: e.target.value })}

@@ -57,13 +57,26 @@ export function base64ToBlobUrl(base64, mimeType = 'audio/wav') {
   return URL.createObjectURL(new Blob([bytes], { type: mimeType }));
 }
 
-export function buildSampleCadenceWav({ durationSec = 8, pauses = true } = {}) {
-  const sampleRate = 16000;
+export function buildSampleCadenceWav({ durationSec = 28, pauses = true, freezeWindows = [] } = {}) {
+  const sampleRate = 8000;
   const numSamples = Math.floor(sampleRate * durationSec);
   const pcm = new Int16Array(numSamples);
+  const windows =
+    Array.isArray(freezeWindows) && freezeWindows.length > 0
+      ? freezeWindows.map((f) => [
+          Number(f.startSec || 0),
+          Number(f.startSec || 0) + Number(f.durationSec || 1.4),
+        ])
+      : pauses
+        ? [
+            [2.2, 3.5],
+            [durationSec * 0.42, durationSec * 0.42 + 1.4],
+          ]
+        : [];
+
   for (let i = 0; i < numSamples; i += 1) {
     const t = i / sampleRate;
-    const inGap = pauses && ((t > 2.2 && t < 3.5) || (t > 5.1 && t < 6.0));
+    const inGap = pauses && windows.some(([s, e]) => t >= s && t <= e);
     const amp = inGap ? 0.012 : 0.24;
     const freq = pauses ? 168 + 16 * Math.sin(t * 3.8) : 184 + 22 * Math.sin(t * 4.6);
     const val = Math.sin(2 * Math.PI * freq * t) * 0.65 + Math.sin(4 * Math.PI * freq * t) * 0.25;

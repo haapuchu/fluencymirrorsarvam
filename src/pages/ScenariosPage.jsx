@@ -154,6 +154,9 @@ export function ScenariosPage({
           </div>
 
           <div className="relative w-full md:w-72 shrink-0">
+            <label htmlFor="scenarios-search" className="sr-only">
+              Search scenarios
+            </label>
             <svg
               width="14"
               height="14"
@@ -170,6 +173,8 @@ export function ScenariosPage({
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
             <input
+              id="scenarios-search"
+              name="scenariosSearch"
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -240,13 +245,13 @@ export function ScenariosPage({
                 }`}
               >
                 <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="badge badge-neutral">{item.category}</span>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <span className="badge badge-neutral whitespace-nowrap">{item.category}</span>
                       {item.isTailored ? (
-                        <span className="badge bg-blue-600 text-white">Document AI</span>
+                        <span className="badge bg-blue-600 text-white whitespace-nowrap">Document AI</span>
                       ) : item.group ? (
-                        <span className="text-[11px] font-medium text-zinc-500">{item.group}</span>
+                        <span className="text-[11px] font-medium text-zinc-500 whitespace-nowrap">{item.group}</span>
                       ) : null}
                     </div>
                     <span className="text-xs font-mono font-medium text-zinc-500 shrink-0">
