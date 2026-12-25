@@ -93,17 +93,7 @@ export function OnboardingGuide({
           </div>
 
           <div className="lg:col-span-6 min-w-0">
-            <div className="fm-grain-stage rounded-xl p-3 sm:p-4 space-y-3">
-              <div className="rounded-lg bg-white/95 border border-slate-200/90 shadow-sm overflow-hidden p-1.5">
-                <img
-                  src="/assets/img/pictorial-voice-mirror.svg"
-                  alt="Acoustic mirror transforms hesitations into your crisp voice script"
-                  width="420"
-                  height="260"
-                  className="w-full h-auto rounded-md"
-                  decoding="async"
-                />
-              </div>
+            <div className="fm-grain-stage rounded-xl p-3 sm:p-4">
               <div className="rounded-lg bg-white/95 border border-slate-200/90 shadow-sm overflow-hidden">
                 <div className="px-3 py-2 border-b border-zinc-100 bg-zinc-50/80 flex items-center justify-between gap-2 text-[11px]">
                   <div className="flex items-center gap-1.5 font-semibold text-zinc-900">
