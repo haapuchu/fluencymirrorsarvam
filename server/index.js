@@ -54,6 +54,7 @@ export function createApp() {
         'sarvam-translate:v1',
         'dictate-v1',
         'token-factory:gemma4',
+        'pronunciation-dictionary',
       ],
       speakers: V4_SPEAKERS,
     });
@@ -201,6 +202,7 @@ export function createApp() {
         speaker = 'simran_en_customer',
         model = 'bulbul:v4-pro',
         languageCode = 'en-IN',
+        dictId = '',
       } = req.body || {};
 
       const result = await generateLiveInterruption({
@@ -212,6 +214,7 @@ export function createApp() {
         speaker,
         model,
         languageCode,
+        dictId,
       });
       return res.json(result);
     } catch (err) {
@@ -225,15 +228,12 @@ export function createApp() {
   app.post('/api/sarvam/pronunciation-dict', async (req, res) => {
     try {
       const apiKey = resolveSarvamKey(req);
-      if (!apiKey) {
-        return res.status(400).json({ error: 'KEY_NOT_SET', message: 'Sarvam API key required for pronunciation dictionaries.' });
-      }
       const entries = req.body?.entries || {};
       const languageCode = req.body?.languageCode || 'en-IN';
       const result = await createPronunciationDictSarvam({ apiKey, entries, languageCode });
       return res.json(result);
     } catch (err) {
-      return res.status(500).json({
+      return res.status(400).json({
         error: 'PRONUNCIATION_DICT_ERROR',
         message: err?.message || 'Failed to create pronunciation dictionary.',
       });

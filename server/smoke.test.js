@@ -5,6 +5,7 @@ import { createApp } from './index.js';
 import { detectCrutchesAndTimestamps, evaluateKeytermCoverage } from './lib/localAnalyzer.js';
 import {
   cloneAndSpeakSarvam,
+  createPronunciationDictSarvam,
   critiqueWithTokenFactorySarvam,
   dictateCleanNotesSarvam,
   parseDocumentSarvam,
@@ -37,6 +38,7 @@ try {
   assert.ok(health.products.includes('sarvam-translate:v1'));
   assert.ok(health.products.includes('dictate-v1'));
   assert.ok(health.products.includes('token-factory:gemma4'));
+  assert.ok(health.products.includes('pronunciation-dictionary'));
   assert.ok(Array.isArray(health.speakers) && health.speakers.length >= 10);
 
   // 2. Analyze returns deterministic diagnostics + valid Sarvam Prism schema without keys
@@ -490,6 +492,54 @@ try {
   assert.deepEqual(cov.missedTerms, ['Redis']);
   const indexHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(indexHtml.includes('og:image:width') && indexHtml.includes('twitter:image:alt'));
+
+  // 14. Pronunciation Dictionary zero-key route + live mock sync + dict_id pass-through
+  const zeroDictRes = await fetch(`${baseUrl}/api/sarvam/pronunciation-dict`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      entries: { Sarvam: 'Sahr-vuhm', Saaras: 'Sah-rus' },
+      languageCode: 'en-IN',
+    }),
+  });
+  assert.equal(zeroDictRes.status, 200);
+  const zeroDict = await zeroDictRes.json();
+  assert.equal(zeroDict.fallbackUsed, true);
+  assert.equal(zeroDict.dictionaryId, 'local_dict_preview');
+  assert.equal(zeroDict.count, 2);
+
+  const mockDict = await createPronunciationDictSarvam({
+    apiKey: 'mock_key',
+    entries: { Keka: 'Kay-kuh', LPA: 'L P A' },
+    languageCode: 'en-IN',
+    fetchOverride: async (_url, opts) => {
+      assert.equal(opts.headers['api-subscription-key'], 'mock_key');
+      return {
+        ok: true,
+        json: async () => ({ dictionary_id: 'p_1234abcd' }),
+      };
+    },
+  });
+  assert.equal(mockDict.fallbackUsed, false);
+  assert.equal(mockDict.dictionaryId, 'p_1234abcd');
+
+  const ttsWithDict = await synthesizeSpeechSarvam({
+    apiKey: 'mock_key',
+    text: 'Test Keka pronunciation.',
+    languageCode: 'en-IN',
+    model: 'bulbul:v4-flash',
+    speaker: 'simran_en_customer',
+    dictId: 'p_1234abcd',
+    clientOverride: {
+      textToSpeech: {
+        convert: async (req) => {
+          assert.equal(req.dict_id, 'p_1234abcd');
+          return { audios: [loudWav.toString('base64')] };
+        },
+      },
+    },
+  });
+  assert.ok(ttsWithDict.audioBase64.length > 50);
 
   console.log('ALL FLUENCY MIRROR V2 BACKEND SMOKE TESTS PASSED', {
     productsCount: health.products.length,

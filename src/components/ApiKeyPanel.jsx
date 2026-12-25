@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { base64ToBlobUrl } from '../audio/wavUtils.js';
 import { LANGUAGES, V4_SPEAKERS } from '../data/scenarios.js';
+import { getSarvamHeaders } from '../lib/storage.js';
 import { SarvamAttribution, SarvamLogomark } from './SarvamBrand.jsx';
 
 export function ApiKeyPanel({
@@ -11,6 +13,12 @@ export function ApiKeyPanel({
   focusTarget = 'sarvam-key',
 }) {
   const [showKey, setShowKey] = useState(false);
+  const [dictOpen, setDictOpen] = useState(false);
+  const [newTerm, setNewTerm] = useState('');
+  const [newSpoken, setNewSpoken] = useState('');
+  const [dictSyncState, setDictSyncState] = useState({ loading: false, notice: '', error: '' });
+  const [dictTestLoading, setDictTestLoading] = useState(false);
+  const testAudioRef = useRef(null);
 
   if (!isOpen) return null;
 
@@ -18,6 +26,107 @@ export function ApiKeyPanel({
   const hasBrowserKey = Boolean(browserKey.trim());
   const hasEnvKey = Boolean(envKeys?.sarvam);
   const hasActiveKey = hasBrowserKey || hasEnvKey;
+
+  const rules = settings?.pronunciationRules || {};
+  const ruleEntries = Object.entries(rules);
+  const activeDictId = settings?.pronunciationDictId || '';
+  const isLiveDictId = /^p_[a-f0-9]+$/i.test(activeDictId);
+
+  const handleAddRule = () => {
+    const term = newTerm.trim().slice(0, 48);
+    const spoken = newSpoken.trim().slice(0, 80);
+    if (!term || !spoken) return;
+    onChange({
+      ...settings,
+      pronunciationRules: { ...rules, [term]: spoken },
+      pronunciationDictId: '',
+    });
+    setNewTerm('');
+    setNewSpoken('');
+    setDictSyncState({ loading: false, notice: 'Rule added. Click Sync to Sarvam to apply in voices.', error: '' });
+  };
+
+  const handleRemoveRule = (term) => {
+    const next = { ...rules };
+    delete next[term];
+    onChange({
+      ...settings,
+      pronunciationRules: next,
+      pronunciationDictId: '',
+    });
+    setDictSyncState({ loading: false, notice: '', error: '' });
+  };
+
+  const handleSyncDict = async () => {
+    if (ruleEntries.length === 0) {
+      setDictSyncState({ loading: false, notice: '', error: 'Add at least one term before syncing.' });
+      return;
+    }
+    setDictSyncState({ loading: true, notice: '', error: '' });
+    try {
+      const res = await fetch('/api/sarvam/pronunciation-dict', {
+        method: 'POST',
+        headers: getSarvamHeaders(settings),
+        body: JSON.stringify({
+          entries: rules,
+          languageCode: settings?.languageCode || 'en-IN',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Pronunciation dictionary sync failed.');
+      const nextId = data.dictionaryId || data.dictionary_id || '';
+      onChange({
+        ...settings,
+        pronunciationRules: data.entries || rules,
+        pronunciationDictId: nextId,
+      });
+      setDictSyncState({
+        loading: false,
+        notice: data.notice || `Synced (${nextId}).`,
+        error: '',
+      });
+    } catch (err) {
+      setDictSyncState({
+        loading: false,
+        notice: '',
+        error: err?.message || 'Unable to sync dictionary.',
+      });
+    }
+  };
+
+  const handleTestDictVoice = async () => {
+    const sampleTerms = ruleEntries.slice(0, 3).map(([k]) => k).join(', ') || 'Sarvam, Saaras, 24 LPA';
+    const text = `Quick pronunciation check using ${sampleTerms}.`;
+    setDictTestLoading(true);
+    try {
+      const res = await fetch('/api/sarvam/tts', {
+        method: 'POST',
+        headers: getSarvamHeaders(settings),
+        body: JSON.stringify({
+          text,
+          languageCode: settings?.languageCode || 'en-IN',
+          model: settings?.ttsModel || 'bulbul:v4-pro',
+          speaker: settings?.speaker || 'simran_en_customer',
+          dictId: activeDictId,
+          pace: 1.0,
+        }),
+      });
+      const data = await res.json();
+      if (data.audioBase64 && testAudioRef.current) {
+        const url = base64ToBlobUrl(data.audioBase64, data.mimeType || 'audio/wav');
+        testAudioRef.current.src = url;
+        testAudioRef.current.onended = () => URL.revokeObjectURL(url);
+        await testAudioRef.current.play().catch(() => {});
+      } else if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+      }
+    } catch {
+      // ignore preview error
+    } finally {
+      setDictTestLoading(false);
+    }
+  };
 
   return (
     <div id="fm-capture-settings" className="card p-5 mb-6 fade-in border-zinc-300 scroll-mt-6">
@@ -207,6 +316,139 @@ export function ApiKeyPanel({
           >
             Clear stored key
           </button>
+        )}
+      </div>
+
+      <audio ref={testAudioRef} className="hidden" />
+
+      {/* Collapsible Pronunciation Dictionary · Custom Jargon & Names */}
+      <div className="mt-4 pt-3.5 border-t border-zinc-100 space-y-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <SarvamLogomark tone="dark" size={12} />
+            <span className="font-semibold text-zinc-900">
+              Pronunciation Dictionary ({ruleEntries.length} custom {ruleEntries.length === 1 ? 'rule' : 'rules'})
+            </span>
+            {activeDictId && (
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10.5px] font-mono border ${
+                  isLiveDictId
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-zinc-100 text-zinc-700 border-zinc-200'
+                }`}
+              >
+                {isLiveDictId ? `dict_id: ${activeDictId}` : 'Local Rules'}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setDictOpen((v) => !v)}
+            className="text-blue-700 hover:text-blue-900 font-semibold"
+          >
+            {dictOpen ? 'Hide Jargon Rules' : 'Customize Jargon & Sync ->'}
+          </button>
+        </div>
+
+        {dictOpen && (
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-zinc-200 space-y-3 fade-in">
+            <p className="text-[11.5px] text-zinc-600">
+              Teach Bulbul voices exact pronunciations for Indian names, company acronyms, or technical jargon (applied to spoken follow-up probes and live interruptions).
+            </p>
+
+            {ruleEntries.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {ruleEntries.map(([term, spoken]) => (
+                  <span
+                    key={term}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-zinc-200 text-[11px] text-zinc-800"
+                  >
+                    <strong className="font-semibold text-zinc-950">{term}</strong>
+                    <span className="text-zinc-400">-&gt;</span>
+                    <span className="font-mono text-blue-700">{spoken}</span>
+                    <button
+                      type="button"
+                      aria-label={`Remove pronunciation rule for ${term}`}
+                      onClick={() => handleRemoveRule(term)}
+                      className="text-zinc-400 hover:text-red-600 ml-0.5 font-bold"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="grid gap-2 sm:grid-cols-12 items-end">
+              <div className="sm:col-span-4">
+                <label htmlFor="fm-dict-term" className="block text-[10.5px] font-medium text-zinc-600 mb-1">
+                  Word / Acronym
+                </label>
+                <input
+                  id="fm-dict-term"
+                  name="dictTerm"
+                  type="text"
+                  maxLength={48}
+                  placeholder="e.g. Keka"
+                  value={newTerm}
+                  onChange={(e) => setNewTerm(e.target.value)}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-900"
+                />
+              </div>
+              <div className="sm:col-span-5">
+                <label htmlFor="fm-dict-phonetic" className="block text-[10.5px] font-medium text-zinc-600 mb-1">
+                  Spoken As
+                </label>
+                <input
+                  id="fm-dict-phonetic"
+                  name="dictPhonetic"
+                  type="text"
+                  maxLength={80}
+                  placeholder="e.g. Kay-kuh"
+                  value={newSpoken}
+                  onChange={(e) => setNewSpoken(e.target.value)}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-900"
+                />
+              </div>
+              <div className="sm:col-span-3">
+                <button
+                  type="button"
+                  disabled={!newTerm.trim() || !newSpoken.trim()}
+                  onClick={handleAddRule}
+                  className="btn btn-ghost btn-sm w-full bg-white border border-zinc-200 disabled:opacity-40"
+                >
+                  + Add Rule
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={dictSyncState.loading || ruleEntries.length === 0}
+                  onClick={handleSyncDict}
+                  className="btn btn-primary btn-sm"
+                >
+                  {dictSyncState.loading ? 'Syncing…' : 'Sync Pronunciation Dictionary'}
+                </button>
+                <button
+                  type="button"
+                  disabled={dictTestLoading}
+                  onClick={handleTestDictVoice}
+                  className="btn btn-ghost btn-sm bg-white border border-zinc-200"
+                >
+                  {dictTestLoading ? 'Playing…' : 'Test Voice'}
+                </button>
+              </div>
+              {dictSyncState.notice && (
+                <span className="text-[11px] font-medium text-emerald-700">{dictSyncState.notice}</span>
+              )}
+              {dictSyncState.error && (
+                <span className="text-[11px] font-medium text-rose-700">{dictSyncState.error}</span>
+              )}
+            </div>
+          </div>
         )}
       </div>
     </div>

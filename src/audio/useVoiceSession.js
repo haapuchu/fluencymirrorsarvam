@@ -155,6 +155,7 @@ export function useVoiceSession() {
             speaker: speakerRef.current,
             model: ttsModelRef.current,
             languageCode: languageCodeRef.current,
+            dictId: settings?.pronunciationDictId || '',
           }),
         });
         if (!res.ok) return;

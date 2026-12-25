@@ -274,6 +274,7 @@ export async function generateLiveInterruption({
   speaker = 'simran_en_customer',
   model = 'bulbul:v4-pro',
   languageCode = 'en-IN',
+  dictId = '',
 }) {
   let nudgeText =
     reason === 'silence_freeze'
@@ -308,6 +309,7 @@ export async function generateLiveInterruption({
     model,
     speaker,
     pace: 1.08,
+    dictId,
   });
 
   return {

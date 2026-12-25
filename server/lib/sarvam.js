@@ -355,6 +355,7 @@ export async function synthesizeSpeechSarvam({
   const safeLoud = Math.max(0.1, Math.min(2.5, Number(loudness) || 1.0));
 
   const tryModels = model === 'bulbul:v4-pro' ? ['bulbul:v4-pro', 'bulbul:v4-flash'] : ['bulbul:v4-flash'];
+  const validDictId = /^p_[a-f0-9]+$/i.test(String(dictId || '').trim()) ? String(dictId).trim() : '';
   let lastErr = null;
 
   for (const m of tryModels) {
@@ -365,7 +366,7 @@ export async function synthesizeSpeechSarvam({
       let lastRequestId = null;
 
       for (const seg of chunks) {
-        const payload = {
+        const basePayload = {
           text: seg,
           language_code: ttsLang,
           model: m,
@@ -375,9 +376,20 @@ export async function synthesizeSpeechSarvam({
           loudness: safeLoud,
           speech_sample_rate: 22050,
           ...(m === 'bulbul:v4-flash' ? { enable_preprocessing: true } : {}),
-          ...(dictId ? { dict_id: dictId } : {}),
         };
-        const res = await client.textToSpeech.convert(payload);
+        let res;
+        try {
+          res = await client.textToSpeech.convert({
+            ...basePayload,
+            ...(validDictId ? { dict_id: validDictId } : {}),
+          });
+        } catch (segErr) {
+          if (validDictId && (segErr?.statusCode === 404 || /dictionary|dict_id|not found/i.test(String(segErr?.message || '')))) {
+            res = await client.textToSpeech.convert(basePayload);
+          } else {
+            throw segErr;
+          }
+        }
         if (Array.isArray(res?.warnings) && res.warnings.length) {
           warnings.push(...res.warnings);
         }
@@ -442,6 +454,7 @@ export async function streamSpeechSarvam({
   // bulbul:v4-pro rejects single requests > 500 characters; auto-select flash for longer stream scripts
   const canUsePro = model === 'bulbul:v4-pro' && cleanStreamText.length <= 490;
   const tryModels = canUsePro ? ['bulbul:v4-pro', 'bulbul:v4-flash'] : ['bulbul:v4-flash'];
+  const validDictId = /^p_[a-f0-9]+$/i.test(String(dictId || '').trim()) ? String(dictId).trim() : '';
   let lastErr = null;
 
   for (const m of tryModels) {
@@ -457,7 +470,7 @@ export async function streamSpeechSarvam({
         speech_sample_rate: 16000,
         output_audio_codec: 'mp3',
         ...(m === 'bulbul:v4-flash' ? { enable_preprocessing: true } : {}),
-        ...(dictId ? { dict_id: dictId } : {}),
+        ...(validDictId ? { dict_id: validDictId } : {}),
       });
       return { response, model: m, speaker: v4Speaker };
     } catch (err) {
@@ -899,15 +912,46 @@ export async function createPronunciationDictSarvam({
   apiKey,
   entries = {},
   languageCode = 'en-IN',
+  fetchOverride = null,
 }) {
-  if (!apiKey) throw new Error('KEY_NOT_SET');
+  const normalizedLang = normalizeTtsLanguage(languageCode);
+  const rawMap =
+    entries && typeof entries === 'object' && entries.pronunciations
+      ? entries.pronunciations[normalizedLang] || Object.values(entries.pronunciations)[0] || {}
+      : entries || {};
+
+  const cleanEntries = {};
+  for (const [k, v] of Object.entries(rawMap || {})) {
+    const term = String(k || '').trim().slice(0, 48);
+    const spoken = String(v || '').trim().slice(0, 80);
+    if (term && spoken) cleanEntries[term] = spoken;
+    if (Object.keys(cleanEntries).length >= 40) break;
+  }
+
+  if (Object.keys(cleanEntries).length === 0) {
+    throw new Error('Add at least one term and pronunciation mapping.');
+  }
+
+  const trimmedKey = String(apiKey || '').trim();
+  if (!trimmedKey) {
+    return {
+      ok: true,
+      fallbackUsed: true,
+      dictionary_id: 'local_dict_preview',
+      dictionaryId: 'local_dict_preview',
+      languageCode: normalizedLang,
+      entries: cleanEntries,
+      count: Object.keys(cleanEntries).length,
+      notice: 'Zero-key mode: jargon rules saved locally (add Sarvam API key to sync live pronunciation dictionary).',
+    };
+  }
 
   const payload =
     entries && typeof entries === 'object' && entries.pronunciations
       ? entries
       : {
           pronunciations: {
-            [normalizeTtsLanguage(languageCode)]: entries || {},
+            [normalizedLang]: cleanEntries,
           },
         };
 
@@ -919,18 +963,49 @@ export async function createPronunciationDictSarvam({
     'dict.json'
   );
 
-  const response = await fetch(`${SARVAM_API_BASE}/text-to-speech/pronunciation-dictionary`, {
-    method: 'POST',
-    headers: { 'api-subscription-key': apiKey },
-    body: form,
-  });
+  const fetcher = fetchOverride || fetch;
+  try {
+    const response = await fetcher(`${SARVAM_API_BASE}/text-to-speech/pronunciation-dictionary`, {
+      method: 'POST',
+      headers: { 'api-subscription-key': trimmedKey },
+      body: form,
+    });
 
-  if (!response.ok) {
-    const errBody = await response.text().catch(() => '');
-    throw new Error(`Pronunciation dictionary error (${response.status}): ${errBody.slice(0, 160)}`);
+    if (!response.ok) {
+      const errBody = await response.text().catch(() => '');
+      const statusErr = new Error(
+        `Pronunciation dictionary error (${response.status}): ${errBody.slice(0, 160)}`
+      );
+      statusErr.status = response.status;
+      throw statusErr;
+    }
+
+    const resJson = await response.json();
+    const dictId = resJson?.dictionary_id || resJson?.dict_id || resJson?.id || '';
+    return {
+      ok: true,
+      fallbackUsed: false,
+      dictionary_id: dictId,
+      dictionaryId: dictId,
+      languageCode: normalizedLang,
+      entries: cleanEntries,
+      count: Object.keys(cleanEntries).length,
+      notice: `Synced ${Object.keys(cleanEntries).length} pronunciation rules (${dictId}).`,
+    };
+  } catch (err) {
+    return {
+      ok: true,
+      fallbackUsed: true,
+      dictionary_id: 'local_dict_preview',
+      dictionaryId: 'local_dict_preview',
+      languageCode: normalizedLang,
+      entries: cleanEntries,
+      count: Object.keys(cleanEntries).length,
+      notice: isAuthOrQuotaError(err)
+        ? 'Sarvam key invalid or credits unavailable; pronunciation rules kept locally.'
+        : `Pronunciation dictionary sync fallback (${String(err?.message || '').slice(0, 100)}).`,
+    };
   }
-
-  return response.json();
 }
 
 function normalizeTranslateTarget(code = 'hi-IN') {

@@ -25,6 +25,12 @@ export const DEFAULT_SETTINGS = {
   languageCode: 'codemix',
   cutMeOff: true,
   whisperMode: true,
+  pronunciationRules: {
+    Sarvam: 'Sahr-vuhm',
+    Saaras: 'Sah-rus',
+    LPA: 'L P A',
+  },
+  pronunciationDictId: '',
 };
 
 export const DEFAULT_ROLE_PROFILE = {

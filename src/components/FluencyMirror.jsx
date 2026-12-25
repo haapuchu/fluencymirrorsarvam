@@ -152,6 +152,9 @@ export function FluencyMirror({
   const [clonePlaying, setClonePlaying] = useState(false);
   const [cloneTime, setCloneTime] = useState(0);
   const [cloneDuration, setCloneDuration] = useState(0);
+  const [abState, setAbState] = useState({ active: false, preparing: false, phase: '', notice: '' });
+  const abPhaseRef = useRef('');
+  const abSwitchAtRef = useRef(7.5);
 
   const [probeState, setProbeState] = useState({
     loadingIdx: -1,
@@ -245,6 +248,8 @@ export function FluencyMirror({
       cloneUrlRef.current = '';
     }
     setCloneState({ loading: false, audioUrl: '', cloned: false, model: '', notice: '' });
+    abPhaseRef.current = '';
+    setAbState({ active: false, preparing: false, phase: '', notice: '' });
     if (translatedUrlRef.current) {
       URL.revokeObjectURL(translatedUrlRef.current);
       translatedUrlRef.current = '';
@@ -346,7 +351,13 @@ export function FluencyMirror({
     }
   };
 
+  const stopAbCompare = () => {
+    abPhaseRef.current = '';
+    setAbState({ active: false, preparing: false, phase: '', notice: '' });
+  };
+
   const handleScrub = (sec, eventId = null, window3Sec = false) => {
+    stopAbCompare();
     const rawTs = Number(sec) || 0;
     const startSec = window3Sec ? Math.max(0, rawTs - 1.5) : Math.max(0, rawTs);
     const targetSec = Math.min(totalDurationSec, startSec);
@@ -394,6 +405,7 @@ export function FluencyMirror({
 
   const togglePlayPause = () => {
     if (!audioRef.current || !audioUrl) return;
+    stopAbCompare();
     if (stumbleTimerRef.current) clearTimeout(stumbleTimerRef.current);
     pauseCrispAudio();
     if (audioRef.current.paused) {
@@ -447,6 +459,7 @@ export function FluencyMirror({
 
   const handleCrispTrackClick = (e) => {
     if (!cloneState.audioUrl || !clonedAudioRef.current) return;
+    stopAbCompare();
     const rect = e.currentTarget.getBoundingClientRect();
     if (!rect.width) return;
     const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
@@ -469,25 +482,8 @@ export function FluencyMirror({
     window.speechSynthesis.speak(u);
   };
 
-  const handleHearCrispSelf = async () => {
-    if (cloneState.loading) return;
-    if (audioRef.current && !audioRef.current.paused) {
-      audioRef.current.pause();
-      setIsPlaying(false);
-    }
-
-    if (cloneState.audioUrl && clonedAudioRef.current) {
-      if (clonedAudioRef.current.paused) {
-        if (clonedAudioRef.current.currentTime >= Math.max(0, activeCrispDuration - 0.3)) {
-          clonedAudioRef.current.currentTime = 0;
-        }
-        clonedAudioRef.current.play().then(() => setClonePlaying(true)).catch(() => {});
-      } else {
-        clonedAudioRef.current.pause();
-        setClonePlaying(false);
-      }
-      return;
-    }
+  const ensureCrispCloneAudio = async () => {
+    if (cloneState.audioUrl) return { url: cloneState.audioUrl, browserOnly: false };
 
     setCloneState((prev) => ({ ...prev, loading: true, notice: '' }));
     try {
@@ -515,13 +511,9 @@ export function FluencyMirror({
           model: data.model || 'sarvam-voice-cloning',
           notice: data.notice || '',
         });
-        setTimeout(() => {
-          clonedAudioRef.current
-            ?.play()
-            .then(() => setClonePlaying(true))
-            .catch(() => {});
-        }, 60);
-      } else if (isSample && scenario?.sampleCrispAudioUrl) {
+        return { url, browserOnly: false };
+      }
+      if (isSample && scenario?.sampleCrispAudioUrl) {
         if (cloneUrlRef.current) {
           URL.revokeObjectURL(cloneUrlRef.current);
           cloneUrlRef.current = '';
@@ -535,22 +527,16 @@ export function FluencyMirror({
             data.notice ||
             'Zero-key mode: playing pre-rendered Sarvam speech sample (add your Indus key in Settings to run live Voice Cloning).',
         });
-        setTimeout(() => {
-          clonedAudioRef.current
-            ?.play()
-            .then(() => setClonePlaying(true))
-            .catch(() => {});
-        }, 60);
-      } else {
-        setCloneState({
-          loading: false,
-          audioUrl: '',
-          cloned: false,
-          model: 'browser-speech',
-          notice: data.notice || 'Zero-key local speech playing your tightened 30s version.',
-        });
-        speakBrowser(analysis?.tightenedScript);
+        return { url: scenario.sampleCrispAudioUrl, browserOnly: false };
       }
+      setCloneState({
+        loading: false,
+        audioUrl: '',
+        cloned: false,
+        model: 'browser-speech',
+        notice: data.notice || 'Zero-key local speech playing your tightened 30s version.',
+      });
+      return { url: '', browserOnly: true };
     } catch (err) {
       setCloneState({
         loading: false,
@@ -559,7 +545,105 @@ export function FluencyMirror({
         model: 'browser-speech',
         notice: `Local speech fallback (${err.message}).`,
       });
+      return { url: '', browserOnly: true };
+    }
+  };
+
+  const handleHearCrispSelf = async () => {
+    if (cloneState.loading) return;
+    stopAbCompare();
+    if (audioRef.current && !audioRef.current.paused) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    }
+
+    if (cloneState.audioUrl && clonedAudioRef.current) {
+      if (clonedAudioRef.current.paused) {
+        if (clonedAudioRef.current.currentTime >= Math.max(0, activeCrispDuration - 0.3)) {
+          clonedAudioRef.current.currentTime = 0;
+        }
+        clonedAudioRef.current.play().then(() => setClonePlaying(true)).catch(() => {});
+      } else {
+        clonedAudioRef.current.pause();
+        setClonePlaying(false);
+      }
+      return;
+    }
+
+    const ready = await ensureCrispCloneAudio();
+    if (ready.url) {
+      setTimeout(() => {
+        clonedAudioRef.current
+          ?.play()
+          .then(() => setClonePlaying(true))
+          .catch(() => {});
+      }, 60);
+    } else if (ready.browserOnly) {
       speakBrowser(analysis?.tightenedScript);
+    }
+  };
+
+  const triggerAbPhaseCrisp = () => {
+    if (abPhaseRef.current !== 'raw') return;
+    if (audioRef.current && !audioRef.current.paused) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    }
+    abPhaseRef.current = 'crisp';
+    setAbState({
+      active: true,
+      preparing: false,
+      phase: 'crisp',
+      notice: 'Phase B · Playing your tightened crisp version',
+    });
+    if (clonedAudioRef.current && clonedAudioRef.current.getAttribute('src')) {
+      clonedAudioRef.current.currentTime = 0;
+      clonedAudioRef.current.play().then(() => setClonePlaying(true)).catch(() => stopAbCompare());
+    } else {
+      speakBrowser(analysis?.tightenedScript);
+    }
+  };
+
+  const handleToggleAbCompare = async () => {
+    if (!audioUrl || abState.preparing) return;
+    if (abState.active) {
+      stopAbCompare();
+      if (audioRef.current && !audioRef.current.paused) {
+        audioRef.current.pause();
+        setIsPlaying(false);
+      }
+      if (clonedAudioRef.current && !clonedAudioRef.current.paused) {
+        clonedAudioRef.current.pause();
+        setClonePlaying(false);
+      }
+      return;
+    }
+
+    if (stumbleTimerRef.current) clearTimeout(stumbleTimerRef.current);
+    pauseCrispAudio();
+    setAbState({ active: false, preparing: true, phase: '', notice: 'Preparing cloned self track…' });
+
+    const ready = await ensureCrispCloneAudio();
+    const switchAt = Number(Math.min(7.5, Math.max(3.2, totalDurationSec * 0.45)).toFixed(1));
+    abSwitchAtRef.current = switchAt;
+    abPhaseRef.current = 'raw';
+    setAbState({
+      active: true,
+      preparing: false,
+      phase: 'raw',
+      notice: `Phase A · Raw attempt (switching at ${switchAt}s -> Cloned Self)`,
+    });
+
+    if (audioRef.current) {
+      audioRef.current.currentTime = 0;
+      audioRef.current.playbackRate = playbackRate;
+      audioRef.current
+        .play()
+        .then(() => setIsPlaying(true))
+        .catch(() => {
+          if (ready.url || ready.browserOnly) triggerAbPhaseCrisp();
+          else stopAbCompare();
+        });
     }
   };
 
@@ -580,6 +664,7 @@ export function FluencyMirror({
           languageCode: settings?.languageCode || 'en-IN',
           model: settings?.ttsModel || 'bulbul:v4-pro',
           speaker: settings?.speaker || 'simran_en_customer',
+          dictId: settings?.pronunciationDictId || '',
           pace: 1.04,
         }),
       });
@@ -927,7 +1012,13 @@ export function FluencyMirror({
           <audio
             ref={audioRef}
             src={audioUrl || undefined}
-            onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+            onTimeUpdate={(e) => {
+              const t = e.currentTarget.currentTime;
+              setCurrentTime(t);
+              if (abPhaseRef.current === 'raw' && t >= abSwitchAtRef.current) {
+                triggerAbPhaseCrisp();
+              }
+            }}
             onLoadedMetadata={(e) => {
               if (Number.isFinite(e.currentTarget.duration) && e.currentTarget.duration > 0) {
                 setAudioDuration(e.currentTarget.duration);
@@ -935,7 +1026,12 @@ export function FluencyMirror({
             }}
             onPlay={() => setIsPlaying(true)}
             onPause={() => setIsPlaying(false)}
-            onEnded={() => setIsPlaying(false)}
+            onEnded={() => {
+              setIsPlaying(false);
+              if (abPhaseRef.current === 'raw') {
+                triggerAbPhaseCrisp();
+              }
+            }}
             className="hidden"
           />
 
@@ -1189,27 +1285,66 @@ export function FluencyMirror({
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  disabled={cloneState.loading}
-                  onClick={handleHearCrispSelf}
-                  className="btn btn-accent btn-sm shrink-0"
-                >
-                  <SpeakerIcon size={13} />
-                  <span>
-                    {cloneState.loading
-                      ? 'Cloning Your Voice…'
-                      : cloneState.audioUrl
-                        ? clonePlaying
-                          ? 'Pause Crisp Self'
-                          : 'Replay Your Crisp Self'
-                        : 'Hear Your Crisp Self (Voice Clone)'}
-                  </span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {audioUrl && (
+                    <button
+                      type="button"
+                      disabled={cloneState.loading || abState.preparing}
+                      onClick={handleToggleAbCompare}
+                      className={`btn btn-sm shrink-0 ${
+                        abState.active
+                          ? 'bg-zinc-900 text-white hover:bg-zinc-800'
+                          : 'btn-ghost bg-white border border-zinc-200 hover:border-zinc-900'
+                      }`}
+                    >
+                      {abState.preparing
+                        ? 'Preparing A/B…'
+                        : abState.active
+                          ? `Stop A/B (${abState.phase === 'raw' ? 'Raw' : 'Crisp'})`
+                          : 'Compare: Raw -> Cloned'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={cloneState.loading}
+                    onClick={handleHearCrispSelf}
+                    className="btn btn-accent btn-sm shrink-0"
+                  >
+                    <SpeakerIcon size={13} />
+                    <span>
+                      {cloneState.loading
+                        ? 'Cloning Your Voice…'
+                        : cloneState.audioUrl
+                          ? clonePlaying
+                            ? 'Pause Crisp Self'
+                            : 'Replay Your Crisp Self'
+                          : 'Hear Your Crisp Self (Voice Clone)'}
+                    </span>
+                  </button>
+                </div>
               </div>
 
+              {abState.notice && (
+                <div
+                  className={`px-3 py-1.5 rounded-lg border text-[11px] font-medium flex items-center justify-between gap-2 fade-in ${
+                    abState.phase === 'crisp'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                      : 'bg-blue-50 border-blue-200 text-blue-900'
+                  }`}
+                >
+                  <span>{abState.notice}</span>
+                  {abState.active && (
+                    <span className="font-mono uppercase text-[10px]">
+                      {abState.phase === 'raw' ? 'A: RAW' : 'B: CLONED CRISP'}
+                    </span>
+                  )}
+                </div>
+              )}
+
               {/* Proportionally scaled green waveform aligned beneath Track 1 */}
-              <div className="w-full rounded-xl bg-emerald-50/40 border border-emerald-200/80 p-2 sm:p-2.5">
+              <div className={`w-full rounded-xl bg-emerald-50/40 border p-2 sm:p-2.5 transition-all ${
+                abState.phase === 'crisp' ? 'border-emerald-500 ring-2 ring-emerald-500/20' : 'border-emerald-200/80'
+              }`}>
                 <div
                   role={cloneState.audioUrl ? 'slider' : undefined}
                   tabIndex={cloneState.audioUrl ? 0 : undefined}
@@ -1278,7 +1413,10 @@ export function FluencyMirror({
                     }}
                     onPlay={() => setClonePlaying(true)}
                     onPause={() => setClonePlaying(false)}
-                    onEnded={() => setClonePlaying(false)}
+                    onEnded={() => {
+                      setClonePlaying(false);
+                      if (abPhaseRef.current === 'crisp') stopAbCompare();
+                    }}
                     className={cloneState.audioUrl ? '' : 'hidden'}
                   />
                 </div>
@@ -1863,6 +2001,17 @@ export function FluencyMirror({
                 </p>
               </div>
             </div>
+            {onOpenSettings && (
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                className="text-[11px] font-medium text-zinc-600 hover:text-zinc-950 px-2.5 py-1 rounded-md bg-zinc-100 hover:bg-zinc-200/70 transition-colors shrink-0"
+              >
+                {settings?.pronunciationDictId
+                  ? `Jargon Dict: ${settings.pronunciationDictId}`
+                  : `Jargon Rules (${Object.keys(settings?.pronunciationRules || {}).length})`}
+              </button>
+            )}
           </div>
 
           {probeState.notice && <p className="text-xs text-zinc-500">{probeState.notice}</p>}
