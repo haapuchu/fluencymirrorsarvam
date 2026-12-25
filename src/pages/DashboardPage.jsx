@@ -1,34 +1,48 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  buildLast7DayActivity,
   clearCrutchMemory,
   clearSessions,
   computeDailyStreak,
+  hydrateStorageFromIndexedDb,
   loadCrutchMemory,
   loadSessions,
   recordCrutchesToMemory,
   recordPracticeSession,
 } from '../lib/storage.js';
 
-function MiniTrendChart({ title, unit = '', points = [], stroke = '#2563eb', lowerIsBetter = true }) {
+function MiniTrendChart({
+  title,
+  unit = '',
+  points = [],
+  stroke = '#2563eb',
+  goalValue = null,
+  goalLabel = '',
+  lowerIsBetter = true,
+}) {
   const width = 420;
-  const height = 140;
+  const height = 148;
   const padX = 28;
-  const padY = 20;
+  const padY = 22;
 
   if (points.length === 0) {
     return (
-      <div className="card p-5">
-        <div className="text-sm font-semibold text-zinc-900">{title}</div>
-        <div className="mt-6 text-center text-xs text-zinc-500">
-          Complete a drill or load sample data to chart your spoken progress.
+      <div className="card p-5 flex flex-col justify-between">
+        <div>
+          <div className="text-sm font-semibold text-zinc-900">{title}</div>
+          <div className="text-xs text-zinc-500 mt-0.5">Waiting for recorded sessions</div>
+        </div>
+        <div className="mt-6 py-4 rounded-lg bg-slate-50 border border-dashed border-zinc-200 text-center text-xs text-zinc-500">
+          Complete a drill or click &ldquo;Load 3-Day Sample Trend&rdquo; to chart progress.
         </div>
       </div>
     );
   }
 
   const values = points.map((p) => Number(p.value || 0));
-  const minVal = Math.min(...values);
-  const maxVal = Math.max(...values);
+  const domainVals = goalValue !== null ? [...values, goalValue] : values;
+  const minVal = Math.min(...domainVals);
+  const maxVal = Math.max(...domainVals);
   const span = Math.max(1, maxVal - minVal);
 
   const coords = points.map((p, idx) => {
@@ -42,6 +56,11 @@ function MiniTrendChart({ title, unit = '', points = [], stroke = '#2563eb', low
   });
 
   const pathD = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x} ${c.y}`).join(' ');
+  const goalY =
+    goalValue !== null
+      ? height - padY - ((goalValue - minVal) / span) * (height - padY * 2)
+      : null;
+
   const latest = values[values.length - 1];
   const first = values[0];
   const diff = Number((latest - first).toFixed(1));
@@ -52,7 +71,9 @@ function MiniTrendChart({ title, unit = '', points = [], stroke = '#2563eb', low
       <div className="flex items-center justify-between gap-2">
         <div>
           <div className="text-sm font-semibold text-zinc-900">{title}</div>
-          <div className="text-xs text-zinc-500">Last {points.length} sessions</div>
+          <div className="text-xs text-zinc-500">
+            Last {points.length} {points.length === 1 ? 'session' : 'sessions'}
+          </div>
         </div>
         <div className="text-right">
           <div className="font-mono text-xl font-bold text-zinc-900">
@@ -69,12 +90,40 @@ function MiniTrendChart({ title, unit = '', points = [], stroke = '#2563eb', low
         </div>
       </div>
 
-      <svg viewBox={`0 0 ${width} ${height}`} className="mt-3 w-full overflow-visible">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label={`${title} trend across ${points.length} sessions, latest value ${latest}${unit}`}
+        className="mt-3 w-full overflow-visible"
+      >
         <line x1={padX} y1={height - padY} x2={width - padX} y2={height - padY} stroke="#e2e8f0" />
+        {goalY !== null && (
+          <g>
+            <line
+              x1={padX}
+              y1={goalY}
+              x2={width - padX}
+              y2={goalY}
+              stroke="#94a3b8"
+              strokeDasharray="4 4"
+              strokeWidth="1"
+            />
+            {goalLabel && (
+              <text x={width - padX} y={goalY - 4} textAnchor="end" fontSize="9.5" fill="#64748b">
+                {goalLabel}
+              </text>
+            )}
+          </g>
+        )}
         <path d={pathD} fill="none" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" />
         {coords.map((c, idx) => (
           <g key={idx}>
-            <circle cx={c.x} cy={c.y} r="4.2" fill="#ffffff" stroke={stroke} strokeWidth="2.2" />
+            <circle cx={c.x} cy={c.y} r="4.2" fill="#ffffff" stroke={stroke} strokeWidth="2.2">
+              <title>
+                {c.dayKey || c.label}: {c.value}
+                {unit}
+              </title>
+            </circle>
             <text
               x={c.x}
               y={c.y - 9}
@@ -96,9 +145,26 @@ function MiniTrendChart({ title, unit = '', points = [], stroke = '#2563eb', low
 export function DashboardPage({ onNavigate }) {
   const [sessions, setSessions] = useState(() => loadSessions());
   const [memory, setMemory] = useState(() => loadCrutchMemory());
+  const [idbActive, setIdbActive] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    hydrateStorageFromIndexedDb()
+      .then((res) => {
+        if (cancelled) return;
+        setSessions(res.sessions);
+        setIdbActive(res.idbActive);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const streak = useMemo(() => computeDailyStreak(sessions), [sessions]);
+  const last7Days = useMemo(() => buildLast7DayActivity(sessions), [sessions]);
   const chronological = useMemo(() => [...sessions].slice(0, 12).reverse(), [sessions]);
+
   const topCrutches = useMemo(
     () =>
       Object.entries(memory?.topCrutches || {})
@@ -110,31 +176,70 @@ export function DashboardPage({ onNavigate }) {
 
   const timeToPointSeries = chronological.map((s, idx) => ({
     label: `#${idx + 1}`,
+    dayKey: s.dayKey,
     value: Number(s.attempt2?.timeToPointSec ?? s.attempt1?.timeToPointSec ?? 0),
   }));
 
   const crutchesSeries = chronological.map((s, idx) => ({
     label: `#${idx + 1}`,
+    dayKey: s.dayKey,
     value: Number(s.attempt2?.crutchesPerMin ?? s.attempt1?.crutchesPerMin ?? 0),
   }));
 
   const prismSeries = chronological.map((s, idx) => ({
     label: `#${idx + 1}`,
+    dayKey: s.dayKey,
     value: Number(s.attempt2?.prismScore ?? s.attempt1?.prismScore ?? 0),
   }));
 
   const handleSeedDemoHistory = () => {
     const now = Date.now();
     const samples = [
-      { daysAgo: 2, title: 'Explain Final-Year Project', cat: 'Campus Placement', t1: 14.8, t2: 4.5, c1: 10.2, c2: 3.1, p1: 52, p2: 76 },
-      { daysAgo: 1, title: 'Explain Your Idea Without Jargon Drift', cat: '60-Second Pitch / Explain Your Idea', t1: 11.2, t2: 3.2, c1: 8.6, c2: 1.8, p1: 60, p2: 84 },
-      { daysAgo: 0, title: 'Anchor Your Target Offer Without Hedging', cat: 'Salary & Rate Negotiation', t1: 9.4, t2: 2.1, c1: 7.5, c2: 0.5, p1: 66, p2: 91 },
+      {
+        daysAgo: 2,
+        scenarioId: 'placement-project',
+        title: 'Explain Final-Year Project',
+        cat: 'Campus Placement',
+        t1: 14.8,
+        t2: 4.5,
+        c1: 10.2,
+        c2: 3.1,
+        p1: 52,
+        p2: 76,
+      },
+      {
+        daysAgo: 1,
+        scenarioId: 'sixty-second-pitch',
+        title: 'Explain Your Idea Without Jargon Drift',
+        cat: '60-Second Pitch / Explain Your Idea',
+        t1: 11.2,
+        t2: 3.2,
+        c1: 8.6,
+        c2: 1.8,
+        p1: 60,
+        p2: 84,
+      },
+      {
+        daysAgo: 0,
+        scenarioId: 'salary-negotiation',
+        title: 'Anchor Your Target Offer Without Hedging',
+        cat: 'Salary & Rate Negotiation',
+        t1: 9.4,
+        t2: 2.1,
+        c1: 7.5,
+        c2: 0.5,
+        p1: 66,
+        p2: 91,
+        shareId: 'demo',
+      },
     ];
     for (const s of samples) {
       recordPracticeSession({
         createdAt: new Date(now - s.daysAgo * 86400000).toISOString(),
+        scenarioId: s.scenarioId,
         scenarioTitle: s.title,
         category: s.cat,
+        shareId: s.shareId || null,
         attempt1: { timeToPointSec: s.t1, crutchesPerMin: s.c1, freezeCount: 2, prismScore: s.p1 },
         attempt2: { timeToPointSec: s.t2, crutchesPerMin: s.c2, freezeCount: 0, prismScore: s.p2 },
       });
@@ -150,11 +255,33 @@ export function DashboardPage({ onNavigate }) {
     setMemory(nextMem);
   };
 
+  const handleExportProgress = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      streak,
+      crutchMemory: memory,
+      sessions,
+    };
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+    );
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `fluency-mirror-progress-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   return (
     <div className="space-y-5 fade-in">
       <div className="card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="badge badge-neutral mb-1.5">Resolution 04 · Learn a New Skill</span>
+          <div className="flex flex-wrap items-center gap-2 mb-1.5">
+            <span className="badge badge-neutral">Resolution 04 · Learn a New Skill</span>
+            <span className="badge bg-blue-50 text-blue-700 border border-blue-200/80">
+              {idbActive ? 'IndexedDB + LocalStorage Synced' : 'Local-First Storage'}
+            </span>
+          </div>
           <h1 className="text-xl sm:text-2xl font-bold text-zinc-950 tracking-tight">
             Spoken Clarity Progress &amp; Crutch Heatmap
           </h1>
@@ -164,9 +291,13 @@ export function DashboardPage({ onNavigate }) {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {sessions.length === 0 && (
+          {sessions.length === 0 ? (
             <button type="button" onClick={handleSeedDemoHistory} className="btn btn-ghost btn-sm bg-white">
               Load 3-Day Sample Trend
+            </button>
+          ) : (
+            <button type="button" onClick={handleExportProgress} className="btn btn-ghost btn-sm bg-white">
+              Export JSON
             </button>
           )}
           <button type="button" onClick={() => onNavigate('/app?warmup=1')} className="btn btn-primary btn-sm">
@@ -175,30 +306,89 @@ export function DashboardPage({ onNavigate }) {
         </div>
       </div>
 
-      <div className="grid gap-3.5 sm:grid-cols-3">
-        <div className="metric-card">
+      {/* Top Metrics + 7-Day Cadence */}
+      <div className="grid gap-3.5 lg:grid-cols-12">
+        <div className="metric-card lg:col-span-3">
           <div className="metric-label">Daily Practice Streak</div>
           <div className="metric-value text-zinc-950 font-mono">
             {streak.currentStreak} {streak.currentStreak === 1 ? 'day' : 'days'}
           </div>
-          {streak.practicedToday && <span className="badge badge-success mt-2">Done Today</span>}
+          {streak.practicedToday ? (
+            <span className="badge badge-success mt-2">Done Today</span>
+          ) : (
+            <span className="text-[11px] text-zinc-500 mt-2 block">Complete 1 warm-up today</span>
+          )}
         </div>
-        <div className="metric-card">
+        <div className="metric-card lg:col-span-2">
           <div className="metric-label">Completed Drills</div>
           <div className="metric-value text-zinc-950 font-mono">{streak.totalSessions}</div>
         </div>
-        <div className="metric-card">
+        <div className="metric-card lg:col-span-3">
           <div className="metric-label">Top Recurring Crutch</div>
           <div className="text-lg font-semibold text-zinc-900 mt-1">
             {topCrutches[0] ? `"${topCrutches[0].word}" (${topCrutches[0].count}x)` : 'None logged yet'}
           </div>
         </div>
+        <div className="metric-card lg:col-span-4 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="metric-label mb-0">7-Day Practice Cadence</span>
+            <span className="text-[11px] text-zinc-500 font-mono">Last 7 days</span>
+          </div>
+          <div className="grid grid-cols-7 gap-1.5 mt-3">
+            {last7Days.map((day) => (
+              <div
+                key={day.key}
+                title={`${day.key}: ${day.count} ${day.count === 1 ? 'drill' : 'drills'}`}
+                className="text-center space-y-1"
+              >
+                <div
+                  className={`h-8 rounded-md flex items-center justify-center font-mono text-xs font-semibold border ${
+                    day.count > 0
+                      ? 'bg-emerald-500 text-white border-emerald-600'
+                      : day.isToday
+                        ? 'bg-blue-50 text-blue-700 border-blue-300 border-dashed'
+                        : 'bg-zinc-50 text-zinc-400 border-zinc-200'
+                  }`}
+                >
+                  {day.count > 0 ? day.count : '-'}
+                </div>
+                <div className={`text-[10px] ${day.isToday ? 'font-bold text-blue-700' : 'text-zinc-500'}`}>
+                  {day.shortLabel}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
+      {/* Longitudinal Trend Charts */}
       <div className="grid gap-4 lg:grid-cols-3">
-        <MiniTrendChart title="Time to Point (Final)" unit="s" points={timeToPointSeries} stroke="#2563eb" lowerIsBetter />
-        <MiniTrendChart title="Crutches / Min" points={crutchesSeries} stroke="#d97706" lowerIsBetter />
-        <MiniTrendChart title="Sarvam Prism Clarity" unit="/100" points={prismSeries} stroke="#059669" lowerIsBetter={false} />
+        <MiniTrendChart
+          title="Time to Point (Final)"
+          unit="s"
+          points={timeToPointSeries}
+          stroke="#2563eb"
+          goalValue={5}
+          goalLabel="5s goal"
+          lowerIsBetter
+        />
+        <MiniTrendChart
+          title="Crutches / Min"
+          points={crutchesSeries}
+          stroke="#d97706"
+          goalValue={2}
+          goalLabel="2/min target"
+          lowerIsBetter
+        />
+        <MiniTrendChart
+          title="Sarvam Prism Clarity"
+          unit="/100"
+          points={prismSeries}
+          stroke="#059669"
+          goalValue={80}
+          goalLabel="80+ target"
+          lowerIsBetter={false}
+        />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-12">
@@ -252,22 +442,42 @@ export function DashboardPage({ onNavigate }) {
             )}
           </div>
           {sessions.length === 0 ? (
-            <p className="mt-4 text-xs text-zinc-500">No drills logged yet. Complete Attempt 2 in the Studio to save progress.</p>
+            <p className="mt-4 text-xs text-zinc-500">
+              No drills logged yet. Complete a practice run in Studio or run the 60-Second Daily Warm-Up.
+            </p>
           ) : (
             <div className="mt-3 divide-y divide-zinc-100">
               {sessions.slice(0, 8).map((s) => (
                 <div key={s.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div>
-                    <div className="font-semibold text-zinc-900">{s.scenarioTitle}</div>
+                  <div className="min-w-0">
+                    <div className="font-semibold text-zinc-900 truncate">{s.scenarioTitle}</div>
                     <div className="text-zinc-500">{s.dayKey} · {s.category}</div>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span className="badge badge-neutral">
                       TTP: {s.attempt1?.timeToPointSec}s -&gt; {s.attempt2?.timeToPointSec ?? s.attempt1?.timeToPointSec}s
                     </span>
                     <span className="badge badge-success">
                       Prism: {s.attempt1?.prismScore} -&gt; {s.attempt2?.prismScore ?? s.attempt1?.prismScore}
                     </span>
+                    {s.shareId && (
+                      <button
+                        type="button"
+                        onClick={() => onNavigate(`/share/${s.shareId}`)}
+                        className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 px-1.5 py-0.5 rounded hover:bg-blue-50"
+                      >
+                        Share Card
+                      </button>
+                    )}
+                    {s.scenarioId && (
+                      <button
+                        type="button"
+                        onClick={() => onNavigate(`/app?scenario=${encodeURIComponent(s.scenarioId)}`)}
+                        className="text-[11px] font-medium text-zinc-600 hover:text-zinc-950 px-1.5 py-0.5 rounded hover:bg-zinc-100"
+                      >
+                        Re-drill -&gt;
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}

@@ -1,16 +1,49 @@
-import React, { useState } from 'react';
-import { loadShareCard } from '../lib/storage.js';
+import React, { useEffect, useState } from 'react';
+import { loadShareCard, loadShareCardAsync } from '../lib/storage.js';
 
 export function ShareCardPage({ shareId = 'demo', onNavigate }) {
-  const card = loadShareCard(shareId);
-  const [copied, setCopied] = useState(false);
+  const [card, setCard] = useState(() => loadShareCard(shareId));
+  const [loading, setLoading] = useState(() => !loadShareCard(shareId));
+  const [copiedMode, setCopiedMode] = useState('');
+
+  useEffect(() => {
+    const sync = loadShareCard(shareId);
+    if (sync) {
+      setCard(sync);
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    loadShareCardAsync(shareId)
+      .then((res) => {
+        if (!cancelled) {
+          setCard(res);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [shareId]);
+
+  if (loading) {
+    return (
+      <div className="max-w-xl mx-auto card p-8 text-center text-xs text-zinc-500">
+        Loading Shareable Delta Card…
+      </div>
+    );
+  }
 
   if (!card) {
     return (
       <div className="max-w-xl mx-auto card p-8 text-center space-y-3">
         <h1 className="text-lg font-semibold text-zinc-900">Share Card Not Found Locally</h1>
         <p className="text-xs text-zinc-500">
-          Share cards are stored locally in browser storage. View the sample Delta Card or complete a drill first.
+          Share cards are stored locally in your browser (IndexedDB + localStorage). View the sample Delta Card or complete a drill first.
         </p>
         <div className="flex justify-center gap-2 pt-2">
           <button type="button" onClick={() => onNavigate('/share/demo')} className="btn btn-ghost btn-sm bg-white">
@@ -30,35 +63,53 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
   const cpmDelta = Number(((a2.crutchesPerMin || 0) - (a1.crutchesPerMin || 0)).toFixed(1));
   const prismDelta = Math.round((a2.prismScore || 0) - (a1.prismScore || 0));
 
-  const shareText = [
+  const shareSummary = [
     `Trained spoken clarity on Fluency Mirror (Powered by @SarvamAI):`,
     `Scenario: ${card.scenarioTitle}`,
     `Time-to-Point: ${a1.timeToPointSec}s -> ${a2.timeToPointSec}s (${ttpDelta}s)`,
     `Crutches/min: ${a1.crutchesPerMin} -> ${a2.crutchesPerMin} (${cpmDelta})`,
-    `Sarvam Prism Clarity: ${a1.prismScore}/100 -> ${a2.prismScore}/100 (+${prismDelta} pts)`,
+    `Sarvam Prism Clarity: ${a1.prismScore}/100 -> ${a2.prismScore}/100 (${prismDelta >= 0 ? '+' : ''}${prismDelta} pts)`,
+    `Built with Saaras v4, Instant Voice Cloning, Sarvam 105B, Sarvam Prism & Sarvam's latest TTS model.`,
     `#SarvamYearEndHackathon @SarvamForDevs`,
   ].join('\n');
 
-  const handleCopy = async () => {
+  const shortPost = [
+    `Practiced "${card.scenarioTitle}" on Fluency Mirror using @SarvamAI:`,
+    `Time-to-Point ${a1.timeToPointSec}s -> ${a2.timeToPointSec}s | Sarvam Prism ${a1.prismScore} -> ${a2.prismScore}/100.`,
+    `#SarvamYearEndHackathon @SarvamForDevs`,
+  ].join('\n');
+
+  const handleCopy = async (text, mode) => {
     try {
-      await navigator.clipboard.writeText(shareText);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2200);
+      await navigator.clipboard.writeText(text);
+      setCopiedMode(mode);
+      setTimeout(() => setCopiedMode(''), 2200);
     } catch {
-      setCopied(false);
+      setCopiedMode('');
     }
   };
 
+  const p1 = a1.prism || {};
+  const p2 = a2.prism || {};
+  const hasRubricDims =
+    p1?.directness?.score !== undefined && p2?.directness?.score !== undefined;
+
   return (
     <div className="max-w-3xl mx-auto space-y-4 fade-in">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 fm-no-print">
         <div>
           <span className="badge badge-neutral mb-1">Before &amp; After Delta Card</span>
           <h1 className="text-xl font-bold text-zinc-950 tracking-tight">Measured Spoken Clarity Delta</h1>
         </div>
-        <div className="flex gap-2">
-          <button type="button" onClick={handleCopy} className="btn btn-accent btn-sm">
-            {copied ? 'Copied Summary' : 'Copy Share Summary'}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => handleCopy(shareSummary, 'full')} className="btn btn-accent btn-sm">
+            {copiedMode === 'full' ? 'Copied Summary' : 'Copy Share Summary'}
+          </button>
+          <button type="button" onClick={() => handleCopy(shortPost, 'short')} className="btn btn-ghost btn-sm bg-white">
+            {copiedMode === 'short' ? 'Copied X Post' : 'Copy Short Post'}
+          </button>
+          <button type="button" onClick={() => window.print()} className="btn btn-ghost btn-sm bg-white">
+            Print / Save PDF
           </button>
           <button type="button" onClick={() => onNavigate('/app')} className="btn btn-primary btn-sm">
             New Drill -&gt;
@@ -115,6 +166,34 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
               </div>
             </div>
           </div>
+
+          {hasRubricDims && (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-zinc-200/80 text-xs">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
+                Calibrated Rubric
+              </span>
+              <div className="flex flex-wrap gap-2.5 font-mono text-[11px] text-zinc-700">
+                <span>
+                  Directness {Number(p1.directness.score).toFixed(1)} -&gt;{' '}
+                  <strong className="text-zinc-950">{Number(p2.directness.score).toFixed(1)}</strong>
+                </span>
+                <span>·</span>
+                <span>
+                  Structure {Number(p1.structure.score).toFixed(1)} -&gt;{' '}
+                  <strong className="text-zinc-950">{Number(p2.structure.score).toFixed(1)}</strong>
+                </span>
+                <span>·</span>
+                <span>
+                  Fillers {Number(p1.filler_control.score).toFixed(1)} -&gt;{' '}
+                  <strong className="text-zinc-950">{Number(p2.filler_control.score).toFixed(1)}</strong>
+                </span>
+                <span>·</span>
+                <span className={p2.pressure_recovery?.recovered ? 'text-emerald-700 font-semibold' : ''}>
+                  Recovery: {p2.pressure_recovery?.recovered ? 'Yes' : 'Needs Cue'}
+                </span>
+              </div>
+            </div>
+          )}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200">

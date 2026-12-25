@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { SCENARIOS } from './data/scenarios.js';
 import { useVoiceSession } from './audio/useVoiceSession.js';
 import { buildSampleCadenceWav } from './audio/wavUtils.js';
@@ -14,9 +14,11 @@ import { ScenariosPage } from './pages/ScenariosPage.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
 import { ShareCardPage } from './pages/ShareCardPage.jsx';
 import {
+  attachShareIdToSession,
   clearCrutchMemory,
   clearRoleProfile,
   getSarvamHeaders,
+  hydrateStorageFromIndexedDb,
   loadCrutchMemory,
   loadOnboardingDismissed,
   loadRoleProfile,
@@ -142,10 +144,13 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
   const [sampleMedia, setSampleMedia] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [errorBanner, setErrorBanner] = useState('');
+  const [isWarmupMode, setIsWarmupMode] = useState(false);
+  const activeSessionIdRef = useRef('');
 
   const voice = useVoiceSession();
 
   useEffect(() => {
+    hydrateStorageFromIndexedDb().catch(() => {});
     fetch('/api/health')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -172,6 +177,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
       silenceFreezes,
       wordTimestamps = [],
       attempt,
+      isSample = false,
     }) => {
       setAnalyzing(true);
       setErrorBanner('');
@@ -202,9 +208,31 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
 
         if (attempt === 1) {
           setAttempt1Analysis(data);
+          if (!isSample) {
+            const nextSessId = `sess_${Date.now().toString(36)}`;
+            activeSessionIdRef.current = nextSessId;
+            recordPracticeSession({
+              id: nextSessId,
+              scenarioId: selectedScenario?.id,
+              scenarioTitle: selectedScenario?.title || category,
+              category,
+              languageCode: settings.languageCode,
+              attempt1: {
+                timeToPointSec: data.timeToPointSec,
+                crutchesPerMin: data.crutchesPerMin,
+                freezeCount: data.freezeCount,
+                prismScore: data.prism?.clarityScore || 0,
+              },
+            });
+          } else {
+            activeSessionIdRef.current = '';
+          }
         } else {
           setAttempt2Analysis(data);
+          const sessId = activeSessionIdRef.current || `sess_${Date.now().toString(36)}`;
+          activeSessionIdRef.current = sessId;
           recordPracticeSession({
+            id: sessId,
             scenarioId: selectedScenario?.id,
             scenarioTitle: selectedScenario?.title || category,
             category,
@@ -252,6 +280,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
         silenceFreezes: target.sampleFreezes || [{ startSec: 11.4, durationSec: 1.7 }],
         wordTimestamps: target.sampleWords || [],
         attempt: 1,
+        isSample: true,
       });
     },
     [runAnalysis, selectedScenario]
@@ -265,9 +294,19 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
 
     let target = null;
     if (scId) {
+      setIsWarmupMode(false);
       target = scenarios.find((s) => s.id === scId) || SCENARIOS.find((s) => s.id === scId) || null;
     } else if (isWarmup) {
-      target = scenarios.find((s) => s.id === 'sixty-second-pitch') || SCENARIOS[1];
+      setIsWarmupMode(true);
+      const dayIdx = Math.floor(Date.now() / 86400000);
+      const base = SCENARIOS[dayIdx % SCENARIOS.length];
+      target = {
+        ...base,
+        targetSec: 30,
+        title: `Daily Warm-Up: ${base.title}`,
+      };
+    } else {
+      setIsWarmupMode(false);
     }
 
     if (target) {
@@ -476,6 +515,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
         crutchesPerMin: attempt1Analysis?.crutchesPerMin || 0,
         freezeCount: attempt1Analysis?.freezeCount || 0,
         prismScore: attempt1Analysis?.prism?.clarityScore || 0,
+        prism: attempt1Analysis?.prism || null,
         rawTranscript: voice.rawTranscript || selectedScenario?.sampleRaw || '',
       },
       attempt2: {
@@ -484,10 +524,14 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
         crutchesPerMin: attempt2Analysis?.crutchesPerMin || 0,
         freezeCount: attempt2Analysis?.freezeCount || 0,
         prismScore: attempt2Analysis?.prism?.clarityScore || 0,
+        prism: attempt2Analysis?.prism || null,
         cleanedTranscript: voice.cleanedTranscript || voice.rawTranscript || '',
       },
       anchorBeats: attempt1Analysis?.anchorBeats || [],
     });
+    if (activeSessionIdRef.current) {
+      attachShareIdToSession(activeSessionIdRef.current, id);
+    }
     onNavigate(`/share/${id}`);
   };
 
@@ -627,6 +671,40 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
               memory={crutchMemory}
               onReset={() => setCrutchMemory(clearCrutchMemory())}
             />
+
+            {isWarmupMode && step === 'setup' && !analyzing && (
+              <div className="mb-5 rounded-xl border border-blue-200 bg-gradient-to-r from-blue-50/90 to-slate-50 p-4 flex flex-wrap items-center justify-between gap-3 fade-in">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <span className="badge bg-blue-600 text-white">60-Second Daily Warm-Up</span>
+                    <span className="text-xs font-mono text-blue-800">30s Blind + 30s Crisp Re-Speak</span>
+                  </div>
+                  <p className="text-xs text-zinc-700">
+                    Today&apos;s quick drill is pre-loaded below ({selectedScenario?.category}).
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsWarmupMode(false);
+                      setSelectedScenario(SCENARIOS[0]);
+                      onNavigate('/app');
+                    }}
+                    className="btn btn-ghost btn-sm bg-white"
+                  >
+                    Exit Warm-Up
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => beginCapture(1)}
+                    className="btn btn-primary btn-sm"
+                  >
+                    Begin 30s Warm-Up Now -&gt;
+                  </button>
+                </div>
+              </div>
+            )}
 
             {errorBanner && <div className="alert alert-error mb-5">{errorBanner}</div>}
 

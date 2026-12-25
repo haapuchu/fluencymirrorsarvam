@@ -428,3 +428,11 @@
 
 .fm-app .fade-in { animation: fm-slide-in 300ms ease both; }
 .text-balance { text-wrap: balance; }
+
+@media print {
+  .fm-app { background: #ffffff !important; }
+  .fm-app::before,
+  .fm-app header,
+  .fm-no-print { display: none !important; }
+  .fm-app .fm-grain-stage { background: #f8fafc !important; box-shadow: none !important; }
+}
