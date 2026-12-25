@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { LANGUAGES } from '../data/scenarios.js';
+import { DocumentContextDropzone } from './DocumentContextDropzone.jsx';
 
 function SarvamMark({ size = 12 }) {
   return (
@@ -25,6 +26,7 @@ export function ScenarioSetup({
   onChangeLanguageCode,
   hasSarvamKey = false,
   onOpenSettings,
+  onOpenScenarios,
   dictionaryContext = [],
   resumeText,
   onChangeResumeText,
@@ -40,13 +42,13 @@ export function ScenarioSetup({
   onLoadDemoProfile,
   contextLoading,
   contextSummary,
+  docMeta = null,
+  docError = '',
   onClearProfile,
   analyzing,
   onStartSpeaking,
   onRunSampleDemo,
 }) {
-  const [termsExpanded, setTermsExpanded] = useState(false);
-
   const tailoredScenarios = scenarios.filter((s) => s.isTailored);
   const tailoredCount = tailoredScenarios.length;
 
@@ -70,36 +72,6 @@ export function ScenarioSetup({
     return tab?.group ? item.group === tab.group : true;
   });
 
-  const handleFileUpload = (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    if (file.size > 10 * 1024 * 1024) {
-      onExtractContext({
-        fileError: 'File exceeds 10 MB limit. Upload a smaller PDF/image or paste text.',
-      });
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const base64 = String(reader.result || '').split(',')[1] || '';
-      onExtractContext({
-        resumeText: '',
-        fileBase64: base64,
-        filename: file.name,
-        contentType: file.type || 'application/pdf',
-      });
-    };
-    reader.onerror = () => {
-      onExtractContext({ fileError: 'Unable to read the selected file.' });
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const hasContextInput = Boolean(resumeText.trim() || jobText.trim());
-  const isSynced = Boolean(contextSummary || dictionaryContext.length > 0 || tailoredCount > 0);
-  const hasSavedProfile = Boolean(jobUrl.trim() || hasContextInput || isSynced);
-
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start fade-in">
       {/* Left Column (~60%): Unified Studio Practice Deck */}
@@ -120,6 +92,15 @@ export function ScenarioSetup({
                   Speak cleanly under pressure across everyday conversations, negotiations, pitches, and interviews.
                 </p>
               </div>
+              {onOpenScenarios && (
+                <button
+                  type="button"
+                  onClick={onOpenScenarios}
+                  className="text-xs font-medium text-blue-600 hover:text-blue-800 shrink-0 underline underline-offset-2"
+                >
+                  Full Directory -&gt;
+                </button>
+              )}
             </div>
 
             <div className="flex flex-wrap gap-1.5">
@@ -318,178 +299,30 @@ export function ScenarioSetup({
 
       {/* Right Column (~40%): Document AI & Target Role Context */}
       <aside id="fm-role-profile" className="lg:col-span-5 scroll-mt-6">
-        <div className="card p-4 sm:p-5 space-y-3.5">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="text-base font-semibold text-zinc-950 tracking-tight">
-                Document AI &amp; Context Sync
-              </h2>
-              <p className="text-xs text-zinc-500 mt-0.5">
-                Upload any PDF, deck, or scanned note image to extract up to 50 Saaras v4 keyterms and 3 tailored drills.
-              </p>
-            </div>
-            {hasSavedProfile ? (
-              <button
-                type="button"
-                onClick={onClearProfile}
-                className="text-xs text-zinc-400 hover:text-red-600 font-medium shrink-0"
-              >
-                Clear
-              </button>
-            ) : (
-              onLoadDemoProfile && (
-                <button
-                  type="button"
-                  onClick={onLoadDemoProfile}
-                  disabled={contextLoading}
-                  className="text-xs font-medium text-blue-600 hover:text-blue-800 shrink-0"
-                >
-                  Load Demo
-                </button>
-              )
-            )}
-          </div>
-
-          <div className="p-3 rounded-xl bg-zinc-50/70 border border-zinc-200/80 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <label htmlFor="job-url-input" className="block text-[11px] font-semibold text-zinc-700 uppercase tracking-wide">
-                Target Role / Counterpart Brief
-              </label>
-              {jobText.trim() && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Ready
-                </span>
-              )}
-            </div>
-            <div className="flex flex-col sm:flex-row gap-2">
-              <input
-                id="job-url-input"
-                type="url"
-                value={jobUrl}
-                onChange={(e) => onChangeJobUrl(e.target.value)}
-                placeholder="https://... public JD or link"
-                className="flex-1 min-w-0 bg-white border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
-              />
-              <button
-                type="button"
-                onClick={onFetchJobUrl}
-                disabled={jobFetching || !jobUrl.trim()}
-                className="btn btn-ghost btn-sm bg-white border border-zinc-200 shrink-0 w-full sm:w-auto justify-center"
-              >
-                {jobFetching ? 'Fetching…' : 'Fetch URL'}
-              </button>
-            </div>
-
-            {jobFetchError && (
-              <p className="text-xs text-amber-700 leading-snug">
-                Could not fetch URL automatically. Paste the text directly below.
-              </p>
-            )}
-            {!jobFetchError && jobFetchSuccess && (
-              <p className="text-xs text-emerald-700 leading-snug">{jobFetchSuccess}</p>
-            )}
-
-            <textarea
-              rows={3}
-              value={jobText}
-              onChange={(e) => onChangeJobText(e.target.value)}
-              placeholder="Paste target job description, negotiation anchor notes, or counterpart brief…"
-              className="w-full bg-white border border-zinc-200 rounded-lg p-2.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 resize-y"
-            />
-          </div>
-
-          <div className="p-3 rounded-xl bg-zinc-50/70 border border-zinc-200/80 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <label className="block text-[11px] font-semibold text-zinc-700 uppercase tracking-wide">
-                Resume, Pitch Notes, or Scan
-              </label>
-              <label className="btn btn-ghost btn-sm bg-white border border-zinc-200 cursor-pointer shrink-0">
-                Upload PDF / Photo
-                <input
-                  type="file"
-                  accept=".pdf,image/png,image/jpeg,image/webp"
-                  onChange={handleFileUpload}
-                  className="hidden"
-                />
-              </label>
-            </div>
-            <textarea
-              rows={3}
-              value={resumeText}
-              onChange={(e) => onChangeResumeText(e.target.value)}
-              placeholder="Or paste your resume bullets, pitch metrics, or key facts…"
-              className="w-full bg-white border border-zinc-200 rounded-lg p-2.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 resize-y"
-            />
-          </div>
-
-          <button
-            type="button"
-            disabled={contextLoading || !hasContextInput}
-            onClick={() => onExtractContext({ resumeText, jobText, jobUrl })}
-            className={`btn w-full ${
-              contextLoading || !hasContextInput
-                ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
-                : 'btn-primary'
-            }`}
-          >
-            {contextLoading ? 'Syncing Context & Drills…' : 'Sync Keyterms & Generate Drills'}
-          </button>
-
-          {!hasSarvamKey && (
-            <p className="text-[11px] text-zinc-500 text-center leading-snug">
-              Running local PDF parser;{' '}
-              <button
-                type="button"
-                onClick={onOpenSettings}
-                className="text-blue-600 hover:text-blue-800 font-medium underline underline-offset-2"
-              >
-                add Indus API key
-              </button>{' '}
-              for Sarvam Document AI (OCR + Vision).
-            </p>
-          )}
-
-          {isSynced && (
-            <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-3 space-y-2 fade-in">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  Document Context Active
-                </span>
-              </div>
-
-              {contextSummary && (
-                <p className="text-xs text-zinc-800 leading-relaxed line-clamp-2" title={contextSummary}>
-                  {contextSummary}
-                </p>
-              )}
-
-              {dictionaryContext.length > 0 && (
-                <div className="pt-1.5 border-t border-emerald-200/60">
-                  <button
-                    type="button"
-                    onClick={() => setTermsExpanded((v) => !v)}
-                    className="text-xs font-medium text-zinc-700 hover:text-zinc-950 flex items-center gap-1.5"
-                  >
-                    <SarvamMark size={11} />
-                    <span>
-                      {dictionaryContext.length}/50 keyterms loaded for Saaras v4 {termsExpanded ? '(hide)' : '(expand)'}
-                    </span>
-                  </button>
-                  {termsExpanded && (
-                    <div className="mt-2 flex flex-wrap gap-1 fade-in">
-                      {dictionaryContext.map((term, i) => (
-                        <span key={i} className="badge bg-white border border-zinc-200 text-zinc-700">
-                          {term}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+        <DocumentContextDropzone
+          variant="compact"
+          hasSarvamKey={hasSarvamKey}
+          onOpenSettings={onOpenSettings}
+          dictionaryContext={dictionaryContext}
+          resumeText={resumeText}
+          onChangeResumeText={onChangeResumeText}
+          jobUrl={jobUrl}
+          onChangeJobUrl={onChangeJobUrl}
+          jobText={jobText}
+          onChangeJobText={onChangeJobText}
+          onFetchJobUrl={onFetchJobUrl}
+          jobFetching={jobFetching}
+          jobFetchError={jobFetchError}
+          jobFetchSuccess={jobFetchSuccess}
+          onExtractContext={onExtractContext}
+          onLoadDemoProfile={onLoadDemoProfile}
+          contextLoading={contextLoading}
+          contextSummary={contextSummary}
+          docMeta={docMeta}
+          docError={docError}
+          tailoredCount={tailoredCount}
+          onClearProfile={onClearProfile}
+        />
       </aside>
     </div>
   );

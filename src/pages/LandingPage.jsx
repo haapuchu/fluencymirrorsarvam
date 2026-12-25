@@ -388,7 +388,7 @@ export function LandingPage({ onNavigateApp }) {
             </div>
             <div className="nav__item"><a className="nav__link" href="#statement">Why Voice</a></div>
             <div className="nav__item"><a className="nav__link" href="#features">Sarvam Stack</a></div>
-            <div className="nav__item"><a className="nav__link" href="#drills">Scenarios</a></div>
+            <div className="nav__item"><a className="nav__link" href="/scenarios" onClick={handleNav('/scenarios')}>Scenarios</a></div>
             <div className="nav__item"><a className="nav__link" href="/share/demo" onClick={handleNav('/share/demo')}>Delta Card</a></div>
           </nav>
 
@@ -794,7 +794,12 @@ export function LandingPage({ onNavigateApp }) {
             <div className="section-head">
               <h2 id="drills-h">
                 Everyday clarity &amp; career drills.{' '}
-                <span className="muted">Upload a PDF, deck, or scanned note image to add custom keyterms.</span>
+                <span className="muted">
+                  Upload any PDF, deck, or scanned note image to add custom keyterms.{' '}
+                  <a href="/scenarios" onClick={handleNav('/scenarios')} style={{ color: 'var(--accent)', textDecoration: 'underline', textUnderlineOffset: '3px' }}>
+                    Browse full scenario directory -&gt;
+                  </a>
+                </span>
               </h2>
             </div>
 

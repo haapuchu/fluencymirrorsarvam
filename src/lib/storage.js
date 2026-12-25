@@ -23,6 +23,7 @@ export const DEFAULT_ROLE_PROFILE = {
   contextSummary: '',
   dictionaryContext: [],
   customQuestions: [],
+  docMeta: null,
 };
 
 function safeParse(raw, fallback) {

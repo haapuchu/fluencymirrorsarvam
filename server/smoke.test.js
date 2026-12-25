@@ -239,6 +239,8 @@ try {
   assert.equal(pdfRes.status, 200);
   const pdfData = await pdfRes.json();
   assert.match(pdfData.extractedResumeText, /Aarav|MediQueue|Keka/i);
+  assert.equal(typeof pdfData.extractionSource, 'string');
+  assert.ok(pdfData.pagesProcessed === null || typeof pdfData.pagesProcessed === 'number');
   assert.ok(Array.isArray(pdfData.dictionaryContext) && pdfData.dictionaryContext.length >= 3);
 
   const badPdfRes = await fetch(`${baseUrl}/api/resume-context`, {

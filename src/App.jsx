@@ -10,6 +10,7 @@ import { RespeakComparison } from './components/RespeakComparison.jsx';
 import { CrutchMemoryBar } from './components/CrutchMemoryBar.jsx';
 import { OnboardingGuide } from './components/OnboardingGuide.jsx';
 import { LandingPage } from './pages/LandingPage.jsx';
+import { ScenariosPage } from './pages/ScenariosPage.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
 import { ShareCardPage } from './pages/ShareCardPage.jsx';
 import {
@@ -132,6 +133,8 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
   const [contextSummary, setContextSummary] = useState(
     initialRoleProfile.contextSummary || ''
   );
+  const [docMeta, setDocMeta] = useState(initialRoleProfile.docMeta || null);
+  const [docError, setDocError] = useState('');
   const [contextLoading, setContextLoading] = useState(false);
 
   const [attempt1Analysis, setAttempt1Analysis] = useState(null);
@@ -262,9 +265,9 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
 
     let target = null;
     if (scId) {
-      target = SCENARIOS.find((s) => s.id === scId) || null;
+      target = scenarios.find((s) => s.id === scId) || SCENARIOS.find((s) => s.id === scId) || null;
     } else if (isWarmup) {
-      target = SCENARIOS[1];
+      target = scenarios.find((s) => s.id === 'sixty-second-pitch') || SCENARIOS[1];
     }
 
     if (target) {
@@ -274,10 +277,10 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
         handleRunSampleForScenario(target);
       }
     } else if (isSample && pathname.startsWith('/app')) {
-      handleRunSampleForScenario(SCENARIOS[0]);
+      handleRunSampleForScenario(scenarios[0] || SCENARIOS[0]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search]);
+  }, [pathname, search]);
 
   const handleStopAndAnalyze = useCallback(async () => {
     const capture = await voice.stopRecording();
@@ -350,13 +353,16 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
     fileBase64 = '',
     filename = '',
     contentType = 'application/pdf',
+    fileSize = 0,
     fileError = '',
   } = {}) => {
     if (fileError) {
+      setDocError(fileError);
       setErrorBanner(fileError);
       return;
     }
     setContextLoading(true);
+    setDocError('');
     setErrorBanner('');
     try {
       const res = await fetch('/api/resume-context', {
@@ -380,7 +386,29 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
       setDictionaryContext(data.dictionaryContext || []);
       setContextSummary(data.summary || '');
 
-      const customQs = (data.customQuestions || []).map((q) => ({ ...q, isTailored: true }));
+      const nextDocMeta = filename
+        ? {
+            filename,
+            fileSize,
+            extractionSource: data.extractionSource || 'text',
+            pagesProcessed: data.pagesProcessed ?? null,
+          }
+        : docMeta && !fileBase64
+          ? docMeta
+          : {
+              filename: 'Synced Role & Notes Context',
+              fileSize: 0,
+              extractionSource: data.extractionSource || 'text',
+              pagesProcessed: null,
+            };
+      setDocMeta(nextDocMeta);
+
+      const customQs = (data.customQuestions || []).map((q) => ({
+        ...q,
+        isTailored: true,
+        group: 'Everyday',
+        tags: ['Document AI', 'Custom Drill'],
+      }));
       const nextScenarios = [...customQs, ...SCENARIOS];
       setScenarios(nextScenarios);
       if (customQs[0]) {
@@ -394,10 +422,13 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
         resumeText: effectiveResume,
         contextSummary: data.summary || '',
         dictionaryContext: data.dictionaryContext || [],
-        customQuestions: data.customQuestions || [],
+        customQuestions: customQs,
+        docMeta: nextDocMeta,
       });
     } catch (err) {
-      setErrorBanner(err.message || 'Document context failed.');
+      const msg = err.message || 'Document context failed.';
+      setDocError(msg);
+      setErrorBanner(msg);
     } finally {
       setContextLoading(false);
     }
@@ -406,7 +437,11 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
   const handleLoadDemoProfile = async () => {
     setJobText(DEMO_JOB_TEXT);
     setResumeText(DEMO_RESUME_TEXT);
-    await handleExtractContext({ resumeText: DEMO_RESUME_TEXT });
+    await handleExtractContext({
+      resumeText: DEMO_RESUME_TEXT,
+      filename: 'Aarav_Kulkarni_Demo_Profile.pdf',
+      fileSize: 28400,
+    });
   };
 
   const handleClearProfile = () => {
@@ -415,10 +450,19 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
     setResumeText('');
     setDictionaryContext([]);
     setContextSummary('');
+    setDocMeta(null);
+    setDocError('');
     setScenarios(SCENARIOS);
     setSelectedScenario(SCENARIOS[0]);
     setActiveFilter('All');
     clearRoleProfile();
+  };
+
+  const handleLaunchScenario = (item, { runSample = false } = {}) => {
+    if (!item) return;
+    setSelectedScenario(item);
+    const suffix = runSample ? '&sample=1' : '';
+    onNavigate(`/app?scenario=${encodeURIComponent(item.id)}${suffix}`);
   };
 
   const handleCreateShareCard = () => {
@@ -469,13 +513,11 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
             <nav className="flex items-center gap-1 overflow-x-auto text-xs font-medium">
               {[
                 { path: '/app', label: 'Studio' },
+                { path: '/scenarios', label: 'Scenarios' },
                 { path: '/dashboard', label: 'Progress' },
                 { path: '/share/demo', label: 'Sample Card' },
               ].map((nav) => {
-                const active =
-                  nav.path === '/app'
-                    ? pathname.startsWith('/app') || pathname.startsWith('/scenarios')
-                    : pathname.startsWith(nav.path);
+                const active = pathname.startsWith(nav.path);
                 return (
                   <a
                     key={nav.path}
@@ -538,6 +580,32 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
             shareId={pathname.replace(/^\/share\/?/, '') || 'demo'}
             onNavigate={onNavigate}
           />
+        ) : pathname.startsWith('/scenarios') ? (
+          <ScenariosPage
+            scenarios={scenarios}
+            selectedScenarioId={selectedScenario?.id}
+            hasSarvamKey={hasSarvamKey}
+            onOpenSettings={() => setShowKeyPanel(true)}
+            dictionaryContext={dictionaryContext}
+            resumeText={resumeText}
+            onChangeResumeText={setResumeText}
+            jobUrl={jobUrl}
+            onChangeJobUrl={setJobUrl}
+            jobText={jobText}
+            onChangeJobText={setJobText}
+            onFetchJobUrl={handleFetchJobUrl}
+            jobFetching={jobFetching}
+            jobFetchError={jobFetchError}
+            jobFetchSuccess={jobFetchSuccess}
+            onExtractContext={handleExtractContext}
+            onLoadDemoProfile={handleLoadDemoProfile}
+            contextLoading={contextLoading}
+            contextSummary={contextSummary}
+            docMeta={docMeta}
+            docError={docError}
+            onClearProfile={handleClearProfile}
+            onLaunchScenario={handleLaunchScenario}
+          />
         ) : (
           <>
             <OnboardingGuide
@@ -588,6 +656,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
                 onChangeLanguageCode={(v) => handleUpdateSettings({ ...settings, languageCode: v })}
                 hasSarvamKey={hasSarvamKey}
                 onOpenSettings={() => setShowKeyPanel(true)}
+                onOpenScenarios={() => onNavigate('/scenarios')}
                 dictionaryContext={dictionaryContext}
                 resumeText={resumeText}
                 onChangeResumeText={setResumeText}
@@ -603,6 +672,8 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
                 onLoadDemoProfile={handleLoadDemoProfile}
                 contextLoading={contextLoading}
                 contextSummary={contextSummary}
+                docMeta={docMeta}
+                docError={docError}
                 onClearProfile={handleClearProfile}
                 analyzing={analyzing}
                 onStartSpeaking={() => beginCapture(1)}

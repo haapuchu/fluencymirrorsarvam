@@ -260,6 +260,7 @@ export function createApp() {
       const contentType = req.body?.contentType || 'application/pdf';
       const docLang = req.body?.languageCode || 'en-IN';
       let extractionSource = 'text';
+      let pagesProcessed = null;
 
       if (fileBase64) {
         const buffer = Buffer.from(fileBase64, 'base64');
@@ -284,6 +285,7 @@ export function createApp() {
           if (docRes.ok && docRes.text) {
             resumeText = docRes.text;
             extractionSource = docRes.source;
+            pagesProcessed = docRes.pagesProcessed ?? 1;
           }
         }
 
@@ -332,6 +334,7 @@ export function createApp() {
       return res.json({
         ...result,
         extractionSource,
+        pagesProcessed,
         extractedResumeText: resumeText ? resumeText.slice(0, 6000) : '',
       });
     } catch (err) {
