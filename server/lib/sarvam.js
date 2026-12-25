@@ -1094,4 +1094,191 @@ export async function translateTextSarvam({
   }
 }
 
+const TOKEN_FACTORY_MODELS = new Set([
+  'gemma4',
+  'qwen38-27b',
+  'glm5.3-flash',
+  'deepseekv4.1-flash-1017',
+]);
+
+/**
+ * 8. Sarvam Dictate (client.dictate.transcribe -> clean structured speaker bullet notes)
+ */
+export async function dictateCleanNotesSarvam({
+  apiKey,
+  wavBuffer,
+  fallbackText = '',
+  languageCode = 'codemix',
+  keyterms = [],
+  clientOverride = null,
+}) {
+  const client = clientOverride || createSarvamClient(apiKey);
+  const terms = sanitizeKeyterms(keyterms);
+  const fallbackNotes = String(fallbackText || '')
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 4)
+    .map((s) => `- ${s}`)
+    .join('\n');
+
+  if (!client || !wavBuffer || wavBuffer.length < 44) {
+    return {
+      ok: true,
+      fallbackUsed: true,
+      model: 'local-fallback',
+      notesText: fallbackNotes || '- Record or load spoken audio to extract clean bullet notes.',
+      transcript: String(fallbackText || '').trim(),
+      notice: !apiKey
+        ? 'Add SARVAM_API_KEY in Settings or .env to run live Sarvam Dictate cleanup.'
+        : 'Using deterministic bullet summary fallback.',
+    };
+  }
+
+  try {
+    const chunks = splitWavIntoChunks(wavBuffer, 28);
+    const noteParts = [];
+    const transcriptParts = [];
+    let resolvedModel = 'dictate-v1';
+
+    const dictateLang = normalizeSttLanguage(languageCode);
+    const safeLang = dictateLang === 'unknown' ? 'hi-IN' : dictateLang;
+    const mode = languageCode === 'en-IN' ? 'transcribe' : 'codemix';
+
+    for (const chunk of chunks.slice(0, 2)) {
+      const res = await client.dictate.transcribe({
+        file: {
+          data: chunk.buffer,
+          filename: `dictate_${Math.round(chunk.offsetSec)}.wav`,
+          contentType: 'audio/wav',
+        },
+        language_code: safeLang,
+        mode,
+        style: {
+          preset: 'clean',
+          rules:
+            'Convert the messy spoken attempt into concise bullet notes. Preserve every concrete number, technology, and claim verbatim while stripping spoken fillers.',
+        },
+        ...(terms.length
+          ? {
+              vocabulary: terms.slice(0, 30).map((word) => ({ word })),
+            }
+          : {}),
+      });
+      if (res?.model) resolvedModel = res.model;
+      if (res?.text) noteParts.push(res.text.trim());
+      if (res?.transcript) transcriptParts.push(res.transcript.trim());
+    }
+
+    const joined = noteParts.join('\n').trim();
+    return {
+      ok: true,
+      fallbackUsed: false,
+      model: resolvedModel,
+      notesText: joined || fallbackNotes,
+      transcript: transcriptParts.join(' ').trim() || String(fallbackText || '').trim(),
+      notice: '',
+    };
+  } catch (err) {
+    return {
+      ok: true,
+      fallbackUsed: true,
+      model: 'local-fallback',
+      notesText: fallbackNotes || String(fallbackText || '').trim(),
+      transcript: String(fallbackText || '').trim(),
+      notice: isAuthOrQuotaError(err)
+        ? 'Sarvam credits/auth unavailable for Dictate; showing local structured notes.'
+        : `Sarvam Dictate fallback active (${String(err?.message || '').slice(0, 100)}).`,
+    };
+  }
+}
+
+/**
+ * 9. Sarvam Token Factory (/v2/chat/completions via completionsV2) Open-Weight Second Opinion
+ */
+export async function critiqueWithTokenFactorySarvam({
+  apiKey,
+  model = 'gemma4',
+  prompt = '',
+  category = '',
+  rawTranscript = '',
+  cleanedTranscript = '',
+  clientOverride = null,
+}) {
+  const safeModel = TOKEN_FACTORY_MODELS.has(model) ? model : 'gemma4';
+  const sourceText = (cleanedTranscript || rawTranscript || '').trim();
+  const deterministicCritique = {
+    ok: true,
+    fallbackUsed: true,
+    model: `${safeModel} (local-fallback)`,
+    requestedModel: safeModel,
+    strength: sourceText.length > 40
+      ? 'Concrete domain context is present in your answer.'
+      : 'Short, easy-to-follow spoken snippet.',
+    weakness:
+      'Tighten your first sentence to land the key outcome or number within the first 5 seconds.',
+    openerRewrite:
+      'Here is the bottom line first, backed by the specific outcome I delivered.',
+    notice: 'Add SARVAM_API_KEY in Settings or .env to query live open-weight models on Sarvam Token Factory.',
+  };
+
+  const client = clientOverride || createSarvamClient(apiKey);
+  if (!client || sourceText.length < 10) {
+    return deterministicCritique;
+  }
+
+  try {
+    const req = {
+      model: safeModel,
+      temperature: 0.3,
+      max_tokens: safeModel === 'gemma4' ? 320 : 640,
+      ...(safeModel === 'qwen38-27b' || safeModel === 'deepseekv4.1-flash-1017'
+        ? { reasoning_effort: 'none' }
+        : {}),
+      response_format: { type: 'json_object' },
+      messages: [
+        {
+          role: 'system',
+          content:
+            'You are a blunt senior hiring manager / counterpart giving a quick second-opinion speech critique. Respond ONLY with strict JSON: {"strength": string, "weakness": string, "openerRewrite": string}. Use ONLY facts already spoken by the speaker; never invent numbers.',
+        },
+        {
+          role: 'user',
+          content: `Scenario (${category}): "${prompt}"\nSpoken transcript: "${sourceText.slice(0, 1800)}"\nGive 1 concrete strength, 1 sharpest gap, and 1 crisper opening sentence under 25 words.`,
+        },
+      ],
+    };
+
+    const res = await client.chat.completionsV2(req);
+    const content = res?.choices?.[0]?.message?.content || '';
+    const fenced = content.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    const rawJson = fenced ? fenced[1] : content;
+    const i0 = rawJson.indexOf('{');
+    const i1 = rawJson.lastIndexOf('}');
+    const parsed = i0 !== -1 && i1 !== -1 ? JSON.parse(rawJson.slice(i0, i1 + 1)) : null;
+
+    if (!parsed || (!parsed.strength && !parsed.openerRewrite)) {
+      throw new Error('Malformed JSON from Token Factory model');
+    }
+
+    return {
+      ok: true,
+      fallbackUsed: false,
+      model: res?.model || safeModel,
+      requestedModel: safeModel,
+      strength: String(parsed.strength || deterministicCritique.strength),
+      weakness: String(parsed.weakness || deterministicCritique.weakness),
+      openerRewrite: String(parsed.openerRewrite || deterministicCritique.openerRewrite),
+      requestId: res?.id || null,
+    };
+  } catch (err) {
+    return {
+      ...deterministicCritique,
+      notice: isAuthOrQuotaError(err)
+        ? 'Sarvam credits/auth unavailable for Token Factory; showing local second opinion.'
+        : `Token Factory (${safeModel}) fallback active (${String(err?.message || '').slice(0, 100)}).`,
+    };
+  }
+}
+
 export { extractLocalResumeContext };

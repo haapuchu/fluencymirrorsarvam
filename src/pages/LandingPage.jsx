@@ -445,7 +445,7 @@ export function LandingPage({ onNavigateApp }) {
                   <a className="btn btn--secondary" href="#workflow">See how it works</a>
                 </div>
                 <dl className="hero-facts">
-                  <div><dt>Sarvam Stack</dt><dd>7 Native Products</dd></div>
+                  <div><dt>Sarvam Stack</dt><dd>9 Native Products</dd></div>
                   <div><dt>Voice Mirror</dt><dd>Cloned Crisp Self</dd></div>
                   <div><dt>Hostel Mode</dt><dd>3.2x mic boost</dd></div>
                 </dl>
@@ -840,12 +840,13 @@ export function LandingPage({ onNavigateApp }) {
                     <span className="fm-card-badge" aria-hidden="true">
                       <img className="ic ic-20" src="/assets/icons/prism.svg" alt="" width="20" height="20" loading="lazy" />
                     </span>
-                    <h3>Sarvam 105B + Prism Rubric</h3>
+                    <h3>Sarvam 105B, Token Factory &amp; Prism</h3>
                   </div>
-                  <p>Generates 3 evidence-grounded Anchor Beats and calibrates Directness, Structure, Fillers, and Recovery.</p>
+                  <p>Generates Anchor Beats, Gemma/Qwen second opinions via Token Factory, and calibrated Prism rubric scores.</p>
                 </div>
                 <div className="fm-card-meta">
                   <span className="fm-card-pill">sarvam-105b</span>
+                  <span className="fm-card-pill">token-factory</span>
                   <span className="fm-card-pill">sarvam-prism</span>
                 </div>
               </article>
@@ -856,13 +857,13 @@ export function LandingPage({ onNavigateApp }) {
                     <span className="fm-card-badge" aria-hidden="true">
                       <img className="ic ic-20" src="/assets/icons/doc-ai.svg" alt="" width="20" height="20" loading="lazy" />
                     </span>
-                    <h3>Document AI + Whisper 3.2x</h3>
+                    <h3>Document AI, Dictate &amp; Whisper 3.2x</h3>
                   </div>
-                  <p>Turns uploaded PDF resumes, pitch decks, or handwritten notes into custom drills for quiet dorm practice.</p>
+                  <p>Extracts 50 PDF/note keyterms and runs Sarvam Dictate clean bullet notes alongside quiet dorm capture.</p>
                 </div>
                 <div className="fm-card-meta">
                   <span className="fm-card-pill">Sarvam Vision</span>
-                  <span className="fm-card-pill">3.2x GainNode</span>
+                  <span className="fm-card-pill">dictate-v1</span>
                 </div>
               </article>
             </div>

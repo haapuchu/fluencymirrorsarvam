@@ -15,6 +15,8 @@ import {
   V4_SPEAKERS,
   cloneAndSpeakSarvam,
   createPronunciationDictSarvam,
+  critiqueWithTokenFactorySarvam,
+  dictateCleanNotesSarvam,
   parseDocumentSarvam,
   resolveSarvamKey,
   streamSpeechSarvam,
@@ -50,6 +52,8 @@ export function createApp() {
         'sarvam-doc-ai',
         'mayura:v1',
         'sarvam-translate:v1',
+        'dictate-v1',
+        'token-factory:gemma4',
       ],
       speakers: V4_SPEAKERS,
     });
@@ -268,6 +272,68 @@ export function createApp() {
       return res.status(500).json({
         error: 'TRANSLATE_ERROR',
         message: err?.message || 'Mayura translation failed.',
+      });
+    }
+  });
+
+  app.post('/api/sarvam/dictate', async (req, res) => {
+    try {
+      const apiKey = resolveSarvamKey(req);
+      const {
+        audioBase64 = '',
+        fallbackText = '',
+        languageCode = 'codemix',
+        keyterms = [],
+      } = req.body || {};
+
+      if (!audioBase64 && !fallbackText) {
+        return res.status(400).json({ error: 'AUDIO_OR_TEXT_REQUIRED', message: 'Audio or transcript required for Dictate cleanup.' });
+      }
+      const wavBuffer = audioBase64 ? Buffer.from(audioBase64, 'base64') : null;
+      const result = await dictateCleanNotesSarvam({
+        apiKey,
+        wavBuffer,
+        fallbackText,
+        languageCode,
+        keyterms,
+      });
+      return res.json(result);
+    } catch (err) {
+      return res.status(500).json({
+        error: 'DICTATE_ERROR',
+        message: err?.message || 'Sarvam Dictate processing failed.',
+      });
+    }
+  });
+
+  app.post('/api/sarvam/second-opinion', async (req, res) => {
+    try {
+      const apiKey = resolveSarvamKey(req);
+      const {
+        model = 'gemma4',
+        prompt = '',
+        category = '',
+        rawTranscript = '',
+        cleanedTranscript = '',
+      } = req.body || {};
+
+      if (!String(cleanedTranscript || rawTranscript || '').trim()) {
+        return res.status(400).json({ error: 'TRANSCRIPT_REQUIRED', message: 'Spoken transcript required for second opinion.' });
+      }
+
+      const result = await critiqueWithTokenFactorySarvam({
+        apiKey,
+        model,
+        prompt,
+        category,
+        rawTranscript,
+        cleanedTranscript,
+      });
+      return res.json(result);
+    } catch (err) {
+      return res.status(500).json({
+        error: 'TOKEN_FACTORY_ERROR',
+        message: err?.message || 'Token Factory critique failed.',
       });
     }
   });

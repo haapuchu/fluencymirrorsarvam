@@ -39,6 +39,12 @@ export const V4_SPEAKERS = [
   { id: 'anand_pa_conversation', label: 'Anand · Punjabi Conversational' },
 ];
 
+export const TOKEN_FACTORY_MODELS = [
+  { id: 'gemma4', label: 'Gemma 4 (Fast Open-Weight)' },
+  { id: 'qwen38-27b', label: 'Qwen 3.8 27B (Reasoning Coach)' },
+  { id: 'glm5.3-flash', label: 'GLM 5.3 Flash' },
+];
+
 export const SCENARIOS = [
   {
     id: 'salary-negotiation',

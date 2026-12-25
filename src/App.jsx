@@ -346,7 +346,8 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
     });
   }, [attemptNumber, runAnalysis, selectedScenario, voice]);
 
-  const beginCapture = async (nextAttempt = 1) => {
+  const beginCapture = async (nextAttempt = 1, scenarioOverride = null) => {
+    const activeScenario = scenarioOverride || selectedScenario;
     setErrorBanner('');
     setSampleMedia(null);
     setAttemptNumber(nextAttempt);
@@ -357,13 +358,13 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
     setStep('capture');
 
     await voice.startRecording({
-      prompt: selectedScenario?.prompt || '',
-      category: selectedScenario?.category || 'Campus Placement',
+      prompt: activeScenario?.prompt || '',
+      category: activeScenario?.category || 'Campus Placement',
       whisperMode: settings.whisperMode,
       cutMeOff: settings.cutMeOff,
       ttsModel: settings.ttsModel,
       speaker: settings.speaker,
-      targetSec: nextAttempt === 2 ? 30 : selectedScenario?.targetSec || 45,
+      targetSec: nextAttempt === 2 ? 30 : activeScenario?.targetSec || 45,
       languageCode: settings.languageCode,
       dictionaryContext,
       onAutoTimerEnd: handleStopAndAnalyze,
@@ -835,14 +836,16 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
                   hasRoleContext={Boolean(dictionaryContext.length || resumeText || jobText)}
                   onStartRespeak={() => beginCapture(2)}
                   onPracticeFollowUp={(probe) => {
-                    setSelectedScenario({
+                    const defenseScenario = {
                       ...selectedScenario,
                       id: `probe-${Date.now()}`,
-                      title: probe.focus || 'Follow-Up Probe',
+                      title: `Live 20s Defense · ${probe.focus || 'Counterpart Probe'}`,
                       prompt: probe.question,
-                      targetSec: 45,
-                    });
-                    beginCapture(1);
+                      targetSec: 20,
+                    };
+                    setSampleMedia(null);
+                    setSelectedScenario(defenseScenario);
+                    beginCapture(1, defenseScenario);
                   }}
                   onRetrySameAttempt={() => beginCapture(attemptNumber)}
                   onBackToSetup={() => {
@@ -868,7 +871,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
             />
             <span className="hidden sm:inline text-slate-300">|</span>
             <span className="hidden sm:inline text-[11px] text-slate-500">
-              Saaras v4 · Instant Voice Cloning · Bulbul v4 · Mayura Translate · Sarvam 105B · Sarvam Prism · Document AI
+              Saaras v4 · Instant Voice Cloning · Bulbul v4 · Mayura Translate · Dictate · Sarvam 105B · Token Factory · Sarvam Prism · Document AI
             </span>
           </div>
           <SarvamMotif tone="dark" width={92} />

@@ -5,6 +5,8 @@ import { createApp } from './index.js';
 import { detectCrutchesAndTimestamps } from './lib/localAnalyzer.js';
 import {
   cloneAndSpeakSarvam,
+  critiqueWithTokenFactorySarvam,
+  dictateCleanNotesSarvam,
   parseDocumentSarvam,
   scoreWithSarvamPrism,
   synthesizeSpeechSarvam,
@@ -33,6 +35,8 @@ try {
   assert.ok(health.products.includes('sarvam-prism'));
   assert.ok(health.products.includes('mayura:v1'));
   assert.ok(health.products.includes('sarvam-translate:v1'));
+  assert.ok(health.products.includes('dictate-v1'));
+  assert.ok(health.products.includes('token-factory:gemma4'));
   assert.ok(Array.isArray(health.speakers) && health.speakers.length >= 10);
 
   // 2. Analyze returns deterministic diagnostics + valid Sarvam Prism schema without keys
@@ -385,6 +389,89 @@ try {
     },
   });
   assert.equal(mockSarvamTranslate.model, 'sarvam-translate:v1');
+
+  // 12. Sarvam Dictate + Token Factory endpoints & mocked SDK adapters
+  const zeroDictateRes = await fetch(`${baseUrl}/api/sarvam/dictate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fallbackText: 'Uh hi thank you for the offer. Based on backend latency work, targeting 24 LPA.',
+      languageCode: 'en-IN',
+    }),
+  });
+  assert.equal(zeroDictateRes.status, 200);
+  const zeroDictate = await zeroDictateRes.json();
+  assert.equal(zeroDictate.ok, true);
+  assert.equal(zeroDictate.fallbackUsed, true);
+  assert.ok(zeroDictate.notesText.includes('- '));
+
+  const mockDictate = await dictateCleanNotesSarvam({
+    apiKey: 'mock_key',
+    wavBuffer: loudWav,
+    languageCode: 'codemix',
+    keyterms: ['PostgreSQL', 'LPA'],
+    clientOverride: {
+      dictate: {
+        transcribe: async (req) => {
+          assert.equal(req.language_code, 'hi-IN');
+          assert.equal(req.mode, 'codemix');
+          return { model: 'dictate-v1-2026-11-11', text: '- Targeting 24 LPA base.', transcript: 'Targeting 24 LPA base.' };
+        },
+      },
+    },
+  });
+  assert.equal(mockDictate.fallbackUsed, false);
+  assert.equal(mockDictate.model, 'dictate-v1-2026-11-11');
+  assert.ok(mockDictate.notesText.includes('24 LPA'));
+
+  const zeroOpinionRes = await fetch(`${baseUrl}/api/sarvam/second-opinion`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'gemma4',
+      prompt: 'Anchor your compensation cleanly',
+      category: 'Salary & Rate Negotiation',
+      cleanedTranscript: 'I am targeting 24 LPA base based on payments scale.',
+    }),
+  });
+  assert.equal(zeroOpinionRes.status, 200);
+  const zeroOpinion = await zeroOpinionRes.json();
+  assert.equal(zeroOpinion.fallbackUsed, true);
+  assert.ok(zeroOpinion.openerRewrite.length > 5);
+
+  const mockTokenFactory = await critiqueWithTokenFactorySarvam({
+    apiKey: 'mock_key',
+    model: 'qwen38-27b',
+    prompt: 'Anchor compensation cleanly',
+    category: 'Salary & Rate Negotiation',
+    cleanedTranscript: 'Targeting 24 LPA base because I cut p95 latency 38 percent.',
+    clientOverride: {
+      chat: {
+        completionsV2: async (req) => {
+          assert.equal(req.model, 'qwen38-27b');
+          assert.equal(req.reasoning_effort, 'none');
+          return {
+            id: 'tf_1',
+            model: 'qwen38-27b',
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    strength: 'Cites concrete 38% latency reduction.',
+                    weakness: 'Open directly with 24 LPA before context.',
+                    openerRewrite: 'I am targeting 24 LPA base backed by cutting checkout latency 38%.',
+                  }),
+                },
+              },
+            ],
+          };
+        },
+      },
+    },
+  });
+  assert.equal(mockTokenFactory.fallbackUsed, false);
+  assert.equal(mockTokenFactory.model, 'qwen38-27b');
+  assert.ok(mockTokenFactory.strength.includes('38%'));
 
   console.log('ALL FLUENCY MIRROR V2 BACKEND SMOKE TESTS PASSED', {
     productsCount: health.products.length,

@@ -16,7 +16,7 @@ Targeted for **Resolution 04 — Learn a New Skill** alongside **Beta Testers** 
 
 ## Sarvam AI Architecture (`sarvamai` SDK · `api.sarvam.ai`)
 
-All seven Sarvam AI capabilities are integrated in [`server/lib/sarvam.js`](server/lib/sarvam.js) and [`server/lib/llm.js`](server/lib/llm.js):
+All nine Sarvam AI product capabilities are integrated in [`server/lib/sarvam.js`](server/lib/sarvam.js) and [`server/lib/llm.js`](server/lib/llm.js):
 
 | Product / Model | SDK Call / Endpoint | Responsibility |
 |---|---|---|
@@ -27,6 +27,8 @@ All seven Sarvam AI capabilities are integrated in [`server/lib/sarvam.js`](serv
 | **Sarvam Prism** | `client.decisions.create` (`POST /v2/systemone`, `model: 'sarvam-prism'`) | Computes calibrated rubric scores across `directness`, `structure`, `filler_control`, and `pressure_recovery`. |
 | **Document AI (Sarvam Vision)** | `client.docAi.parse` -> positional `getStatus(job_id)` -> `getResults(job_id)` | Extracts text from PDF resumes, pitch decks, and scanned note images into 50 `saaras:v4` `keyterms` and 3 custom drills. |
 | **Mayura (`mayura:v1` & `sarvam-translate:v1`)** | `client.text.translate` (`POST /api/sarvam/translate`) | Translates tightened 30s scripts and 3 Anchor Beats across 11+ Indian languages and English (colloquial, code-mixed, formal, and Romanized pronunciation). |
+| **Sarvam Dictate (`dictate-v1`)** | `client.dictate.transcribe` (`POST /api/sarvam/dictate`) | Transforms messy filler-heavy spoken captures into clean formatted bullet notes while keeping exact metrics and technical vocabulary. |
+| **Token Factory (`gemma4`, `qwen38-27b`, `glm5.3-flash`)** | `client.chat.completionsV2` (`POST /api/sarvam/second-opinion`) | Delivers a fast open-weight second-opinion critique (strength, sharpening fix, crisp 1-sentence opener) alongside `sarvam-105b`. |
 
 ```
 Browser (React + Vite)

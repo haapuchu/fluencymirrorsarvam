@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { base64ToBlobUrl } from '../audio/wavUtils.js';
 import { getSarvamHeaders } from '../lib/storage.js';
-import { LANGUAGES } from '../data/scenarios.js';
+import { LANGUAGES, TOKEN_FACTORY_MODELS } from '../data/scenarios.js';
 import { SarvamAttribution, SarvamLogomark } from './SarvamBrand.jsx';
 
 const TRANSLATE_TARGETS = LANGUAGES.filter((l) => l.code !== 'codemix').map((l) => ({
@@ -178,6 +178,20 @@ export function FluencyMirror({
   const translatedAudioRef = useRef(null);
   const translatedUrlRef = useRef('');
 
+  const [dictateState, setDictateState] = useState({
+    loading: false,
+    notesText: '',
+    model: '',
+    notice: '',
+    error: '',
+  });
+  const [tokenFactoryModel, setTokenFactoryModel] = useState('gemma4');
+  const [secondOpinionState, setSecondOpinionState] = useState({
+    loading: false,
+    result: null,
+    error: '',
+  });
+
   const rawTrimmed = (rawTranscript || '').trim();
   const cleanTrimmed = (cleanedTranscript || '').trim();
   const totalDurationSec = Math.max(audioDuration || Number(analysis?.durationSec) || 26, 5);
@@ -240,6 +254,18 @@ export function FluencyMirror({
       model: '',
       notice: '',
       playing: false,
+    });
+    setDictateState({
+      loading: false,
+      notesText: '',
+      model: '',
+      notice: '',
+      error: '',
+    });
+    setSecondOpinionState({
+      loading: false,
+      result: null,
+      error: '',
     });
   }, [audioUrl, analysis]);
 
@@ -729,6 +755,66 @@ export function FluencyMirror({
         audioLoading: false,
         error: err.message || 'Could not synthesize translated voice.',
       }));
+    }
+  };
+
+  const handleExtractDictateNotes = async () => {
+    if (dictateState.loading) return;
+    setDictateState({ loading: true, notesText: '', model: '', notice: '', error: '' });
+    try {
+      const res = await fetch('/api/sarvam/dictate', {
+        method: 'POST',
+        headers: getSarvamHeaders(settings),
+        body: JSON.stringify({
+          audioBase64: audioBase64 || '',
+          fallbackText: rawTrimmed || cleanTrimmed,
+          languageCode: settings?.languageCode || 'codemix',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.message || 'Dictate cleanup failed');
+      setDictateState({
+        loading: false,
+        notesText: data.notesText || '',
+        model: data.model || 'dictate-v1',
+        notice: data.notice || '',
+        error: '',
+      });
+    } catch (err) {
+      setDictateState({
+        loading: false,
+        notesText: '',
+        model: '',
+        notice: '',
+        error: err.message || 'Unable to run Sarvam Dictate cleanup.',
+      });
+    }
+  };
+
+  const handleRunSecondOpinion = async () => {
+    if (secondOpinionState.loading) return;
+    setSecondOpinionState({ loading: true, result: null, error: '' });
+    try {
+      const res = await fetch('/api/sarvam/second-opinion', {
+        method: 'POST',
+        headers: getSarvamHeaders(settings),
+        body: JSON.stringify({
+          model: tokenFactoryModel,
+          prompt: scenario?.prompt || '',
+          category: scenario?.category || '',
+          rawTranscript: rawTrimmed,
+          cleanedTranscript: cleanTrimmed || analysis?.tightenedScript || '',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.message || 'Token Factory critique failed');
+      setSecondOpinionState({ loading: false, result: data, error: '' });
+    } catch (err) {
+      setSecondOpinionState({
+        loading: false,
+        result: null,
+        error: err.message || 'Unable to fetch Token Factory critique.',
+      });
     }
   };
 
@@ -1517,6 +1603,118 @@ export function FluencyMirror({
         </div>
       </div>
 
+      {/* Dictate Structured Notes + Token Factory Open-Weight Second Opinion */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 min-w-0">
+        <div className="lg:col-span-6 card p-4 sm:p-5 space-y-3 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <SarvamLogomark tone="dark" size={14} />
+              <div className="min-w-0">
+                <h3 className="section-heading">Clean Bullet Notes · Sarvam Dictate</h3>
+                <p className="text-[11.5px] text-zinc-500">
+                  Converts raw filler-heavy speech directly into clean summary notes keeping exact numbers.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={dictateState.loading}
+              onClick={handleExtractDictateNotes}
+              className="btn btn-ghost btn-sm bg-white border border-zinc-200 hover:border-zinc-900 shrink-0"
+            >
+              {dictateState.loading ? 'Formatting…' : dictateState.notesText ? 'Re-run Dictate' : 'Extract Clean Notes'}
+            </button>
+          </div>
+
+          {dictateState.error && <div className="alert alert-warning text-xs">{dictateState.error}</div>}
+
+          {dictateState.notesText ? (
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2 fade-in">
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="badge bg-zinc-900 text-white">{dictateState.model || 'dictate-v1'}</span>
+                <span className="text-zinc-500">Structured Output</span>
+              </div>
+              <pre className="text-xs text-zinc-800 whitespace-pre-wrap font-sans leading-relaxed m-0">
+                {dictateState.notesText}
+              </pre>
+              {dictateState.notice && <p className="text-[11px] text-zinc-500">{dictateState.notice}</p>}
+            </div>
+          ) : (
+            <div className="px-3 py-2.5 rounded-lg bg-slate-50/70 border border-dashed border-zinc-200 text-xs text-zinc-500">
+              Click Extract Clean Notes to synthesize your spoken attempt with <span className="font-mono text-zinc-700">dictate-v1</span>.
+            </div>
+          )}
+        </div>
+
+        <div className="lg:col-span-6 card p-4 sm:p-5 space-y-3 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <SarvamLogomark tone="dark" size={14} />
+              <div className="min-w-0">
+                <h3 className="section-heading">Second Opinion · Token Factory</h3>
+                <p className="text-[11.5px] text-zinc-500">
+                  Cross-check Sarvam 105B coaching with an open-weight model on Sarvam&apos;s V2 API.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-end gap-2 text-xs">
+            <div className="flex-1 min-w-[180px]">
+              <label htmlFor="fm-token-factory-select" className="block text-[10.5px] font-medium text-zinc-600 mb-1">
+                Open-Weight Model
+              </label>
+              <select
+                id="fm-token-factory-select"
+                name="tokenFactoryModel"
+                value={tokenFactoryModel}
+                onChange={(e) => setTokenFactoryModel(e.target.value)}
+                className="w-full bg-white border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+              >
+                {TOKEN_FACTORY_MODELS.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button
+              type="button"
+              disabled={secondOpinionState.loading}
+              onClick={handleRunSecondOpinion}
+              className="btn btn-primary btn-sm h-[30px] shrink-0"
+            >
+              {secondOpinionState.loading ? 'Evaluating…' : 'Get Open-Weight Critique'}
+            </button>
+          </div>
+
+          {secondOpinionState.error && <div className="alert alert-warning text-xs">{secondOpinionState.error}</div>}
+
+          {secondOpinionState.result ? (
+            <div className="p-3 rounded-xl bg-blue-50/40 border border-blue-200/80 space-y-2 text-xs fade-in">
+              <div className="flex items-center justify-between gap-2">
+                <span className="badge bg-zinc-900 text-white">{secondOpinionState.result.model}</span>
+                <span className="text-[11px] font-medium text-blue-800">Token Factory V2</span>
+              </div>
+              <div className="grid gap-1.5">
+                <p className="text-zinc-800"><strong className="text-emerald-800">Strength:</strong> {secondOpinionState.result.strength}</p>
+                <p className="text-zinc-800"><strong className="text-amber-800">Sharpen:</strong> {secondOpinionState.result.weakness}</p>
+                <p className="p-2 rounded-lg bg-white border border-blue-100 text-zinc-900 font-medium">
+                  &ldquo;{secondOpinionState.result.openerRewrite}&rdquo;
+                </p>
+              </div>
+              {secondOpinionState.result.notice && (
+                <p className="text-[11px] text-zinc-500">{secondOpinionState.result.notice}</p>
+              )}
+            </div>
+          ) : (
+            <div className="px-3 py-2.5 rounded-lg bg-slate-50/70 border border-dashed border-zinc-200 text-xs text-zinc-500">
+              Compare a second blunt hiring-manager critique from Gemma 4, Qwen 3.8 27B, or GLM 5.3 Flash.
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* Card 4: Counterpart Follow-Up Probes */}
       {followUpList.length > 0 && (
         <div className="card p-4 sm:p-5 space-y-3.5 sm:space-y-4 min-w-0">
@@ -1528,7 +1726,7 @@ export function FluencyMirror({
                 <p className="text-xs text-zinc-500 leading-relaxed">
                   {hasRoleContext
                     ? 'Grounded in what you spoke alongside your uploaded Document AI context'
-                    : 'Generated by Sarvam 105B from your spoken answer (listen aloud or re-drill directly)'}
+                    : 'Generated by Sarvam 105B from your spoken answer — hear it aloud or launch a 20s live defense'}
                 </p>
               </div>
             </div>
@@ -1575,7 +1773,7 @@ export function FluencyMirror({
                       onClick={() => onPracticeFollowUp(item)}
                       className="btn btn-ghost btn-sm w-full justify-between bg-white border border-zinc-200 hover:border-zinc-900 hover:text-zinc-900"
                     >
-                      <span>Answer This Probe</span>
+                      <span>20s Live Defense</span>
                       <span>-&gt;</span>
                     </button>
                   )}
