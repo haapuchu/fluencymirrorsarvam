@@ -207,6 +207,7 @@ export async function transcribeSpeechSarvam({
           model: 'saaras:v4',
           mode: cleanMode,
           language_code: normalizedLang,
+          timestamp_granularity: 'word',
           ...(terms.length ? { keyterms: terms } : {}),
         })
         .catch(() => null);
@@ -222,11 +223,13 @@ export async function transcribeSpeechSarvam({
         cleanParts.push(verbRes.transcript.trim());
       }
 
-      const wordsList = Array.isArray(verbRes?.words)
+      const wordsList = Array.isArray(verbRes?.words) && verbRes.words.length
         ? verbRes.words
-        : Array.isArray(verbRes?.segments)
-          ? verbRes.segments
-          : [];
+        : Array.isArray(cleanRes?.words)
+          ? cleanRes.words
+          : Array.isArray(verbRes?.segments)
+            ? verbRes.segments
+            : [];
       for (const w of wordsList) {
         if (!w) continue;
         const wordText = String(w.text ?? w.word ?? '').trim();

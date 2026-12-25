@@ -23,6 +23,22 @@ const HINGLISH_MAP = {
   arre: '(drop)',
   ekdam: 'directly',
   mtlb: 'that means',
+  // Devanagari script equivalents returned by Saaras v4 (verbatim / codemix / hi-IN)
+  मतलब: 'that means',
+  तो: 'so',
+  यार: '(drop)',
+  अच्छा: 'okay / well',
+  समझे: '(drop)',
+  देखो: 'look / notice',
+  भाई: '(drop)',
+  बस: 'just',
+  वैसे: 'by the way',
+  हाँ: 'yes',
+  ठीक: 'okay',
+  चलो: 'alright',
+  अरे: '(drop)',
+  अरेयार: '(drop)',
+  एकदम: 'directly',
 };
 
 const ENGLISH_FILLERS = [
@@ -42,7 +58,22 @@ const ENGLISH_FILLERS = [
   'uhh',
   'erm',
   'just',
+  // Devanagari phonetic renderings produced by Saaras v4 verbatim mode on Hinglish audio
+  'बेसिकली',
+  'एक्चुअली',
+  'एक्चुली',
+  'लिटरली',
+  'ऑनेस्टली',
+  'लाइक',
+  'अम',
+  'अम्म',
+  'उम',
+  'यू नो',
 ];
+
+function unicodeWordBoundaryRegex(phrase) {
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(phrase)}(?![\\p{L}\\p{N}])`, 'giu');
+}
 
 const PREAMBLE_PATTERNS = [
   /^(so\s+)?(basically|actually|hi|hello|good\s+\w+|yeah|um+|uh+|toh|matlab|thank\s+you|first\s+of\s+all|let\s+me\s+tell|today\s+i\s+will|i\s+would\s+like\s+to|my\s+name\s+is)/i,
@@ -116,7 +147,7 @@ export function detectCrutchesAndTimestamps(
   const seenCounts = new Map();
 
   for (const [term, suggestion] of Object.entries(HINGLISH_MAP)) {
-    const regex = new RegExp(`\\b${escapeRegExp(term.replace('_', ' '))}\\b`, 'gi');
+    const regex = unicodeWordBoundaryRegex(term.replace('_', ' '));
     let match;
     while ((match = regex.exec(cleanText)) !== null) {
       const bare = bareWord(match[0]);
@@ -137,7 +168,7 @@ export function detectCrutchesAndTimestamps(
   }
 
   for (const filler of ENGLISH_FILLERS) {
-    const regex = new RegExp(`\\b${escapeRegExp(filler)}\\b`, 'gi');
+    const regex = unicodeWordBoundaryRegex(filler);
     let match;
     while ((match = regex.exec(cleanText)) !== null) {
       const bare = bareWord(match[0]);
@@ -228,11 +259,11 @@ export function analyzeTranscriptSubstance(rawTranscript = '', cleanedTranscript
   let stripped = baseText;
   for (const term of Object.keys(HINGLISH_MAP)) {
     const replacement = HINGLISH_MAP[term];
-    const rx = new RegExp(`\\b${escapeRegExp(term)}\\b`, 'gi');
+    const rx = unicodeWordBoundaryRegex(term.replace('_', ' '));
     stripped = stripped.replace(rx, replacement.startsWith('(') ? '' : replacement.split('/')[0].trim());
   }
   for (const filler of ENGLISH_FILLERS) {
-    const rx = new RegExp(`\\b${escapeRegExp(filler)}\\b`, 'gi');
+    const rx = unicodeWordBoundaryRegex(filler);
     stripped = stripped.replace(rx, '');
   }
   stripped = stripped.replace(/\s{2,}/g, ' ').replace(/\s+([,.!?])/g, '$1').trim();

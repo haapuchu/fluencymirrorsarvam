@@ -305,6 +305,24 @@ try {
   assert.equal(byWord.yaar, 17.5);
   assert.equal(byWord.like, 21.3);
 
+  // 10c. Devanagari + code-mix Hinglish crutches from Saaras v4 verbatim mode match with Unicode boundaries
+  const hindiStats = detectCrutchesAndTimestamps(
+    'अरे यार मतलब बेसिकली माय बैक एंड ए पी आई कट लेटेंसी तो एक्चुअली टीम खुश थी',
+    12,
+    [],
+    [
+      { text: 'अरे', start: 0.01, end: 0.31 },
+      { text: 'यार', start: 0.31, end: 0.78 },
+      { text: 'मतलब', start: 0.81, end: 1.35 },
+      { text: 'बेसिकली', start: 1.37, end: 2.04 },
+    ]
+  );
+  const devanagariWords = hindiStats.events.map((e) => e.word);
+  assert.ok(devanagariWords.includes('यार'));
+  assert.ok(devanagariWords.includes('मतलब'));
+  assert.ok(devanagariWords.includes('बेसिकली'));
+  assert.ok(devanagariWords.includes('एक्चुअली'));
+
   console.log('ALL FLUENCY MIRROR V2 BACKEND SMOKE TESTS PASSED', {
     productsCount: health.products.length,
     prismScore: analysis.prism.clarityScore,
