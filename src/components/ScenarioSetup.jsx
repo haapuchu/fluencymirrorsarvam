@@ -139,8 +139,10 @@ export function ScenarioSetup({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="badge badge-neutral">{item.category}</span>
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <span className="badge badge-neutral max-w-full truncate">
+                        {String(item.category || '').split('|')[0].trim()}
+                      </span>
                       {item.group && !item.isTailored && (
                         <span className="text-[10px] font-medium text-zinc-500">{item.group}</span>
                       )}

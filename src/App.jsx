@@ -113,6 +113,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
   const [envKeys, setEnvKeys] = useState({ sarvam: false });
   const [showKeyPanel, setShowKeyPanel] = useState(false);
   const [showGuide, setShowGuide] = useState(() => !loadOnboardingDismissed());
+  const [guideOpenOverride, setGuideOpenOverride] = useState(null); // null follows setup default; boolean overrides anywhere
 
   const [scenarios, setScenarios] = useState(() => [...initialTailored, ...SCENARIOS]);
   const [selectedScenario, setSelectedScenario] = useState(
@@ -291,9 +292,13 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
   const handleRunSampleForScenario = useCallback(
     async (sc, { attempt = 1 } = {}) => {
       const target = sc || selectedScenario || SCENARIOS[0];
+      setGuideOpenOverride(false);
       setInDefenseMode(false);
       setDefenseState(null);
       setSelectedScenario(target);
+      if (!pathname.startsWith('/app')) {
+        onNavigate('/app');
+      }
 
       if (attempt === 2) {
         setAnalyzing(true);
@@ -388,7 +393,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
         isSample: true,
       });
     },
-    [dictionaryContext, runAnalysis, selectedScenario, settings]
+    [dictionaryContext, onNavigate, pathname, runAnalysis, selectedScenario, settings]
   );
 
   useEffect(() => {
@@ -720,6 +725,49 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
         ? sampleMedia.audioUrl
         : voice.audioUrl;
 
+  const isOnAppStudio = pathname.startsWith('/app');
+  const isGuideVisible =
+    !analyzing &&
+    (guideOpenOverride !== null ? guideOpenOverride : isOnAppStudio && step === 'setup' && showGuide);
+
+  const handleReturnToPracticeDrills = async () => {
+    if (step === 'capture') {
+      await voice.stopRecording();
+    }
+    setInDefenseMode(false);
+    setSampleMedia(null);
+    setStep('setup');
+    if (!pathname.startsWith('/app') || search) {
+      onNavigate('/app');
+    }
+  };
+
+  const handleToggleHowItWorks = () => {
+    const next = !isGuideVisible;
+    setGuideOpenOverride(next);
+    if (!next && isOnAppStudio && step === 'setup') {
+      setShowGuide(false);
+      saveOnboardingDismissed(true);
+    } else if (next) {
+      setShowGuide(true);
+      saveOnboardingDismissed(false);
+    }
+  };
+
+  const currentCrumbLabel = pathname.startsWith('/scenarios')
+    ? 'Scenarios'
+    : pathname.startsWith('/dashboard')
+      ? 'Progress'
+      : pathname.startsWith('/share')
+        ? 'Share Card'
+        : inDefenseMode
+          ? '20s Live Defense'
+          : step === 'capture'
+            ? `Blind Capture · Attempt ${attemptNumber}`
+            : step === 'mirror'
+              ? `Attempt ${attemptNumber} Mirror`
+              : null;
+
   const activeMirrorAudioBase64 =
     inDefenseMode && defenseState?.analysis
       ? defenseState.audioBase64
@@ -797,10 +845,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
           <div className="hidden sm:flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => {
-                setShowGuide(true);
-                saveOnboardingDismissed(false);
-              }}
+              onClick={handleToggleHowItWorks}
               className="btn btn-ghost btn-sm bg-white"
             >
               Guide
@@ -821,6 +866,85 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
+        {/* Top Workspace Redirection & Quick-Help Bar */}
+        <div className="mb-5 pb-3.5 border-b border-slate-200/80 fm-no-print">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <nav
+              aria-label="Workspace breadcrumb navigation"
+              className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-[13px] min-w-0"
+            >
+              <button
+                type="button"
+                onClick={handleReturnToPracticeDrills}
+                className="inline-flex items-center gap-1 font-medium text-zinc-700 hover:text-zinc-950 transition-colors"
+              >
+                <span aria-hidden="true">&larr;</span>
+                <span>Back to Practice Drills</span>
+              </button>
+              <span className="text-zinc-300 select-none" aria-hidden="true">/</span>
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/');
+                }}
+                className="font-medium text-zinc-500 hover:text-zinc-950 no-underline transition-colors"
+              >
+                Overview
+              </a>
+              {currentCrumbLabel && (
+                <>
+                  <span className="text-zinc-300 select-none" aria-hidden="true">/</span>
+                  <span className="font-medium text-zinc-400 truncate max-w-[200px] sm:max-w-none">
+                    {currentCrumbLabel}
+                  </span>
+                </>
+              )}
+            </nav>
+
+            <button
+              type="button"
+              aria-expanded={isGuideVisible}
+              onClick={handleToggleHowItWorks}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium border shadow-sm transition-all shrink-0 ${
+                isGuideVisible
+                  ? 'bg-zinc-900 text-white border-zinc-900'
+                  : 'bg-white text-zinc-700 border-zinc-200/90 hover:border-zinc-300 hover:text-zinc-950'
+              }`}
+            >
+              <span className="font-semibold" aria-hidden="true">?</span>
+              <span>How it works</span>
+            </button>
+          </div>
+
+          {isOnAppStudio && (
+            <div className="mt-2.5">
+              <h1 className="text-2xl sm:text-[28px] font-bold text-zinc-950 tracking-tight leading-tight">
+                Fluency Mirror
+              </h1>
+              <p className="text-xs sm:text-sm text-zinc-500 mt-0.5">
+                Think clearly. Speak precisely.
+              </p>
+            </div>
+          )}
+        </div>
+
+        <OnboardingGuide
+          isOpen={isGuideVisible}
+          onDismiss={() => {
+            setGuideOpenOverride(false);
+            setShowGuide(false);
+            saveOnboardingDismissed(true);
+          }}
+          onRunSampleDemo={() => handleRunSampleForScenario(selectedScenario)}
+          onLoadDemoProfile={handleLoadDemoProfile}
+          analyzing={analyzing}
+          contextLoading={contextLoading}
+          hasRoleContext={Boolean(dictionaryContext.length || resumeText || jobText)}
+          hasSarvamKey={hasSarvamKey}
+          onOpenSettings={() => setShowKeyPanel(true)}
+        />
+
         <ApiKeyPanel
           isOpen={showKeyPanel}
           onClose={() => setShowKeyPanel(false)}
@@ -864,21 +988,6 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
           />
         ) : (
           <>
-            <OnboardingGuide
-              isOpen={showGuide && step === 'setup' && !analyzing}
-              onDismiss={() => {
-                setShowGuide(false);
-                saveOnboardingDismissed(true);
-              }}
-              onRunSampleDemo={() => handleRunSampleForScenario(selectedScenario)}
-              onLoadDemoProfile={handleLoadDemoProfile}
-              analyzing={analyzing}
-              contextLoading={contextLoading}
-              hasRoleContext={Boolean(dictionaryContext.length || resumeText || jobText)}
-              hasSarvamKey={hasSarvamKey}
-              onOpenSettings={() => setShowKeyPanel(true)}
-            />
-
             <CrutchMemoryBar
               memory={crutchMemory}
               onReset={() => setCrutchMemory(clearCrutchMemory())}

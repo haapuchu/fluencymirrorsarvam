@@ -240,7 +240,7 @@ Return JSON:
 
     const customQuestions = parsed.customQuestions.slice(0, 3).map((q, idx) => ({
       id: String(q.id || `tailored-${idx + 1}`),
-      category: String(q.category || 'Campus Placement'),
+      category: String(q.category || 'Campus Placement').split('|')[0].trim().slice(0, 42) || 'Campus Placement',
       title: String(q.title || `Tailored Drill ${idx + 1}`),
       prompt: String(q.prompt || fallback.customQuestions[0].prompt),
       roleFocus: String(q.roleFocus || 'Answer directly in sentence one with a concrete fact.'),
