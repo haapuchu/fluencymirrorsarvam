@@ -279,7 +279,19 @@ export function ScenariosPage({
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                      <span className="badge badge-neutral whitespace-nowrap">{item.category}</span>
+                      <span
+                        className="badge badge-neutral"
+                        title={item.category}
+                        style={{
+                          display: 'inline-block',
+                          maxWidth: '190px',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {item.category}
+                      </span>
                       {item.isTailored ? (
                         <span className="badge bg-blue-600 text-white whitespace-nowrap">Document AI</span>
                       ) : item.group ? (
