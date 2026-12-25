@@ -6,10 +6,14 @@ import {
   cloneAndSpeakSarvam,
   parseDocumentSarvam,
   scoreWithSarvamPrism,
+  synthesizeSpeechSarvam,
 } from './lib/sarvam.js';
 import { buildSyntheticSilenceWav, splitWavIntoChunks } from './lib/wavHelper.js';
 
 const app = createApp();
+const savedSarvamKey = process.env.SARVAM_API_KEY;
+// Force zero-key mode so offline smoke tests never spend live quota or depend on external network.
+process.env.SARVAM_API_KEY = '';
 const server = http.createServer(app);
 
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -72,7 +76,11 @@ try {
       decisions: {
         create: async (payload) => {
           assert.equal(payload.model, 'sarvam-prism');
-          assert.ok(payload.questions.directness && payload.questions.pressure_recovery);
+          assert.equal(typeof payload.state, 'object');
+          assert.ok(payload.questions.directness?.instructions && !payload.questions.directness?.instruction);
+          assert.ok(payload.questions.structure?.instructions && !payload.questions.structure?.instruction);
+          assert.ok(payload.questions.filler_control?.instructions && !payload.questions.filler_control?.instruction);
+          assert.ok(payload.questions.pressure_recovery?.instructions && !payload.questions.pressure_recovery?.instruction);
           return {
             model: 'sarvam-prism',
             answers: {
@@ -107,8 +115,9 @@ try {
           polledId = jobId;
           return { job_id: jobId, status: 'completed' };
         },
-        getResults: async (jobId) => {
+        getResults: async (jobId, opts) => {
           assert.equal(jobId, 'job_doc_123');
+          assert.equal(opts, undefined);
           return {
             usage: { pages_processed: 1 },
             documents: [
@@ -161,7 +170,7 @@ try {
         createVoice: async () => ({ status: 'success', data: { voice_id: 'vc_test_99', status: 'saved' } }),
         convert: async ({ voice_id }) => {
           assert.equal(voice_id, 'vc_test_99');
-          return { audios: [loudWav.toString('base64')] };
+          return { audio_b64: loudWav.toString('base64'), audio: loudWav.toString('base64'), request_id: 'req_vc_1' };
         },
         deleteVoice: async (id) => {
           assert.equal(id, 'vc_test_99');
@@ -172,6 +181,31 @@ try {
   });
   assert.equal(mockClone.cloned, true);
   assert.equal(voiceDeleted, true);
+
+  // 5b. Bulbul v4 Pro >500 char chunking test (splits cleanly across sentence boundaries)
+  const proCalls = [];
+  const longProScript = `${'We cut API p95 latency cleanly by 42 percent across checkout nodes. '.repeat(9)}`;
+  assert.ok(longProScript.length > 500);
+  const proChunkRes = await synthesizeSpeechSarvam({
+    apiKey: 'mock_key',
+    text: longProScript,
+    languageCode: 'en-IN',
+    model: 'bulbul:v4-pro',
+    speaker: 'aparna_en_companion',
+    clientOverride: {
+      textToSpeech: {
+        convert: async (req) => {
+          proCalls.push(req);
+          assert.equal(req.model, 'bulbul:v4-pro');
+          assert.ok(req.text.length <= 500, `Chunk exceeded 500 chars: ${req.text.length}`);
+          return { request_id: `req_${proCalls.length}`, audios: [loudWav.toString('base64')] };
+        },
+      },
+    },
+  });
+  assert.ok(proCalls.length >= 2);
+  assert.equal(proChunkRes.model, 'bulbul:v4-pro');
+  assert.ok(proChunkRes.audioBase64.length > 50);
 
   // 6. WAV 25s splitting works cleanly for >30s recordings
   const longWav = buildSyntheticSilenceWav(34, 16000);
@@ -255,5 +289,8 @@ try {
     dictionaryCount: pdfData.dictionaryContext.length,
   });
 } finally {
+  if (savedSarvamKey !== undefined) {
+    process.env.SARVAM_API_KEY = savedSarvamKey;
+  }
   server.close();
 }

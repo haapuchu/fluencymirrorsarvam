@@ -214,7 +214,7 @@ export function ScenarioSetup({
                 </span>
                 <span>
                   <strong className="text-zinc-950">
-                    {hasSarvamKey ? 'Saaras v4 + Bulbul v4 Pro' : 'Zero-Key Deterministic Mode'}
+                    {hasSarvamKey ? "Saaras v4 + Sarvam's Latest TTS" : 'Zero-Key Deterministic Mode'}
                   </strong>
                 </span>
                 <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">

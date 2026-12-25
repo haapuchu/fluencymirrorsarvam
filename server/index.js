@@ -222,7 +222,8 @@ export function createApp() {
         return res.status(400).json({ error: 'KEY_NOT_SET', message: 'Sarvam API key required for pronunciation dictionaries.' });
       }
       const entries = req.body?.entries || {};
-      const result = await createPronunciationDictSarvam({ apiKey, entries });
+      const languageCode = req.body?.languageCode || 'en-IN';
+      const result = await createPronunciationDictSarvam({ apiKey, entries, languageCode });
       return res.json(result);
     } catch (err) {
       return res.status(500).json({
@@ -263,6 +264,14 @@ export function createApp() {
       if (fileBase64) {
         const buffer = Buffer.from(fileBase64, 'base64');
         const isImage = /^image\//i.test(contentType) || /\.(png|jpe?g|webp)$/i.test(filename);
+        const isPdf = /pdf/i.test(contentType) || /\.pdf$/i.test(filename);
+
+        if (!isImage && isPdf && !buffer.subarray(0, 1024).toString('latin1').includes('%PDF-')) {
+          return res.status(400).json({
+            error: 'INVALID_PDF',
+            message: 'Unable to read this PDF file. Please verify it is a valid PDF or paste text below.',
+          });
+        }
 
         if (apiKey) {
           const docRes = await parseDocumentSarvam({

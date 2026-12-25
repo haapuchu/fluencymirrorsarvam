@@ -2,7 +2,7 @@
 
 **Speak clearly under pressure. Train your spoken clarity in 90 seconds a day.**
 
-Targeted for **Resolution 04 — Learn a New Skill** (with interactive **Bulbul v4 Pro** live interruptions and follow-up probes) in the Sarvam AI Year-End Hackathon (Dec 25–30, 2026).
+Targeted for **Resolution 04 — Learn a New Skill** alongside **Beta Testers** (powered by **Sarvam's latest TTS model** for live interruptions and follow-up probes) in the Sarvam AI Year-End Hackathon (Dec 25–30, 2026).
 
 ---
 
@@ -10,7 +10,7 @@ Targeted for **Resolution 04 — Learn a New Skill** (with interactive **Bulbul 
 
 1. **Blind Capture (45s):** Records 16 kHz mono PCM WAV via `AudioWorklet` while live words remain hidden, preventing mid-sentence self-editing. Supports Hostel Whisper Mode (`3.2x` microphone gain) and real-time `>1.2s` silence freeze logging.
 2. **Diagnostic Mirror + Hear Your Crisp Self:** Renders a clickable 64-bar waveform highlighting fillers, code-mix crutches, and silence freezes, with **3-Second Stumble Replay** and **Sarvam Instant Voice Cloning** so speakers hear their tightened 30-second version delivered cleanly in their own voice (with automatic fallback to `bulbul:v4-flash`).
-3. **Attempt 2 Re-Speak Delta:** Speakers re-deliver from 3 evidence-grounded **Anchor Beats** (`LEAD`, `PROOF`, `IMPACT`) with optional **"Cut Me Off"** interruptions via `bulbul:v4-pro` + `sarvam-105b-conversations`, then verify progress with calibrated **Sarvam Prism** rubric scores (`POST /v2/systemone`).
+3. **Attempt 2 Re-Speak Delta:** Speakers re-deliver from 3 evidence-grounded **Anchor Beats** (`LEAD`, `PROOF`, `IMPACT`) with optional **"Cut Me Off"** interruptions via Sarvam's latest expressive TTS model + `sarvam-105b-conversations`, then verify progress with calibrated **Sarvam Prism** rubric scores (`POST /v2/systemone`).
 
 ---
 
@@ -22,7 +22,7 @@ All six Sarvam AI capabilities are integrated in [`server/lib/sarvam.js`](server
 |---|---|---|
 | **`saaras:v4`** | `client.speechToText.transcribe` (`mode: 'verbatim'` + `codemix`, `timestamp_granularity: 'word'`, up to 50 `keyterms`) | Captures verbatim crutches & word timestamps across 11+ Indian languages and English; chunks >25s WAVs automatically. |
 | **Instant Voice Cloning (Beta)** | `client.voiceCloning.createVoice` + `convert` + `deleteVoice` | Clones the speaker's cleanest Attempt 1 WAV slice to generate **Hear Your Crisp Self**, falling back to `bulbul:v4-flash` when clips fail quality checks. |
-| **`bulbul:v4-pro` / `bulbul:v4-flash`** | `client.textToSpeech.convert` & `convertStream` (`speaker`, `pace`, `pitch`, `loudness`) | Powers live **"Cut Me Off"** interruptions and spoken counterpart follow-up probes with v4 persona speaker IDs (`simran_en_customer`, etc.). |
+| **Bulbul (`bulbul:v4-flash` & Sarvam's latest TTS model Beta)** | `client.textToSpeech.convert` & `convertStream` (`speaker`, `pace`, `pitch`, `loudness`) | Powers live **"Cut Me Off"** interruptions and spoken counterpart follow-up probes with v4 persona speaker IDs (`simran_en_customer`, etc.). |
 | **`sarvam-105b` & `sarvam-105b-conversations`** | `client.chat.completions` (`reasoning_effort: null`, `max_tokens: 2048`) | Generates structured coaching diagnostics, 3 Anchor Beats, 30s tightened script, document-tailored drills, and low-latency live interruptions. |
 | **Sarvam Prism** | `client.decisions.create` (`POST /v2/systemone`, `model: 'sarvam-prism'`) | Computes calibrated rubric scores across `directness`, `structure`, `filler_control`, and `pressure_recovery`. |
 | **Document AI (Sarvam Vision)** | `client.docAi.parse` -> positional `getStatus(job_id)` -> `getResults(job_id)` | Extracts text from PDF resumes, pitch decks, and scanned note images into 50 `saaras:v4` `keyterms` and 3 custom drills. |

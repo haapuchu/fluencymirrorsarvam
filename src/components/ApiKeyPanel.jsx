@@ -144,7 +144,7 @@ export function ApiKeyPanel({
             onChange={(e) => onChange({ ...settings, ttsModel: e.target.value })}
             className="w-full bg-white border border-zinc-200 rounded-lg px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
           >
-            <option value="bulbul:v4-pro">Bulbul v4 Pro (Expressive Preview)</option>
+            <option value="bulbul:v4-pro">Sarvam&apos;s Latest TTS Model (Expressive Beta)</option>
             <option value="bulbul:v4-flash">Bulbul v4 Flash (Low Latency)</option>
           </select>
         </div>

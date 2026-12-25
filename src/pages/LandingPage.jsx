@@ -677,7 +677,7 @@ export function LandingPage({ onNavigateApp }) {
                       </div>
 
                       <div className="fm-blind-nudge">
-                        <span><strong>Bulbul v4 Pro:</strong> &ldquo;Give me the exact number first.&rdquo;</span>
+                        <span><strong>Sarvam Latest TTS:</strong> &ldquo;Give me the exact number first.&rdquo;</span>
                         <span style={{ fontFamily: 'var(--font-mono)', fontSize: '12px' }}>Cut Me Off</span>
                       </div>
                     </div>
@@ -743,12 +743,12 @@ export function LandingPage({ onNavigateApp }) {
                     <span className="fm-card-badge" aria-hidden="true">
                       <img className="ic ic-20" src="/assets/icons/bulbul.svg" alt="" width="20" height="20" loading="lazy" />
                     </span>
-                    <h3>Bulbul v4 Pro &ldquo;Cut Me Off&rdquo;</h3>
+                    <h3>Expressive &ldquo;Cut Me Off&rdquo; Coaching</h3>
                   </div>
                   <p>Audibly interrupts after 15s of preamble or a 2.4s stall, and speaks follow-up counterpart probes aloud.</p>
                 </div>
                 <div className="fm-card-meta">
-                  <span className="fm-card-pill">bulbul:v4-pro</span>
+                  <span className="fm-card-pill">Sarvam&apos;s Latest TTS (Beta)</span>
                   <span className="fm-card-pill">13 v4 Personas</span>
                 </div>
               </article>

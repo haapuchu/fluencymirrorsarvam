@@ -3,14 +3,15 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Voice-first spoken clarity coach powered natively by Sarvam AI (Saaras v4, Instant Voice Cloning, Bulbul v4 Pro/Flash, Sarvam 105B, Sarvam Prism, and Document AI)",
+  "description": "Voice-first spoken clarity coach powered natively by Sarvam AI (Saaras v4, Instant Voice Cloning, Bulbul TTS + Sarvam's latest TTS model, Sarvam 105B, Sarvam Prism, and Document AI)",
   "scripts": {
     "dev": "concurrently \"node server/index.js\" \"vite\"",
     "dev:server": "node server/index.js",
     "dev:client": "vite",
     "build": "vite build",
     "start": "node server/index.js",
-    "test:smoke": "node server/smoke.test.js"
+    "test:smoke": "node server/smoke.test.js",
+    "test:live": "node server/live-check.mjs"
   },
   "dependencies": {
     "animejs": "^4.5.0",
@@ -18,7 +19,7 @@
     "express": "^4.21.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "sarvamai": "^1.1.25"
+    "sarvamai": "^1.1.27-alpha.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",

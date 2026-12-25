@@ -101,7 +101,10 @@ export function resolveSarvamKey(req) {
 
 export function createSarvamClient(apiKey) {
   if (!apiKey) return null;
-  return new SarvamAIClient({ apiSubscriptionKey: apiKey });
+  return new SarvamAIClient({
+    apiSubscriptionKey: apiKey,
+    timeoutInSeconds: 90,
+  });
 }
 
 export function normalizeSttLanguage(code = 'en-IN') {
@@ -304,26 +307,44 @@ export async function synthesizeSpeechSarvam({
 
   for (const m of tryModels) {
     try {
-      const payload = {
-        text: cleanText,
-        language_code: ttsLang,
-        model: m,
-        speaker: v4Speaker,
-        pace: safePace,
-        pitch: safePitch,
-        loudness: safeLoud,
-        speech_sample_rate: 22050,
-        enable_preprocessing: true,
-        ...(dictId ? { dict_id: dictId } : {}),
-      };
-      const res = await client.textToSpeech.convert(payload);
-      const audioBase64 = Array.isArray(res?.audios) ? res.audios[0] : null;
-      if (audioBase64) {
+      const chunks = m === 'bulbul:v4-pro' ? splitIntoSentenceChunks(cleanText, 450) : [cleanText];
+      const wavParts = [];
+      const warnings = [];
+      let lastRequestId = null;
+
+      for (const seg of chunks) {
+        const payload = {
+          text: seg,
+          language_code: ttsLang,
+          model: m,
+          speaker: v4Speaker,
+          pace: safePace,
+          pitch: safePitch,
+          loudness: safeLoud,
+          speech_sample_rate: 22050,
+          ...(m === 'bulbul:v4-flash' ? { enable_preprocessing: true } : {}),
+          ...(dictId ? { dict_id: dictId } : {}),
+        };
+        const res = await client.textToSpeech.convert(payload);
+        if (Array.isArray(res?.warnings) && res.warnings.length) {
+          warnings.push(...res.warnings);
+        }
+        if (res?.request_id) lastRequestId = res.request_id;
+        const b64 = Array.isArray(res?.audios) ? res.audios[0] : null;
+        if (b64) {
+          wavParts.push(Buffer.from(b64, 'base64'));
+        }
+      }
+
+      if (wavParts.length > 0) {
+        const merged = wavParts.length === 1 ? wavParts[0] : concatWavBuffers(wavParts);
         return {
-          audioBase64,
+          audioBase64: merged.toString('base64'),
           mimeType: 'audio/wav',
           model: m,
           speaker: v4Speaker,
+          requestId: lastRequestId,
+          ...(warnings.length ? { warnings } : {}),
           fallbackFromPro: model === 'bulbul:v4-pro' && m !== 'bulbul:v4-pro',
         };
       }
@@ -359,15 +380,22 @@ export async function streamSpeechSarvam({
   const client = createSarvamClient(apiKey);
   if (!client) throw new Error('KEY_NOT_SET');
 
+  const cleanStreamText = String(text || '').trim().slice(0, 3400);
+  if (!cleanStreamText) {
+    throw new Error('TTS stream text cannot be empty.');
+  }
+
   const ttsLang = normalizeTtsLanguage(languageCode);
   const v4Speaker = normalizeV4Speaker(speaker);
-  const tryModels = model === 'bulbul:v4-pro' ? ['bulbul:v4-pro', 'bulbul:v4-flash'] : ['bulbul:v4-flash'];
+  // bulbul:v4-pro rejects single requests > 500 characters; auto-select flash for longer stream scripts
+  const canUsePro = model === 'bulbul:v4-pro' && cleanStreamText.length <= 490;
+  const tryModels = canUsePro ? ['bulbul:v4-pro', 'bulbul:v4-flash'] : ['bulbul:v4-flash'];
   let lastErr = null;
 
   for (const m of tryModels) {
     try {
       const response = await client.textToSpeech.convertStream({
-        text: String(text || '').trim().slice(0, 3400),
+        text: m === 'bulbul:v4-pro' ? cleanStreamText.slice(0, 490) : cleanStreamText,
         language_code: ttsLang,
         model: m,
         speaker: v4Speaker,
@@ -376,7 +404,7 @@ export async function streamSpeechSarvam({
         loudness: Math.max(0.1, Math.min(2.5, Number(loudness) || 1.05)),
         speech_sample_rate: 16000,
         output_audio_codec: 'mp3',
-        enable_preprocessing: true,
+        ...(m === 'bulbul:v4-flash' ? { enable_preprocessing: true } : {}),
         ...(dictId ? { dict_id: dictId } : {}),
       });
       return { response, model: m, speaker: v4Speaker };
@@ -420,7 +448,7 @@ export async function cloneAndSpeakSarvam({
   fallbackSpeaker = 'simran_en_customer',
   clientOverride = null,
 }) {
-  const cleanText = String(text || '').trim().slice(0, 1200);
+  const cleanText = String(text || '').trim().slice(0, 980);
   if (!cleanText) {
     throw new Error('Tightened script is empty; nothing to synthesize.');
   }
@@ -496,7 +524,7 @@ export async function cloneAndSpeakSarvam({
       remove_background_noise: true,
     });
 
-    voiceId = created?.data?.voice_id;
+    voiceId = created?.data?.voice_id ?? created?.data?.voiceId;
     if (!voiceId) {
       throw new Error('Voice creation returned no voice_id');
     }
@@ -508,8 +536,14 @@ export async function cloneAndSpeakSarvam({
         voice_id: voiceId,
         text: seg,
         language_code: cloneLang,
+        output_audio_codec: 'wav',
+        speech_sample_rate: 16000,
       });
-      const b64 = Array.isArray(convRes?.audios) ? convRes.audios[0] : null;
+      const b64 =
+        convRes?.audio_b64 ??
+        convRes?.audioB64 ??
+        convRes?.audio ??
+        (Array.isArray(convRes?.audios) ? convRes.audios[0] : null);
       if (b64) {
         wavParts.push(Buffer.from(b64, 'base64'));
       }
@@ -582,7 +616,8 @@ export async function chatSarvam({
   };
 
   const res = await client.chat.completions(payload);
-  return res?.choices?.[0]?.message?.content || '';
+  const message = res?.choices?.[0]?.message;
+  return message?.content ?? message?.reasoning_content ?? '';
 }
 
 /**
@@ -605,7 +640,7 @@ export async function scoreWithSarvamPrism({
   }
 
   try {
-    const prismState = JSON.stringify({
+    const prismState = {
       prompt,
       scenario_category: category,
       duration_sec: stats.durationSec,
@@ -614,7 +649,7 @@ export async function scoreWithSarvamPrism({
       silence_freezes_over_1_2s: stats.freezeCount,
       raw_verbatim_transcript: String(rawTranscript || '').slice(0, 2500),
       cleaned_transcript: String(cleanedTranscript || '').slice(0, 2500),
-    });
+    };
 
     const response = await client.decisions.create({
       model: 'sarvam-prism',
@@ -622,7 +657,7 @@ export async function scoreWithSarvamPrism({
       questions: {
         directness: {
           type: 'score',
-          instruction: 'Did the speaker deliver the core answer clearly within the first 5 seconds?',
+          instructions: 'Did the speaker deliver the core answer clearly within the first 5 seconds?',
           criteria: [
             '1 - Long rambling preamble or greetings; point delayed over 15s',
             '2 - Noticeable preamble before core answer (>8s)',
@@ -633,7 +668,7 @@ export async function scoreWithSarvamPrism({
         },
         structure: {
           type: 'score',
-          instruction: 'How structured is the spoken answer (opening lead, concrete evidence, clear close)?',
+          instructions: 'How structured is the spoken answer (opening lead, concrete evidence, clear close)?',
           criteria: [
             '1 - Disjointed fragments with no coherent thread',
             '2 - Loosely connected thoughts without clear proof',
@@ -644,7 +679,7 @@ export async function scoreWithSarvamPrism({
         },
         filler_control: {
           type: 'score',
-          instruction: 'How clean is the speech delivery regarding fillers ("like", "basically", "uh") and code-mix crutches ("matlab", "toh", "yaar")?',
+          instructions: 'How clean is the speech delivery regarding fillers ("like", "basically", "uh") and code-mix crutches ("matlab", "toh", "yaar")?',
           criteria: [
             '1 - Heavy continuous fillers (>12 per minute)',
             '2 - Frequent crutch words disrupting clarity (7-12 per minute)',
@@ -655,7 +690,7 @@ export async function scoreWithSarvamPrism({
         },
         pressure_recovery: {
           type: 'noul',
-          instruction: 'Did the speaker recover smoothly after any silence freeze or hesitation without losing their train of thought?',
+          instructions: 'Did the speaker recover smoothly after any silence freeze or hesitation without losing their train of thought?',
         },
       },
     });
@@ -770,7 +805,8 @@ export async function parseDocumentSarvam({
       throw new Error(`Document AI job ended with status: ${jobStatus}`);
     }
 
-    const results = await client.docAi.getResults(jobId, { format: 'json' });
+    // Leave `format` omitted: per Doc AI docs, passing format="json" when output_format="md" returns 400.
+    const results = await client.docAi.getResults(jobId);
     const extractedParts = [];
     for (const doc of results?.documents || []) {
       for (const page of doc?.pages || []) {
@@ -807,12 +843,42 @@ export async function parseDocumentSarvam({
   }
 }
 
-export async function createPronunciationDictSarvam({ apiKey, entries = {} }) {
-  const client = createSarvamClient(apiKey);
-  if (!client) throw new Error('KEY_NOT_SET');
-  return client.pronunciationDictionary.create({
-    dictionary: entries,
+export async function createPronunciationDictSarvam({
+  apiKey,
+  entries = {},
+  languageCode = 'en-IN',
+}) {
+  if (!apiKey) throw new Error('KEY_NOT_SET');
+
+  const payload =
+    entries && typeof entries === 'object' && entries.pronunciations
+      ? entries
+      : {
+          pronunciations: {
+            [normalizeTtsLanguage(languageCode)]: entries || {},
+          },
+        };
+
+  // Official workaround: Node SDK currently omits application/json on the multipart file part.
+  const form = new FormData();
+  form.append(
+    'file',
+    new Blob([JSON.stringify(payload)], { type: 'application/json' }),
+    'dict.json'
+  );
+
+  const response = await fetch(`${SARVAM_API_BASE}/text-to-speech/pronunciation-dictionary`, {
+    method: 'POST',
+    headers: { 'api-subscription-key': apiKey },
+    body: form,
   });
+
+  if (!response.ok) {
+    const errBody = await response.text().catch(() => '');
+    throw new Error(`Pronunciation dictionary error (${response.status}): ${errBody.slice(0, 160)}`);
+  }
+
+  return response.json();
 }
 
 export { extractLocalResumeContext };
