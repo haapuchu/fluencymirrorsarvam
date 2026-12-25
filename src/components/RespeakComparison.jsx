@@ -49,9 +49,31 @@ export function RespeakComparison({ attempt1, attempt2, onCreateShareCard }) {
     },
   ];
 
+  const prism1 = attempt1?.prism || {};
+  const prism2 = attempt2?.prism || {};
+  const rubricDims = [
+    {
+      label: 'Directness',
+      v1: Number(prism1?.directness?.score || 0),
+      v2: Number(prism2?.directness?.score || 0),
+    },
+    {
+      label: 'Structure',
+      v1: Number(prism1?.structure?.score || 0),
+      v2: Number(prism2?.structure?.score || 0),
+    },
+    {
+      label: 'Filler Control',
+      v1: Number(prism1?.filler_control?.score || 0),
+      v2: Number(prism2?.filler_control?.score || 0),
+    },
+  ];
+  const rec1 = Boolean(prism1?.pressure_recovery?.recovered);
+  const rec2 = Boolean(prism2?.pressure_recovery?.recovered);
+
   return (
-    <div className="card p-4 sm:p-5 mb-4 sm:mb-5 fade-in border-zinc-300 min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3 sm:mb-4">
+    <div className="card p-4 sm:p-5 mb-4 sm:mb-5 fade-in border-zinc-300 min-w-0 space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="badge bg-zinc-900 text-white">Re-Speak Delta</span>
           <span className="text-xs sm:text-sm font-semibold text-zinc-900">
@@ -86,6 +108,42 @@ export function RespeakComparison({ attempt1, attempt2, onCreateShareCard }) {
             </div>
           </div>
         ))}
+      </div>
+
+      {/* Calibrated Sarvam Prism 4-Dimension Rubric Comparison */}
+      <div className="pt-2.5 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
+          Sarvam Prism Rubric
+        </span>
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          {rubricDims.map((d) => {
+            const diff = Number((d.v2 - d.v1).toFixed(1));
+            return (
+              <div
+                key={d.label}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-zinc-200/90 tabular-nums"
+              >
+                <span className="text-zinc-500">{d.label}:</span>
+                <span className="font-mono text-zinc-600">{d.v1.toFixed(1)}</span>
+                <span className="text-zinc-400">-&gt;</span>
+                <span className="font-mono font-semibold text-zinc-950">{d.v2.toFixed(1)}</span>
+                {diff !== 0 && (
+                  <span className={`text-[10px] font-semibold ${diff > 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                    ({diff > 0 ? `+${diff}` : diff})
+                  </span>
+                )}
+              </div>
+            );
+          })}
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-zinc-200/90">
+            <span className="text-zinc-500">Recovery:</span>
+            <span className="font-mono text-zinc-600">{rec1 ? 'Yes' : 'Stalled'}</span>
+            <span className="text-zinc-400">-&gt;</span>
+            <span className={`font-semibold ${rec2 ? 'text-emerald-700' : 'text-amber-700'}`}>
+              {rec2 ? 'Recovered' : 'Needs Cue'}
+            </span>
+          </div>
+        </div>
       </div>
     </div>
   );

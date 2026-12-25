@@ -52,13 +52,51 @@ function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function findWordTimestamp(wordTimestamps = [], charOffset, fullText) {
+function bareWord(w = '') {
+  return String(w || '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, '');
+}
+
+function findWordTimestamp(wordTimestamps = [], charOffset, fullText, matchedWord = '', occurrenceIdx = 0) {
   if (!Array.isArray(wordTimestamps) || wordTimestamps.length === 0) return null;
+  const words = fullText.trim().split(/\s+/).filter(Boolean);
+  const totalWords = Math.max(words.length, 1);
   const prefixWords = fullText.slice(0, charOffset).trim().split(/\s+/).filter(Boolean).length;
-  const idx = Math.min(wordTimestamps.length - 1, Math.max(0, prefixWords));
-  const entry = wordTimestamps[idx];
-  if (entry && typeof entry.start === 'number' && Number.isFinite(entry.start)) {
-    return Number(entry.start.toFixed(1));
+  const target = bareWord(matchedWord);
+
+  // When timestamps cover most words in the transcript (real Saaras v4 word output),
+  // match inside a small index window around prefixWords before falling back to index lookup.
+  if (wordTimestamps.length >= totalWords * 0.65) {
+    const startIdx = Math.max(0, prefixWords - 3);
+    const endIdx = Math.min(wordTimestamps.length - 1, prefixWords + 3);
+    if (target) {
+      for (let i = startIdx; i <= endIdx; i += 1) {
+        const entry = wordTimestamps[i];
+        if (entry && bareWord(entry.text) === target && typeof entry.start === 'number' && Number.isFinite(entry.start)) {
+          return Number(entry.start.toFixed(1));
+        }
+      }
+    }
+    const idx = Math.min(wordTimestamps.length - 1, Math.max(0, prefixWords));
+    const entry = wordTimestamps[idx];
+    if (entry && typeof entry.start === 'number' && Number.isFinite(entry.start)) {
+      return Number(entry.start.toFixed(1));
+    }
+    return null;
+  }
+
+  // Sparse sample word timestamps: locate the Nth matching word directly without clamping tails.
+  if (target) {
+    let seen = 0;
+    for (const entry of wordTimestamps) {
+      if (entry && bareWord(entry.text) === target) {
+        if (seen === occurrenceIdx && typeof entry.start === 'number' && Number.isFinite(entry.start)) {
+          return Number(entry.start.toFixed(1));
+        }
+        seen += 1;
+      }
+    }
   }
   return null;
 }
@@ -75,12 +113,16 @@ export function detectCrutchesAndTimestamps(
   const effectiveDuration = Math.max(Number(durationSec) || 15, 5);
 
   const events = [];
+  const seenCounts = new Map();
 
   for (const [term, suggestion] of Object.entries(HINGLISH_MAP)) {
     const regex = new RegExp(`\\b${escapeRegExp(term.replace('_', ' '))}\\b`, 'gi');
     let match;
     while ((match = regex.exec(cleanText)) !== null) {
-      const exactTs = findWordTimestamp(wordTimestamps, match.index, cleanText);
+      const bare = bareWord(match[0]);
+      const occ = seenCounts.get(bare) || 0;
+      seenCounts.set(bare, occ + 1);
+      const exactTs = findWordTimestamp(wordTimestamps, match.index, cleanText, match[0], occ);
       const prefixWords = cleanText.slice(0, match.index).trim().split(/\s+/).filter(Boolean).length;
       const fallbackTs = Number(((prefixWords / totalWords) * effectiveDuration).toFixed(1));
       events.push({
@@ -98,7 +140,10 @@ export function detectCrutchesAndTimestamps(
     const regex = new RegExp(`\\b${escapeRegExp(filler)}\\b`, 'gi');
     let match;
     while ((match = regex.exec(cleanText)) !== null) {
-      const exactTs = findWordTimestamp(wordTimestamps, match.index, cleanText);
+      const bare = bareWord(match[0]);
+      const occ = seenCounts.get(bare) || 0;
+      seenCounts.set(bare, occ + 1);
+      const exactTs = findWordTimestamp(wordTimestamps, match.index, cleanText, match[0], occ);
       const prefixWords = cleanText.slice(0, match.index).trim().split(/\s+/).filter(Boolean).length;
       const fallbackTs = Number(((prefixWords / totalWords) * effectiveDuration).toFixed(1));
       events.push({

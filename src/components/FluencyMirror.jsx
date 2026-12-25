@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { base64ToBlobUrl } from '../audio/wavUtils.js';
 import { getSarvamHeaders } from '../lib/storage.js';
 
@@ -14,6 +14,14 @@ function formatModeLabel(mode) {
   const m = String(mode).toLowerCase();
   if (m.includes('sarvam')) return 'Sarvam 105B + Prism';
   return 'Local Engine';
+}
+
+function formatVoiceEngineLabel(modelId, cloned = false) {
+  if (cloned) return 'Sarvam Instant Voice Clone';
+  if (modelId === 'bulbul:v4-pro') return "Sarvam's Latest TTS";
+  if (modelId === 'bulbul:v4-flash') return 'Bulbul v4 Flash';
+  if (modelId === 'browser-speech') return 'Browser Speech Backup';
+  return modelId || 'Sarvam Coach Voice';
 }
 
 function SpeakerIcon({ size = 13 }) {
@@ -42,6 +50,46 @@ function buildFallbackBars(events, totalDurationSec, count = 64) {
   });
 }
 
+function buildCrispBars(tightenedScript = '', count = 48) {
+  const words = String(tightenedScript || '').trim().split(/\s+/).filter(Boolean);
+  return Array.from({ length: count }, (_, idx) => {
+    const charSeed = words.length ? words[idx % words.length].charCodeAt(0) : 65 + idx;
+    const wave = 0.48 + 0.24 * Math.sin(idx * 0.55 + (charSeed % 5)) + 0.16 * Math.cos(idx * 1.15);
+    return Math.min(0.94, Math.max(0.32, Number(wave.toFixed(2))));
+  });
+}
+
+function normalizeBareWord(token = '') {
+  return String(token || '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, '');
+}
+
+function annotateVerbatimTokens(rawText = '', events = []) {
+  const tokens = String(rawText || '').trim().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return [];
+
+  const crutchEvents = (events || []).filter((e) => e && e.kind !== 'freeze');
+  const queueByWord = new Map();
+  for (const ev of crutchEvents) {
+    const key = normalizeBareWord(ev.word);
+    if (!key) continue;
+    if (!queueByWord.has(key)) queueByWord.set(key, []);
+    queueByWord.get(key).push(ev);
+  }
+
+  return tokens.map((tok, idx) => {
+    const key = normalizeBareWord(tok);
+    const list = key ? queueByWord.get(key) : null;
+    const matchedEvent = list && list.length > 0 ? list.shift() : null;
+    return {
+      key: `${idx}-${key || 'tok'}`,
+      text: tok,
+      event: matchedEvent,
+    };
+  });
+}
+
 const BEAT_STAGES = ['LEAD', 'PROOF', 'IMPACT'];
 
 export function FluencyMirror({
@@ -63,7 +111,9 @@ export function FluencyMirror({
   const audioRef = useRef(null);
   const stumbleTimerRef = useRef(null);
   const clonedAudioRef = useRef(null);
+  const cloneUrlRef = useRef('');
   const probeAudioRef = useRef(null);
+  const probeUrlRef = useRef('');
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -86,14 +136,48 @@ export function FluencyMirror({
     model: '',
     notice: '',
   });
+  const [clonePlaying, setClonePlaying] = useState(false);
+  const [cloneTime, setCloneTime] = useState(0);
+  const [cloneDuration, setCloneDuration] = useState(0);
+
   const [probeState, setProbeState] = useState({
     loadingIdx: -1,
     activeIdx: -1,
+    playing: false,
     notice: '',
   });
 
+  const rawTrimmed = (rawTranscript || '').trim();
+  const cleanTrimmed = (cleanedTranscript || '').trim();
   const totalDurationSec = Math.max(audioDuration || Number(analysis?.durationSec) || 26, 5);
   const progressPct = Math.min(100, Math.max(0, (currentTime / totalDurationSec) * 100));
+
+  const scriptWords = String(analysis.tightenedScript || '').split(/\s+/).filter(Boolean).length;
+  const estimatedCrispSec = Math.max(
+    8,
+    Math.min(30, Math.round((scriptWords || 60) / 2.6))
+  );
+  const activeCrispDuration = cloneDuration || estimatedCrispSec;
+  const crispWidthPct = Math.min(100, Math.max(46, Math.round((activeCrispDuration / totalDurationSec) * 100)));
+  const crispProgressPct = cloneState.audioUrl
+    ? Math.min(100, Math.max(0, (cloneTime / Math.max(activeCrispDuration, 1)) * 100))
+    : 0;
+  const timeSavedSec = Math.max(0, Math.round(totalDurationSec - activeCrispDuration));
+
+  const crispBars = useMemo(
+    () => buildCrispBars(analysis?.tightenedScript, 48),
+    [analysis?.tightenedScript]
+  );
+
+  const annotatedTokens = useMemo(
+    () => annotateVerbatimTokens(rawTrimmed, analysis?.events),
+    [rawTrimmed, analysis?.events]
+  );
+
+  const freezeEvents = useMemo(
+    () => (analysis?.events || []).filter((ev) => ev.kind === 'freeze'),
+    [analysis?.events]
+  );
 
   useEffect(() => {
     setIsPlaying(false);
@@ -103,12 +187,27 @@ export function FluencyMirror({
     setHoverTime(null);
     setHoveredEventId(null);
     setStumbleNotice('');
+    setClonePlaying(false);
+    setCloneTime(0);
+    setCloneDuration(0);
+    if (cloneUrlRef.current) {
+      URL.revokeObjectURL(cloneUrlRef.current);
+      cloneUrlRef.current = '';
+    }
     setCloneState({ loading: false, audioUrl: '', cloned: false, model: '', notice: '' });
   }, [audioUrl, analysis]);
 
   useEffect(() => {
     return () => {
       if (stumbleTimerRef.current) clearTimeout(stumbleTimerRef.current);
+      if (cloneUrlRef.current) {
+        URL.revokeObjectURL(cloneUrlRef.current);
+        cloneUrlRef.current = '';
+      }
+      if (probeUrlRef.current) {
+        URL.revokeObjectURL(probeUrlRef.current);
+        probeUrlRef.current = '';
+      }
       if (window.speechSynthesis) window.speechSynthesis.cancel();
     };
   }, []);
@@ -159,11 +258,19 @@ export function FluencyMirror({
     };
   }, [audioUrl, analysis]);
 
+  const pauseCrispAudio = () => {
+    if (clonedAudioRef.current && !clonedAudioRef.current.paused) {
+      clonedAudioRef.current.pause();
+      setClonePlaying(false);
+    }
+  };
+
   const handleScrub = (sec, eventId = null, window3Sec = false) => {
     const rawTs = Number(sec) || 0;
     const startSec = window3Sec ? Math.max(0, rawTs - 1.5) : Math.max(0, rawTs);
     const targetSec = Math.min(totalDurationSec, startSec);
 
+    pauseCrispAudio();
     if (eventId !== null) setActiveEventId(eventId);
     setCurrentTime(targetSec);
     if (stumbleTimerRef.current) clearTimeout(stumbleTimerRef.current);
@@ -207,6 +314,7 @@ export function FluencyMirror({
   const togglePlayPause = () => {
     if (!audioRef.current || !audioUrl) return;
     if (stumbleTimerRef.current) clearTimeout(stumbleTimerRef.current);
+    pauseCrispAudio();
     if (audioRef.current.paused) {
       audioRef.current.playbackRate = playbackRate;
       audioRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
@@ -229,11 +337,46 @@ export function FluencyMirror({
     handleScrub(Number((ratio * totalDurationSec).toFixed(1)), null, false);
   };
 
+  const handleTrackKeyDown = (e) => {
+    if (!audioUrl) return;
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      skipBy(2);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      skipBy(-2);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      handleScrub(0, null, false);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      handleScrub(totalDurationSec, null, false);
+    } else if (e.key === ' ') {
+      e.preventDefault();
+      togglePlayPause();
+    }
+  };
+
   const handleTrackMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
     if (!rect.width) return;
     const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
     setHoverTime(Number((ratio * totalDurationSec).toFixed(1)));
+  };
+
+  const handleCrispTrackClick = (e) => {
+    if (!cloneState.audioUrl || !clonedAudioRef.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width) return;
+    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const target = Number((ratio * activeCrispDuration).toFixed(1));
+    if (audioRef.current && !audioRef.current.paused) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    }
+    clonedAudioRef.current.currentTime = target;
+    setCloneTime(target);
+    clonedAudioRef.current.play().then(() => setClonePlaying(true)).catch(() => {});
   };
 
   const speakBrowser = (text) => {
@@ -247,9 +390,21 @@ export function FluencyMirror({
 
   const handleHearCrispSelf = async () => {
     if (cloneState.loading) return;
+    if (audioRef.current && !audioRef.current.paused) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    }
+
     if (cloneState.audioUrl && clonedAudioRef.current) {
-      clonedAudioRef.current.currentTime = 0;
-      clonedAudioRef.current.play().catch(() => {});
+      if (clonedAudioRef.current.paused) {
+        if (clonedAudioRef.current.currentTime >= Math.max(0, activeCrispDuration - 0.3)) {
+          clonedAudioRef.current.currentTime = 0;
+        }
+        clonedAudioRef.current.play().then(() => setClonePlaying(true)).catch(() => {});
+      } else {
+        clonedAudioRef.current.pause();
+        setClonePlaying(false);
+      }
       return;
     }
 
@@ -260,7 +415,7 @@ export function FluencyMirror({
         headers: getSarvamHeaders(settings),
         body: JSON.stringify({
           audioBase64: audioBase64 || '',
-          text: analysis?.tightenedScript || cleanedTranscript || rawTranscript,
+          text: analysis?.tightenedScript || cleanTrimmed || rawTrimmed,
           languageCode: settings?.languageCode || 'en-IN',
           speaker: settings?.speaker || 'simran_en_customer',
         }),
@@ -270,6 +425,8 @@ export function FluencyMirror({
 
       if (data.audioBase64) {
         const url = base64ToBlobUrl(data.audioBase64, data.mimeType || 'audio/wav');
+        if (cloneUrlRef.current) URL.revokeObjectURL(cloneUrlRef.current);
+        cloneUrlRef.current = url;
         setCloneState({
           loading: false,
           audioUrl: url,
@@ -277,7 +434,12 @@ export function FluencyMirror({
           model: data.model || 'sarvam-voice-cloning',
           notice: data.notice || '',
         });
-        setTimeout(() => clonedAudioRef.current?.play().catch(() => {}), 60);
+        setTimeout(() => {
+          clonedAudioRef.current
+            ?.play()
+            .then(() => setClonePlaying(true))
+            .catch(() => {});
+        }, 60);
       } else {
         setCloneState({
           loading: false,
@@ -301,7 +463,13 @@ export function FluencyMirror({
   };
 
   const handlePlayProbe = async (qText, idx) => {
-    setProbeState({ loadingIdx: idx, activeIdx: -1, notice: '' });
+    if (probeState.activeIdx === idx && probeState.playing && probeAudioRef.current) {
+      probeAudioRef.current.pause();
+      setProbeState((prev) => ({ ...prev, playing: false }));
+      return;
+    }
+
+    setProbeState({ loadingIdx: idx, activeIdx: -1, playing: false, notice: '' });
     try {
       const res = await fetch('/api/sarvam/tts', {
         method: 'POST',
@@ -317,29 +485,34 @@ export function FluencyMirror({
       const data = await res.json();
       if (data.audioBase64 && probeAudioRef.current) {
         const url = base64ToBlobUrl(data.audioBase64, data.mimeType || 'audio/wav');
+        if (probeUrlRef.current) URL.revokeObjectURL(probeUrlRef.current);
+        probeUrlRef.current = url;
         probeAudioRef.current.src = url;
-        probeAudioRef.current.play().catch(() => {});
-        setProbeState({ loadingIdx: -1, activeIdx: idx, notice: '' });
+        probeAudioRef.current
+          .play()
+          .then(() => setProbeState({ loadingIdx: -1, activeIdx: idx, playing: true, notice: '' }))
+          .catch(() => {
+            setProbeState({ loadingIdx: -1, activeIdx: idx, playing: false, notice: '' });
+            speakBrowser(qText);
+          });
       } else {
         setProbeState({
           loadingIdx: -1,
           activeIdx: idx,
+          playing: false,
           notice: data.notice || 'Zero-key browser voice speaking follow-up probe.',
         });
         speakBrowser(qText);
       }
     } catch {
-      setProbeState({ loadingIdx: -1, activeIdx: idx, notice: '' });
+      setProbeState({ loadingIdx: -1, activeIdx: idx, playing: false, notice: '' });
       speakBrowser(qText);
     }
   };
 
-  const rawTrimmed = (rawTranscript || '').trim();
-  const cleanTrimmed = (cleanedTranscript || '').trim();
   const transcriptsIdentical = Boolean(rawTrimmed && rawTrimmed === cleanTrimmed);
   const wordCount = (cleanTrimmed || rawTrimmed).split(/\s+/).filter(Boolean).length;
   const onTimeTarget = Number(analysis.timeToPointSec) <= 5;
-  const scriptWords = String(analysis.tightenedScript || '').split(/\s+/).filter(Boolean).length;
   const prism = analysis?.prism || {};
 
   const followUpList = (Array.isArray(analysis.tailoredQuestions) && analysis.tailoredQuestions.length > 0
@@ -358,7 +531,11 @@ export function FluencyMirror({
 
   return (
     <div className="space-y-4 sm:space-y-5 fade-in min-w-0">
-      <audio ref={probeAudioRef} className="hidden" />
+      <audio
+        ref={probeAudioRef}
+        onEnded={() => setProbeState((prev) => ({ ...prev, playing: false }))}
+        className="hidden"
+      />
 
       {/* Top Diagnostic Header Card */}
       <div className="card p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 min-w-0">
@@ -411,7 +588,7 @@ export function FluencyMirror({
         </div>
       )}
 
-      {/* Waveform Scrubber inside Sky-Grain Studio Frame */}
+      {/* Stacked Mirror Diff Waveform inside Sky-Grain Studio Frame */}
       <div className="fm-grain-stage rounded-xl sm:rounded-2xl p-2 sm:p-4 min-w-0">
         <div className="card overflow-hidden shadow-md min-w-0">
           <audio
@@ -488,22 +665,40 @@ export function FluencyMirror({
             </div>
           </div>
 
-          <div className="p-3 sm:px-5 sm:py-4 space-y-2.5 bg-white">
-            <div
-              role="slider"
-              tabIndex={0}
-              aria-label="Diagnostic audio waveform timeline"
-              aria-valuemin={0}
-              aria-valuemax={Math.round(totalDurationSec)}
-              aria-valuenow={Math.round(currentTime)}
-              onClick={handleTrackClick}
-              onMouseMove={handleTrackMove}
-              onMouseLeave={() => setHoverTime(null)}
-              className="relative h-16 sm:h-20 rounded-xl bg-zinc-50 border border-zinc-200/90 px-2.5 sm:px-3 py-2 sm:py-2.5 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-            >
-              {(analysis.events || [])
-                .filter((ev) => ev.kind === 'freeze')
-                .map((ev) => {
+          <div className="p-3 sm:px-5 sm:py-4 space-y-3 bg-white">
+            {/* TRACK 1: VERBATIM CAPTURE */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span className="font-semibold uppercase tracking-wide text-zinc-600">
+                  Track 1 · Verbatim Speech ({Math.round(totalDurationSec)}s captured)
+                </span>
+                <div className="flex flex-wrap items-center gap-3 text-zinc-500">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-amber-500" /> Crutch / Filler
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-violet-500" /> Code-Mix
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2 rounded-sm bg-rose-500/80" /> Freeze &gt;1.2s
+                  </span>
+                </div>
+              </div>
+
+              <div
+                role="slider"
+                tabIndex={0}
+                aria-label="Verbatim diagnostic waveform timeline (left/right arrows scrub 2 seconds)"
+                aria-valuemin={0}
+                aria-valuemax={Math.round(totalDurationSec)}
+                aria-valuenow={Math.round(currentTime)}
+                onClick={handleTrackClick}
+                onKeyDown={handleTrackKeyDown}
+                onMouseMove={handleTrackMove}
+                onMouseLeave={() => setHoverTime(null)}
+                className="relative h-16 sm:h-20 rounded-xl bg-zinc-50 border border-zinc-200/90 px-2.5 sm:px-3 py-2 sm:py-2.5 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              >
+                {freezeEvents.map((ev) => {
                   const startPct = Math.min(96, Math.max(0, (Number(ev.timestampSec || 0) / totalDurationSec) * 100));
                   const durPct = Math.min(100 - startPct, Math.max(2.5, ((Number(ev.durationSec) || 1.3) / totalDurationSec) * 100));
                   const isSelected = activeEventId === ev.id || hoveredEventId === ev.id;
@@ -518,115 +713,234 @@ export function FluencyMirror({
                   );
                 })}
 
-              <div className="relative z-10 h-full flex items-center justify-between gap-[2px] sm:gap-[3px] pointer-events-none">
-                {waveBars.map((amp, idx) => {
-                  const barPct = ((idx + 0.5) / waveBars.length) * 100;
-                  const barSec = (barPct / 100) * totalDurationSec;
-                  const played = barPct <= progressPct;
-                  const nearCrutch = (analysis.events || []).find(
-                    (ev) => ev.kind !== 'freeze' && Math.abs(Number(ev.timestampSec || 0) - barSec) <= totalDurationSec / 56
-                  );
-                  const inFreeze = (analysis.events || []).some(
-                    (ev) =>
-                      ev.kind === 'freeze' &&
-                      barSec >= Number(ev.timestampSec || 0) - 0.15 &&
-                      barSec <= Number(ev.timestampSec || 0) + (Number(ev.durationSec) || 1.3)
-                  );
+                <div className="relative z-10 h-full flex items-center justify-between gap-[2px] sm:gap-[3px] pointer-events-none">
+                  {waveBars.map((amp, idx) => {
+                    const barPct = ((idx + 0.5) / waveBars.length) * 100;
+                    const barSec = (barPct / 100) * totalDurationSec;
+                    const played = barPct <= progressPct;
+                    const nearCrutch = (analysis.events || []).find(
+                      (ev) => ev.kind !== 'freeze' && Math.abs(Number(ev.timestampSec || 0) - barSec) <= totalDurationSec / 56
+                    );
+                    const inFreeze = freezeEvents.some(
+                      (ev) =>
+                        barSec >= Number(ev.timestampSec || 0) - 0.15 &&
+                        barSec <= Number(ev.timestampSec || 0) + (Number(ev.durationSec) || 1.3)
+                    );
 
-                  let barColor = played ? 'bg-blue-600' : 'bg-zinc-300/85';
-                  if (inFreeze) barColor = played ? 'bg-rose-500' : 'bg-rose-300/85';
-                  else if (nearCrutch) barColor = played ? 'bg-amber-500' : 'bg-amber-400/90';
+                    let barColor = played ? 'bg-blue-600' : 'bg-zinc-300/85';
+                    if (inFreeze) barColor = played ? 'bg-rose-500' : 'bg-rose-300/85';
+                    else if (nearCrutch) {
+                      barColor =
+                        nearCrutch.kind === 'hinglish'
+                          ? played
+                            ? 'bg-violet-500'
+                            : 'bg-violet-400/90'
+                          : played
+                            ? 'bg-amber-500'
+                            : 'bg-amber-400/90';
+                    }
 
+                    return (
+                      <span
+                        key={idx}
+                        style={{ height: `${Math.round(amp * 100)}%` }}
+                        className={`flex-1 max-w-[4px] rounded-full transition-colors duration-100 ${barColor}`}
+                      />
+                    );
+                  })}
+                </div>
+
+                <div style={{ left: `${progressPct}%` }} className="absolute inset-y-1 w-[2px] -translate-x-1/2 bg-zinc-900 pointer-events-none z-20 transition-[left] duration-75">
+                  <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-zinc-900 shadow-sm" />
+                </div>
+
+                {hoverTime !== null && (
+                  <div style={{ left: `${Math.min(97, Math.max(3, (hoverTime / totalDurationSec) * 100))}%` }} className="hidden sm:block absolute inset-y-1 w-px bg-zinc-400/80 pointer-events-none z-10">
+                    <span className="absolute -top-6 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-zinc-900 text-white text-[10px] font-medium tabular-nums shadow">
+                      {hoverTime}s
+                    </span>
+                  </div>
+                )}
+
+                {(analysis.events || []).map((ev) => {
+                  const pct = Math.min(97, Math.max(3, (Number(ev.timestampSec || 0) / totalDurationSec) * 100));
+                  const isFreeze = ev.kind === 'freeze';
+                  const pinColor = isFreeze
+                    ? 'bg-rose-500'
+                    : ev.kind === 'hinglish'
+                      ? 'bg-violet-500'
+                      : 'bg-amber-500';
+                  const isActive = activeEventId === ev.id || hoveredEventId === ev.id;
                   return (
-                    <span
-                      key={idx}
-                      style={{ height: `${Math.round(amp * 100)}%` }}
-                      className={`flex-1 max-w-[4px] rounded-full transition-colors duration-100 ${barColor}`}
-                    />
+                    <button
+                      key={ev.id}
+                      type="button"
+                      onMouseEnter={() => setHoveredEventId(ev.id)}
+                      onMouseLeave={() => setHoveredEventId(null)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleScrub(ev.timestampSec, ev.id, true);
+                      }}
+                      title={`Replay 3s stumble window around ${ev.timestampSec}s (${ev.word})`}
+                      style={{ left: `${pct}%` }}
+                      className={`absolute -bottom-1.5 -translate-x-1/2 z-30 flex items-center justify-center w-5 h-5 rounded-full transition-transform ${
+                        isActive ? 'scale-125' : 'hover:scale-125'
+                      }`}
+                    >
+                      <span className={`block w-2.5 h-2.5 rounded-full border border-white shadow-sm ${pinColor}`} />
+                    </button>
                   );
                 })}
               </div>
 
-              <div style={{ left: `${progressPct}%` }} className="absolute inset-y-1 w-[2px] -translate-x-1/2 bg-zinc-900 pointer-events-none z-20 transition-[left] duration-75">
-                <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-zinc-900 shadow-sm" />
-              </div>
-
-              {hoverTime !== null && (
-                <div style={{ left: `${Math.min(97, Math.max(3, (hoverTime / totalDurationSec) * 100))}%` }} className="hidden sm:block absolute inset-y-1 w-px bg-zinc-400/80 pointer-events-none z-10">
-                  <span className="absolute -top-6 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-zinc-900 text-white text-[10px] font-medium tabular-nums shadow">
-                    {hoverTime}s
-                  </span>
+              {/* Inline Clickable Verbatim Diff Tokens (Click any crutch or freeze for 3s Stumble Replay) */}
+              {annotatedTokens.length > 0 && (
+                <div className="rounded-lg bg-slate-50/90 border border-zinc-200/80 px-3 py-2 text-xs leading-relaxed">
+                  <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
+                    {annotatedTokens.map((tok) => {
+                      if (!tok.event) {
+                        return (
+                          <span key={tok.key} className="text-zinc-700">
+                            {tok.text}
+                          </span>
+                        );
+                      }
+                      const ev = tok.event;
+                      const isActive = activeEventId === ev.id;
+                      const pillCls =
+                        ev.kind === 'hinglish'
+                          ? 'bg-violet-100 text-violet-900 border-violet-300'
+                          : 'bg-amber-100 text-amber-900 border-amber-300';
+                      return (
+                        <button
+                          key={tok.key}
+                          type="button"
+                          onClick={() => handleScrub(ev.timestampSec, ev.id, true)}
+                          title={`Click to replay 3s window around ${ev.timestampSec}s`}
+                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border font-medium transition-all ${pillCls} ${
+                            isActive ? 'ring-2 ring-zinc-900/30 scale-[1.03]' : 'hover:brightness-95'
+                          }`}
+                        >
+                          <span className="line-through decoration-zinc-500/60">{tok.text}</span>
+                          <span className="text-[10px] font-mono opacity-80">{ev.timestampSec}s</span>
+                        </button>
+                      );
+                    })}
+                    {freezeEvents.map((ev) => (
+                      <button
+                        key={`inline-${ev.id}`}
+                        type="button"
+                        onClick={() => handleScrub(ev.timestampSec, ev.id, true)}
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[11px] font-medium bg-rose-50 text-rose-800 border-rose-200 ${
+                          activeEventId === ev.id ? 'ring-2 ring-rose-500/40' : 'hover:bg-rose-100'
+                        }`}
+                      >
+                        <span>[{ev.durationSec || 1.3}s pause at {ev.timestampSec}s]</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
-
-              {(analysis.events || []).map((ev) => {
-                const pct = Math.min(97, Math.max(3, (Number(ev.timestampSec || 0) / totalDurationSec) * 100));
-                const isFreeze = ev.kind === 'freeze';
-                const isActive = activeEventId === ev.id || hoveredEventId === ev.id;
-                return (
-                  <button
-                    key={ev.id}
-                    type="button"
-                    onMouseEnter={() => setHoveredEventId(ev.id)}
-                    onMouseLeave={() => setHoveredEventId(null)}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleScrub(ev.timestampSec, ev.id, true);
-                    }}
-                    title={`Replay 3s stumble window around ${ev.timestampSec}s (${ev.word})`}
-                    style={{ left: `${pct}%` }}
-                    className={`absolute -bottom-1.5 -translate-x-1/2 z-30 flex items-center justify-center w-5 h-5 rounded-full transition-transform ${
-                      isActive ? 'scale-125' : 'hover:scale-125'
-                    }`}
-                  >
-                    <span
-                      className={`block rounded-full border shadow-sm ${
-                        isFreeze ? 'w-2.5 h-2.5 bg-rose-500 border-white' : 'w-2.5 h-2.5 bg-amber-500 border-white'
-                      }`}
-                    />
-                  </button>
-                );
-              })}
             </div>
 
-            {/* Tightened 30s Target Alignment Bar & "Hear Your Crisp Self" Instant Voice Cloning CTA */}
-            <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-t border-zinc-100">
-              <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-500">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-amber-500" /> Crutch / Filler
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2 rounded-sm bg-rose-500/80" /> Freeze &gt;1.2s
-                </span>
-                <span className="text-zinc-400">Click any pin for 3s Stumble Replay</span>
-              </div>
-
-              <button
-                type="button"
-                disabled={cloneState.loading}
-                onClick={handleHearCrispSelf}
-                className="btn btn-accent btn-sm shrink-0"
-              >
-                <SpeakerIcon size={13} />
-                <span>
-                  {cloneState.loading
-                    ? 'Synthesizing Crisp Self…'
-                    : cloneState.audioUrl
-                      ? 'Replay Your Crisp Self'
-                      : 'Hear Your Crisp Self (Voice Clone)'}
-                </span>
-              </button>
-            </div>
-
-            {(cloneState.audioUrl || cloneState.notice) && (
-              <div className="p-3 rounded-lg bg-emerald-50/50 border border-emerald-200/80 space-y-2">
-                <div className="flex items-center justify-between text-[11px] font-medium text-emerald-900">
-                  <span>{cloneState.notice || 'Tightened 30-second answer ready'}</span>
-                  {cloneState.model && <span className="font-mono text-emerald-700">{cloneState.model}</span>}
+            {/* TRACK 2: STACKED TIGHTENED 30s "CRISP SELF" TRACK */}
+            <div className="pt-2.5 border-t border-zinc-200/80 space-y-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className="font-semibold uppercase tracking-wide text-emerald-800">
+                    Track 2 · Tightened Crisp Self (~{Math.round(activeCrispDuration)}s)
+                  </span>
+                  {timeSavedSec > 0 && (
+                    <span className="badge badge-success">{timeSavedSec}s fluff removed</span>
+                  )}
                 </div>
-                {cloneState.audioUrl && <audio ref={clonedAudioRef} controls src={cloneState.audioUrl} />}
+
+                <button
+                  type="button"
+                  disabled={cloneState.loading}
+                  onClick={handleHearCrispSelf}
+                  className="btn btn-accent btn-sm shrink-0"
+                >
+                  <SpeakerIcon size={13} />
+                  <span>
+                    {cloneState.loading
+                      ? 'Cloning Your Voice…'
+                      : cloneState.audioUrl
+                        ? clonePlaying
+                          ? 'Pause Crisp Self'
+                          : 'Replay Your Crisp Self'
+                        : 'Hear Your Crisp Self (Voice Clone)'}
+                  </span>
+                </button>
               </div>
-            )}
+
+              {/* Proportionally scaled green waveform aligned beneath Track 1 */}
+              <div className="w-full rounded-xl bg-emerald-50/40 border border-emerald-200/80 p-2 sm:p-2.5">
+                <div
+                  role={cloneState.audioUrl ? 'slider' : undefined}
+                  tabIndex={cloneState.audioUrl ? 0 : undefined}
+                  aria-label="Tightened crisp self playback timeline"
+                  onClick={handleCrispTrackClick}
+                  style={{ width: `${crispWidthPct}%` }}
+                  className={`relative h-11 rounded-lg bg-white border border-emerald-200 px-2.5 py-1.5 flex items-center justify-between gap-[2px] ${
+                    cloneState.audioUrl ? 'cursor-pointer' : ''
+                  }`}
+                >
+                  {crispBars.map((amp, idx) => {
+                    const pct = ((idx + 0.5) / crispBars.length) * 100;
+                    const played = cloneState.audioUrl && pct <= crispProgressPct;
+                    return (
+                      <span
+                        key={idx}
+                        style={{ height: `${Math.round(amp * 100)}%` }}
+                        className={`flex-1 max-w-[4px] rounded-full transition-colors ${
+                          played ? 'bg-emerald-600' : 'bg-emerald-400/75'
+                        }`}
+                      />
+                    );
+                  })}
+
+                  {cloneState.audioUrl && (
+                    <div
+                      style={{ left: `${crispProgressPct}%` }}
+                      className="absolute inset-y-1 w-[2px] -translate-x-1/2 bg-emerald-950 pointer-events-none"
+                    />
+                  )}
+                </div>
+
+                <p className="mt-2 text-xs text-zinc-800 leading-relaxed line-clamp-2">
+                  {analysis.tightenedScript}
+                </p>
+              </div>
+
+              {(cloneState.audioUrl || cloneState.notice) && (
+                <div className="p-2.5 rounded-lg bg-emerald-50/60 border border-emerald-200/80 space-y-2 fade-in">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-emerald-900">
+                    <span>{cloneState.notice || 'Tightened 30-second answer ready'}</span>
+                    {cloneState.model && (
+                      <span className="font-mono text-emerald-700">
+                        {formatVoiceEngineLabel(cloneState.model, cloneState.cloned)}
+                      </span>
+                    )}
+                  </div>
+                  <audio
+                    ref={clonedAudioRef}
+                    controls
+                    src={cloneState.audioUrl || undefined}
+                    onTimeUpdate={(e) => setCloneTime(e.currentTarget.currentTime)}
+                    onLoadedMetadata={(e) => {
+                      if (Number.isFinite(e.currentTarget.duration) && e.currentTarget.duration > 0) {
+                        setCloneDuration(e.currentTarget.duration);
+                      }
+                    }}
+                    onPlay={() => setClonePlaying(true)}
+                    onPause={() => setClonePlaying(false)}
+                    onEnded={() => setClonePlaying(false)}
+                    className={cloneState.audioUrl ? '' : 'hidden'}
+                  />
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -681,6 +995,12 @@ export function FluencyMirror({
                   </div>
                 </div>
               ))}
+              <div className="flex items-center justify-between pt-1 text-zinc-600">
+                <span>Pressure Recovery</span>
+                <span className={`font-semibold ${prism?.pressure_recovery?.recovered ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  {prism?.pressure_recovery?.recovered ? 'Yes' : 'Needs Cue'}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -773,7 +1093,7 @@ export function FluencyMirror({
                 onClick={() => setShowFullScript((v) => !v)}
                 className="btn btn-ghost btn-sm"
               >
-                {showFullScript ? 'Hide Script' : '30s Script'}
+                {showFullScript ? 'Hide Script' : 'Full 30s Script'}
               </button>
             </div>
 
@@ -807,14 +1127,14 @@ export function FluencyMirror({
         </div>
       </div>
 
-      {/* Card 4: Bulbul v4 Counterpart Follow-Up Probes */}
+      {/* Card 4: Counterpart Follow-Up Probes */}
       {followUpList.length > 0 && (
         <div className="card p-4 sm:p-5 space-y-3.5 sm:space-y-4 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-start sm:items-center gap-2.5 min-w-0">
               <span className="section-number mt-0.5 sm:mt-0">4</span>
               <div className="min-w-0">
-                <h3 className="section-heading">Bulbul v4 Counterpart Follow-Up Probes</h3>
+                <h3 className="section-heading">Counterpart Follow-Up Probes (Spoken Audio)</h3>
                 <p className="text-xs text-zinc-500 leading-relaxed">
                   {hasRoleContext
                     ? 'Grounded in what you spoke alongside your uploaded Document AI context'
@@ -827,40 +1147,51 @@ export function FluencyMirror({
           {probeState.notice && <p className="text-xs text-zinc-500">{probeState.notice}</p>}
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3 min-w-0">
-            {followUpList.map((item, idx) => (
-              <div
-                key={idx}
-                className="p-3.5 sm:p-4 rounded-xl bg-zinc-50/70 border border-zinc-200/90 flex flex-col justify-between gap-3 hover:border-zinc-300 hover:bg-white transition-colors min-w-0"
-              >
-                <div className="space-y-2 min-w-0">
-                  <div className="flex items-start sm:items-center justify-between gap-2">
-                    <span className="badge badge-neutral max-w-full whitespace-normal text-left">{item.focus}</span>
-                    <button
-                      type="button"
-                      disabled={probeState.loadingIdx === idx}
-                      onClick={() => handlePlayProbe(item.question, idx)}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60"
-                    >
-                      <SpeakerIcon size={12} />
-                      <span>{probeState.loadingIdx === idx ? 'Loading' : probeState.activeIdx === idx ? 'Replay' : 'Hear'}</span>
-                    </button>
+            {followUpList.map((item, idx) => {
+              const isProbePlaying = probeState.activeIdx === idx && probeState.playing;
+              return (
+                <div
+                  key={idx}
+                  className="p-3.5 sm:p-4 rounded-xl bg-zinc-50/70 border border-zinc-200/90 flex flex-col justify-between gap-3 hover:border-zinc-300 hover:bg-white transition-colors min-w-0"
+                >
+                  <div className="space-y-2 min-w-0">
+                    <div className="flex items-start sm:items-center justify-between gap-2">
+                      <span className="badge badge-neutral max-w-full whitespace-normal text-left">{item.focus}</span>
+                      <button
+                        type="button"
+                        disabled={probeState.loadingIdx === idx}
+                        onClick={() => handlePlayProbe(item.question, idx)}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60"
+                      >
+                        <SpeakerIcon size={12} />
+                        <span>
+                          {probeState.loadingIdx === idx
+                            ? 'Loading'
+                            : isProbePlaying
+                              ? 'Pause'
+                              : probeState.activeIdx === idx
+                                ? 'Replay'
+                                : 'Hear'}
+                        </span>
+                      </button>
+                    </div>
+
+                    <p className="text-[13px] font-semibold text-zinc-900 leading-snug">{item.question}</p>
                   </div>
 
-                  <p className="text-[13px] font-semibold text-zinc-900 leading-snug">{item.question}</p>
+                  {onPracticeFollowUp && (
+                    <button
+                      type="button"
+                      onClick={() => onPracticeFollowUp(item)}
+                      className="btn btn-ghost btn-sm w-full justify-between bg-white border border-zinc-200 hover:border-zinc-900 hover:text-zinc-900"
+                    >
+                      <span>Answer This Probe</span>
+                      <span>-&gt;</span>
+                    </button>
+                  )}
                 </div>
-
-                {onPracticeFollowUp && (
-                  <button
-                    type="button"
-                    onClick={() => onPracticeFollowUp(item)}
-                    className="btn btn-ghost btn-sm w-full justify-between bg-white border border-zinc-200 hover:border-zinc-900 hover:text-zinc-900"
-                  >
-                    <span>Answer This Probe</span>
-                    <span>-&gt;</span>
-                  </button>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

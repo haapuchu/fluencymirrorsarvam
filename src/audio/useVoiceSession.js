@@ -17,6 +17,12 @@ const DEFAULT_DICTIONARY = [
   'Sarvam AI',
 ];
 
+function formatTtsModelBadge(modelId = '') {
+  if (modelId === 'bulbul:v4-pro') return "Sarvam's Latest TTS";
+  if (modelId === 'bulbul:v4-flash') return 'Bulbul v4 Flash';
+  return modelId || 'Sarvam Voice';
+}
+
 export function useVoiceSession() {
   const [status, setStatus] = useState('idle'); // idle | connecting | recording | finalizing | error
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -38,6 +44,7 @@ export function useVoiceSession() {
   const recognitionRef = useRef(null);
   const timerRef = useRef(null);
   const activePlaybackRef = useRef(null);
+  const audioUrlRef = useRef('');
 
   const pcmChunksRef = useRef([]);
   const rawTranscriptRef = useRef('');
@@ -101,6 +108,10 @@ export function useVoiceSession() {
   useEffect(() => {
     return () => {
       cleanupMedia();
+      if (audioUrlRef.current) {
+        URL.revokeObjectURL(audioUrlRef.current);
+        audioUrlRef.current = '';
+      }
       if (activePlaybackRef.current) {
         try {
           activePlaybackRef.current.pause();
@@ -152,7 +163,7 @@ export function useVoiceSession() {
         setInterruptionEvent({
           reason,
           text: data.text,
-          model: data.model || ttsModelRef.current,
+          model: formatTtsModelBadge(data.model || ttsModelRef.current),
           speaker: data.speaker || speakerRef.current,
           atSec: Number(atSec.toFixed(1)),
         });
@@ -207,6 +218,7 @@ export function useVoiceSession() {
         if (prev) URL.revokeObjectURL(prev);
         return localUrl;
       });
+      audioUrlRef.current = localUrl;
       wavB64 = uint8ToBase64(wavBytes);
       setAudioBase64(wavB64);
     }

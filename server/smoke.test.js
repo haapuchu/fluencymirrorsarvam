@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import { createApp } from './index.js';
+import { detectCrutchesAndTimestamps } from './lib/localAnalyzer.js';
 import {
   cloneAndSpeakSarvam,
   parseDocumentSarvam,
@@ -283,6 +284,26 @@ try {
   assert.equal(intrRes.status, 200);
   const intrData = await intrRes.json();
   assert.ok(intrData.text.length > 5);
+
+  // 10b. Sparse word-timestamp matching maps each crutch without tail clamping
+  const sparseStats = detectCrutchesAndTimestamps(
+    'Uh hi, actually thank you, matlab team. Bas checking market bands, yaar could we like move?',
+    38,
+    [],
+    [
+      { text: 'Uh', start: 0.4, end: 0.8 },
+      { text: 'actually', start: 1.5, end: 2.2 },
+      { text: 'matlab', start: 7.4, end: 8.1 },
+      { text: 'Bas', start: 14.2, end: 14.8 },
+      { text: 'yaar', start: 17.5, end: 18.2 },
+      { text: 'like', start: 21.3, end: 21.9 },
+    ]
+  );
+  const byWord = Object.fromEntries(sparseStats.events.map((e) => [e.word.toLowerCase(), e.timestampSec]));
+  assert.equal(byWord.matlab, 7.4);
+  assert.equal(byWord.bas, 14.2);
+  assert.equal(byWord.yaar, 17.5);
+  assert.equal(byWord.like, 21.3);
 
   console.log('ALL FLUENCY MIRROR V2 BACKEND SMOKE TESTS PASSED', {
     productsCount: health.products.length,

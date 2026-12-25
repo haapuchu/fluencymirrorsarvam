@@ -65,10 +65,12 @@ export function BlindCapture({
 
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               {whisperMode && <span className="whisper-tag">Hostel Whisper 3.2x Active</span>}
-              {cutMeOff && <span className="badge badge-neutral">Bulbul Cut Me Off Armed</span>}
+              {cutMeOff && <span className="badge badge-neutral">Live Cut-Me-Off Armed</span>}
               <span className="badge badge-neutral">
                 Freezes &gt;1.2s:{' '}
-                <strong className="text-zinc-900 font-mono ml-1">{silenceFreezes.length}</strong>
+                <strong className={`font-mono ml-1 ${silenceFreezes.length > 0 ? 'text-rose-700' : 'text-zinc-900'}`}>
+                  {silenceFreezes.length}
+                </strong>
               </span>
             </div>
           </div>
