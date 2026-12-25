@@ -58,11 +58,11 @@ export function BlindCapture({
             <div className="hidden sm:block sm:col-span-5">
               <div className="rounded-xl overflow-hidden border border-slate-200 shadow-sm bg-slate-900">
                 <img
-                  src="/assets/img/pictorial-blind-capture.svg"
-                  alt="Focused 16 kHz Blind Capture studio microphone with masked live captions"
-                  width="380"
-                  height="240"
-                  className="w-full h-auto block"
+                  src="/assets/img/photo-mic.jpg"
+                  alt="Studio microphone capturing 16 kHz mono audio"
+                  width="960"
+                  height="638"
+                  className="w-full aspect-[3/2] object-cover block"
                   decoding="async"
                 />
               </div>

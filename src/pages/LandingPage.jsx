@@ -702,10 +702,10 @@ export function LandingPage({ onNavigateApp }) {
               <figure className="fm-pictorial-card">
                 <div className="fm-pictorial-media">
                   <img
-                    src="/assets/img/pictorial-blind-capture.svg"
-                    alt="Blind 16 kHz acoustic recording with live words masked"
-                    width="420"
-                    height="260"
+                    src="/assets/img/photo-mic.jpg"
+                    alt="Studio condenser microphone for 16 kHz Blind Capture"
+                    width="960"
+                    height="638"
                     loading="lazy"
                     decoding="async"
                   />
@@ -719,10 +719,10 @@ export function LandingPage({ onNavigateApp }) {
               <figure className="fm-pictorial-card">
                 <div className="fm-pictorial-media">
                   <img
-                    src="/assets/img/pictorial-voice-mirror.svg"
-                    alt="Acoustic mirror turns raw stumbles into your tightened voice script"
-                    width="420"
-                    height="260"
+                    src="/assets/img/photo-headphones.jpg"
+                    alt="Studio monitor headphones on speaker to hear your tightened crisp voice"
+                    width="960"
+                    height="640"
                     loading="lazy"
                     decoding="async"
                   />
@@ -736,10 +736,10 @@ export function LandingPage({ onNavigateApp }) {
               <figure className="fm-pictorial-card">
                 <div className="fm-pictorial-media">
                   <img
-                    src="/assets/img/pictorial-skill-cadence.svg"
-                    alt="Calibrated daily progress curve tracking Time-to-Point and clarity"
-                    width="420"
-                    height="260"
+                    src="/assets/img/photo-desk.jpg"
+                    alt="Daylight laptop desk prepared for daily 90-second speaking practice"
+                    width="960"
+                    height="640"
                     loading="lazy"
                     decoding="async"
                   />

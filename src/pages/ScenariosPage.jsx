@@ -138,11 +138,11 @@ export function ScenariosPage({
           <div className="lg:col-span-5 min-w-0">
             <div className="rounded-2xl bg-white/95 p-2.5 border border-white/80 shadow-md">
               <img
-                src="/assets/img/pictorial-everyday-scenes.svg"
-                alt="Everyday speaking scenarios and Document AI context extraction"
-                width="420"
-                height="260"
-                className="w-full h-auto rounded-xl"
+                src="/assets/img/photo-d183-960.webp"
+                alt="Open notebook and pencil prepared for speaking drills"
+                width="960"
+                height="640"
+                className="w-full aspect-[3/2] object-cover rounded-xl"
                 decoding="async"
               />
               <div className="mt-2 px-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-600">

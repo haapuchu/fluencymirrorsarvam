@@ -316,11 +316,11 @@ export function DashboardPage({ onNavigate }) {
           <div className="lg:col-span-4 min-w-0">
             <div className="rounded-xl overflow-hidden bg-slate-50 border border-slate-200/90 p-2 shadow-sm">
               <img
-                src="/assets/img/pictorial-skill-cadence.svg"
-                alt="Spoken clarity habit trajectory and 7-day cadence curve"
-                width="420"
-                height="240"
-                className="w-full h-auto rounded-lg"
+                src="/assets/img/photo-desk.jpg"
+                alt="Focused daylight laptop workspace for daily practice"
+                width="960"
+                height="640"
+                className="w-full aspect-[3/2] object-cover rounded-lg"
                 decoding="async"
               />
             </div>

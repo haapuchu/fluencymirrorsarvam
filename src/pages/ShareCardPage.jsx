@@ -143,11 +143,11 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             <div className="flex items-center gap-3 shrink-0">
               <div className="hidden sm:block w-[118px] rounded-xl overflow-hidden border border-slate-200/90 bg-slate-50 p-1 shadow-sm">
                 <img
-                  src="/assets/img/pictorial-voice-mirror.svg"
-                  alt="Acoustic mirror comparison preview"
-                  width="420"
-                  height="260"
-                  className="w-full h-auto rounded-lg"
+                  src="/assets/img/photo-headphones.jpg"
+                  alt="Studio monitoring headphones"
+                  width="960"
+                  height="640"
+                  className="w-full aspect-[3/2] object-cover rounded-lg"
                 />
               </div>
               <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-right">
