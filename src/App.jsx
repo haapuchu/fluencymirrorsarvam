@@ -1247,6 +1247,9 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
                 liveNudge={voice.liveNudge}
                 interruptionEvent={voice.interruptionEvent}
                 silenceFreezes={voice.silenceFreezes}
+                isStalling={voice.isSilenceStalling}
+                isCutoffSpeaking={voice.isCutoffSpeaking}
+                cutoffOutputVolume={voice.cutoffOutputVolume}
                 anchorBeats={
                   inDefenseMode
                     ? []

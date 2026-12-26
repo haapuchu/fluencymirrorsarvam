@@ -5,7 +5,9 @@ import {
   mergeInt16Chunks,
   uint8ToBase64,
 } from '../audio/wavUtils.js';
+import { startMediaElementEnvelope, startSyntheticSpeechEnvelope } from '../audio/audioEnvelope.js';
 import { getSarvamHeaders } from '../lib/storage.js';
+import { MirrorOrb } from './MirrorOrb.jsx';
 import { SarvamAttribution, SarvamLogomark } from './SarvamBrand.jsx';
 
 function formatClock(sec) {
@@ -43,11 +45,14 @@ export function VoiceAgentSparring({
   const [recording, setRecording] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [volumeLevel, setVolumeLevel] = useState(0);
+  const [micStalling, setMicStalling] = useState(false);
 
   // Playback tracking
   const [playingMsgId, setPlayingMsgId] = useState(null);
+  const [agentOutputVolume, setAgentOutputVolume] = useState(0);
 
   const audioRef = useRef(null);
+  const envelopeStopRef = useRef(null);
   const blobUrlsRef = useRef([]);
   const threadEndRef = useRef(null);
 
@@ -93,9 +98,13 @@ export function VoiceAgentSparring({
     streamRef.current = null;
     setRecording(false);
     setVolumeLevel(0);
+    setMicStalling(false);
   }, []);
 
   const stopAudioPlayback = useCallback(() => {
+    envelopeStopRef.current?.();
+    envelopeStopRef.current = null;
+    setAgentOutputVolume(0);
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
@@ -121,12 +130,22 @@ export function VoiceAgentSparring({
           blobUrlsRef.current.push(url);
           const audio = new Audio(url);
           audioRef.current = audio;
-          audio.onended = () => setPlayingMsgId(null);
-          audio.onerror = () => setPlayingMsgId(null);
+          envelopeStopRef.current = startMediaElementEnvelope(audio, setAgentOutputVolume);
+          const handleDone = () => {
+            envelopeStopRef.current?.();
+            envelopeStopRef.current = null;
+            setAgentOutputVolume(0);
+            setPlayingMsgId(null);
+          };
+          audio.onended = handleDone;
+          audio.onerror = handleDone;
           setPlayingMsgId(msg.id);
           await audio.play();
           return;
         } catch {
+          envelopeStopRef.current?.();
+          envelopeStopRef.current = null;
+          setAgentOutputVolume(0);
           setPlayingMsgId(null);
           if (!userInitiated) {
             return;
@@ -144,8 +163,15 @@ export function VoiceAgentSparring({
         const utter = new SpeechSynthesisUtterance(msg.text);
         utter.lang = settings?.languageCode === 'hi-IN' ? 'hi-IN' : 'en-IN';
         utter.rate = 1.03;
-        utter.onend = () => setPlayingMsgId(null);
-        utter.onerror = () => setPlayingMsgId(null);
+        envelopeStopRef.current = startSyntheticSpeechEnvelope(setAgentOutputVolume);
+        const handleDone = () => {
+          envelopeStopRef.current?.();
+          envelopeStopRef.current = null;
+          setAgentOutputVolume(0);
+          setPlayingMsgId(null);
+        };
+        utter.onend = handleDone;
+        utter.onerror = handleDone;
         setPlayingMsgId(msg.id);
         window.speechSynthesis.speak(utter);
       }
@@ -371,7 +397,11 @@ export function VoiceAgentSparring({
           const nowSec = (Date.now() - startedAtRef.current) / 1000;
           if (msg.rms < 0.008) {
             if (lowRunStart === null) lowRunStart = nowSec;
+            if (speechStartRef.current > 0 && nowSec - lowRunStart >= 1.0) {
+              setMicStalling(true);
+            }
           } else {
+            setMicStalling(false);
             if (lowRunStart !== null && nowSec - lowRunStart >= 1.25) {
               freezesRef.current.push({
                 startSec: Number(lowRunStart.toFixed(1)),
@@ -472,15 +502,49 @@ export function VoiceAgentSparring({
   const prismObj = verdict?.prism || null;
   const cleanCategoryHeader = String(scenario?.category || 'Practice Drill').split('|')[0].trim();
 
+  const agentOrbState = playingMsgId
+    ? 'speaking'
+    : starting
+      ? 'connecting'
+      : submitting
+        ? 'thinking'
+        : recording
+          ? 'listening'
+          : 'idle';
+
+  const agentOrbLabel = playingMsgId
+    ? 'Counterpart Speaking · Bulbul'
+    : starting
+      ? 'Connecting Call'
+      : submitting
+        ? 'Evaluating Turn · Sarvam 105B'
+        : recording
+          ? micStalling
+            ? 'Silence Stall (>1.0s)'
+            : 'Listening · 16 kHz PCM'
+          : completed
+            ? 'Sparring Complete'
+            : 'Ready for Your Turn';
+
   return (
     <div className="max-w-4xl mx-auto space-y-4 sm:space-y-5 fade-in">
       {/* Live Voice Call Header Card */}
       <div className="card p-4 sm:p-5 space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <SarvamLogomark tone="dark" size={15} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <MirrorOrb
+              mode="agent"
+              size={76}
+              state={agentOrbState}
+              inputVolume={volumeLevel}
+              outputVolume={agentOutputVolume}
+              freezeAlert={Boolean(recording && micStalling)}
+              label={agentOrbLabel}
+              className="shrink-0"
+            />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
+                <SarvamLogomark tone="dark" size={13} />
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-700">
                   Live Voice Agent Sparring
                 </span>
@@ -488,9 +552,10 @@ export function VoiceAgentSparring({
                   Round {completed ? maxTurns : nextTurnNumber}/{maxTurns}
                 </span>
               </div>
-              <h2 className="text-base sm:text-lg font-semibold text-zinc-950 leading-snug truncate">
+              <h2 className="text-base sm:text-lg font-semibold text-zinc-950 leading-snug truncate mt-0.5">
                 {personaTitle} · {cleanCategoryHeader}
               </h2>
+              <p className="text-[11.5px] text-zinc-500 mt-0.5 truncate">{agentOrbLabel}</p>
             </div>
           </div>
 

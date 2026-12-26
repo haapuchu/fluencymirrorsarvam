@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { base64ToBlobUrl, encodeWavBytes, mergeInt16Chunks, uint8ToBase64 } from './wavUtils.js';
+import { startMediaElementEnvelope, startSyntheticSpeechEnvelope } from './audioEnvelope.js';
 import { getSarvamHeaders, loadSettings } from '../lib/storage.js';
 
 const DEFAULT_DICTIONARY = [
@@ -31,6 +32,9 @@ export function useVoiceSession() {
   const [liveNudge, setLiveNudge] = useState('');
   const [interruptionEvent, setInterruptionEvent] = useState(null);
   const [silenceFreezes, setSilenceFreezes] = useState([]);
+  const [isSilenceStalling, setIsSilenceStalling] = useState(false);
+  const [isCutoffSpeaking, setIsCutoffSpeaking] = useState(false);
+  const [cutoffOutputVolume, setCutoffOutputVolume] = useState(0);
   const [rawTranscript, setRawTranscript] = useState('');
   const [cleanedTranscript, setCleanedTranscript] = useState('');
   const [wordTimestamps, setWordTimestamps] = useState([]);
@@ -44,6 +48,7 @@ export function useVoiceSession() {
   const recognitionRef = useRef(null);
   const timerRef = useRef(null);
   const activePlaybackRef = useRef(null);
+  const envelopeStopRef = useRef(null);
   const audioUrlRef = useRef('');
 
   const pcmChunksRef = useRef([]);
@@ -103,6 +108,7 @@ export function useVoiceSession() {
       }
       streamRef.current = null;
     }
+    setIsSilenceStalling(false);
   }, []);
 
   useEffect(() => {
@@ -112,6 +118,8 @@ export function useVoiceSession() {
         URL.revokeObjectURL(audioUrlRef.current);
         audioUrlRef.current = '';
       }
+      envelopeStopRef.current?.();
+      envelopeStopRef.current = null;
       if (activePlaybackRef.current) {
         try {
           activePlaybackRef.current.pause();
@@ -129,9 +137,20 @@ export function useVoiceSession() {
       const utter = new SpeechSynthesisUtterance(text);
       utter.rate = 1.04;
       utter.lang = 'en-IN';
+      setIsCutoffSpeaking(true);
+      envelopeStopRef.current?.();
+      envelopeStopRef.current = startSyntheticSpeechEnvelope(setCutoffOutputVolume);
+      const done = () => {
+        envelopeStopRef.current?.();
+        envelopeStopRef.current = null;
+        setIsCutoffSpeaking(false);
+        setCutoffOutputVolume(0);
+      };
+      utter.onend = done;
+      utter.onerror = done;
       window.speechSynthesis.speak(utter);
     } catch {
-      // ignore
+      setIsCutoffSpeaking(false);
     }
   }, []);
 
@@ -173,8 +192,22 @@ export function useVoiceSession() {
           const url = base64ToBlobUrl(data.audioBase64, data.mimeType || 'audio/wav');
           const el = new Audio(url);
           activePlaybackRef.current = el;
-          el.onended = () => URL.revokeObjectURL(url);
-          await el.play().catch(() => speakBrowserFallback(data.text));
+          setIsCutoffSpeaking(true);
+          envelopeStopRef.current?.();
+          envelopeStopRef.current = startMediaElementEnvelope(el, setCutoffOutputVolume);
+          const finishCutoffAudio = () => {
+            envelopeStopRef.current?.();
+            envelopeStopRef.current = null;
+            setIsCutoffSpeaking(false);
+            setCutoffOutputVolume(0);
+            URL.revokeObjectURL(url);
+          };
+          el.onended = finishCutoffAudio;
+          el.onerror = finishCutoffAudio;
+          await el.play().catch(() => {
+            finishCutoffAudio();
+            speakBrowserFallback(data.text);
+          });
         } else if (data.text) {
           speakBrowserFallback(data.text);
         }
@@ -296,6 +329,9 @@ export function useVoiceSession() {
       setLiveNudge('');
       setInterruptionEvent(null);
       setSilenceFreezes([]);
+      setIsSilenceStalling(false);
+      setIsCutoffSpeaking(false);
+      setCutoffOutputVolume(0);
       setRawTranscript('');
       setCleanedTranscript('');
       setWordTimestamps([]);
@@ -379,6 +415,7 @@ export function useVoiceSession() {
 
             if (rms >= rmsSpeechThreshold) {
               speechStartedRef.current = true;
+              setIsSilenceStalling(false);
               if (silenceStartRef.current !== null) {
                 const freezeDur = (now - silenceStartRef.current) / 1000;
                 if (freezeDur >= 1.2) {
@@ -396,6 +433,9 @@ export function useVoiceSession() {
                 silenceStartRef.current = now;
               } else {
                 const gap = (now - silenceStartRef.current) / 1000;
+                if (gap >= 1.0) {
+                  setIsSilenceStalling(true);
+                }
                 if (gap >= 2.4 && cutMeOffRef.current && !cutoffFiredRef.current) {
                   triggerCutMeOff('silence_freeze', secElapsed);
                 }
@@ -469,6 +509,9 @@ export function useVoiceSession() {
     liveNudge,
     interruptionEvent,
     silenceFreezes,
+    isSilenceStalling,
+    isCutoffSpeaking,
+    cutoffOutputVolume,
     rawTranscript,
     cleanedTranscript,
     wordTimestamps,

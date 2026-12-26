@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { MirrorOrb } from './MirrorOrb.jsx';
 import { SarvamAttribution, SarvamLogomark } from './SarvamBrand.jsx';
 
 export function BlindCapture({
@@ -18,6 +19,9 @@ export function BlindCapture({
   liveNudge,
   interruptionEvent,
   silenceFreezes,
+  isStalling = false,
+  isCutoffSpeaking = false,
+  cutoffOutputVolume = 0,
   anchorBeats = [],
   captureError,
   onStopAndAnalyze,
@@ -96,34 +100,46 @@ export function BlindCapture({
       <div className="fm-grain-stage rounded-2xl p-3 sm:p-5">
         <div className="card p-5 sm:p-6 space-y-5 shadow-md">
           <div className="grid gap-5 sm:grid-cols-12 sm:items-center py-1">
-            <div className="hidden sm:block sm:col-span-5">
-              <div className="rounded-xl overflow-hidden border border-slate-200 shadow-sm bg-slate-900">
-                <img
-                  src="/assets/img/photo-mic.jpg"
-                  alt="Studio microphone capturing 16 kHz mono audio"
-                  width="960"
-                  height="638"
-                  className="w-full aspect-[3/2] object-cover block"
-                  decoding="async"
-                />
-              </div>
+            <div className="flex justify-center sm:col-span-5">
+              <MirrorOrb
+                mode="capture"
+                size={168}
+                state={
+                  isCutoffSpeaking
+                    ? 'speaking'
+                    : analyzing || status === 'finalizing'
+                      ? 'thinking'
+                      : status === 'connecting'
+                        ? 'connecting'
+                        : status === 'recording'
+                          ? 'listening'
+                          : status === 'error'
+                            ? 'error'
+                            : 'idle'
+                }
+                inputVolume={Math.min(1, (Number(volumeLevel) || 0) / 100)}
+                outputVolume={cutoffOutputVolume}
+                freezeAlert={Boolean(isStalling && !isCutoffSpeaking)}
+                cutOffAlert={Boolean(isCutoffSpeaking)}
+                showFooterBadge={true}
+              />
             </div>
 
-            <div className="sm:col-span-7 flex flex-col items-center gap-3.5 py-1">
+            <div className="sm:col-span-7 flex flex-col items-center sm:items-start gap-3 py-1">
               <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-500">
                 <SarvamLogomark tone="dark" size={12} />
                 <span>Blind Acoustic Capture</span>
               </div>
               <div className="timer-display text-zinc-900">{remainingSec}s</div>
-              <div className={`mic-ring ${status === 'recording' ? 'active' : ''}`} aria-hidden="true">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                  <line x1="12" y1="19" x2="12" y2="22" />
-                </svg>
-              </div>
+              <p className="text-xs text-zinc-500 text-center sm:text-left leading-relaxed max-w-xs">
+                {isCutoffSpeaking
+                  ? 'Counterpart interrupting — respond directly to the bottom line.'
+                  : isStalling
+                    ? 'Silence stall detected — keep a steady spoken beat or take one clean breath.'
+                    : 'Live aperture tracks voice energy and >1.2s freezes while captions stay hidden.'}
+              </p>
 
-              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-0.5">
                 {whisperMode && <span className="whisper-tag">Hostel Whisper 3.2x Active</span>}
                 {cutMeOff && <span className="badge badge-neutral">Live Cut-Me-Off Armed</span>}
                 <span className="badge badge-neutral">
