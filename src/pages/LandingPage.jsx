@@ -374,14 +374,14 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
               <div className="nav__menu">
                 <div className="wrap grid">
                   <div className="menu-col span-3">
-                    <p className="t-label">90-Second Loop</p>
-                    <a href="#workflow">Document AI to Prism Delta<span>End-to-end Sarvam pipeline</span></a>
-                    <a href="#statement">Blind Capture<span>Hide live text to expose pauses</span></a>
+                    <p className="t-label">How it works</p>
+                    <a href="#workflow">90-second practice loop<span>From your notes to your own voice</span></a>
+                    <a href="#statement">Why no captions<span>Hear your real pauses and fillers</span></a>
                   </div>
                   <div className="menu-col span-3">
-                    <p className="t-label">Sarvam AI Engine</p>
-                    <a href="#features">Saaras v4 &amp; Voice Cloning<span>Hear Your Crisp Self in 30s</span></a>
-                    <a href="/dashboard" onClick={handleNav('/dashboard')}>Progress Tracker<span>Streaks &amp; Crutch Heatmap</span></a>
+                    <p className="t-label">Built on Sarvam AI</p>
+                    <a href="#features">Saaras v4 &amp; Voice Cloning<span>Why Sarvam matters here</span></a>
+                    <a href="/dashboard" onClick={handleNav('/dashboard')}>Progress tracker<span>Daily streak and past drills</span></a>
                   </div>
                   <a className="menu-card span-3 start-10" href="/app?sample=1" onClick={handleNav('/app?sample=1')}>
                     <div className="panel">
@@ -395,8 +395,8 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                         decoding="async"
                       />
                     </div>
-                    <span className="t-card">Launch Practice Studio</span>
-                    <span className="t-small muted">1-Click Sample Diagnostic</span>
+                    <span className="t-card">Open Practice Studio</span>
+                    <span className="t-small muted">Try a quick sample run</span>
                   </a>
                 </div>
               </div>
@@ -442,24 +442,24 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
               <div className="hero__text span-5">
                 <p className="hero__kicker">
                   <span className="dot" aria-hidden="true" />
-                  <span>Resolution 04 · Powered by</span>
+                  <span>Upskill track · Powered by</span>
                   <SarvamWordmark tone="dark" size={11} />
                 </p>
-                <h1 id="hero-h">Speak clearly under pressure.</h1>
+                <h1 id="hero-h">Speak clearly when it counts.</h1>
                 <p className="hero__lead">
-                  People know their craft, then stall or slip into &ldquo;matlab&rdquo; and &ldquo;basically&rdquo; when asked live. Train spoken clarity in 90 seconds a day for salary negotiations, pitches, tough conversations, and interviews.
+                  Most of us can write a sharp reply when we have two minutes to think. Put us on the spot, and it falls apart: we stall, ramble, or fall back on &ldquo;matlab&rdquo; and &ldquo;basically.&rdquo; Fluency Mirror gives you one quick 90-second rep a day to get better at saying what you mean out loud.
                 </p>
                 <div className="btn-row">
                   <a className="btn btn--primary" href="/app?sample=1" onClick={handleNav('/app?sample=1')}>
-                    Try 1-Click Sample Mirror
+                    Try a sample run
                     <ArrowGlyph />
                   </a>
                   <a className="btn btn--secondary" href="#workflow">See how it works</a>
                 </div>
                 <dl className="hero-facts">
-                  <div><dt>Sarvam Stack</dt><dd>9 Native Products</dd></div>
-                  <div><dt>Voice Mirror</dt><dd>Cloned Crisp Self</dd></div>
-                  <div><dt>Hostel Mode</dt><dd>3.2x mic boost</dd></div>
+                  <div><dt>Track</dt><dd>Learn a New Skill</dd></div>
+                  <div><dt>Playback</dt><dd>Heard in your voice</dd></div>
+                  <div><dt>Quiet rooms</dt><dd>3.2× mic boost</dd></div>
                 </dl>
               </div>
 
@@ -602,27 +602,27 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
           <div className="wrap">
             <div className="section-head">
               <h2 id="workflow-h">
-                How a 90-second session works.{' '}
-                <span className="muted">Saaras v4 logs real pauses while Instant Voice Cloning reveals your crisp delivery.</span>
+                How a daily session works.{' '}
+                <span className="muted">Speak once with no captions, hear what got in the way, then listen to a tighter take in your own voice.</span>
               </h2>
             </div>
 
             <div className="grid fm-step-grid">
               <div>
-                <p className="fm-step-num">01 · Document AI Context</p>
-                <p className="fm-step-copy">Upload any PDF, note photo, or brief to extract 50 Saaras v4 domain keyterms.</p>
+                <p className="fm-step-num">01 · Bring your own context</p>
+                <p className="fm-step-copy">Upload a resume, deck, or photo of your notes so the app listens for the exact words and acronyms you use.</p>
               </div>
               <div>
-                <p className="fm-step-num">02 · Blind Capture (45s)</p>
-                <p className="fm-step-copy">Speak with live words hidden as the 60fps AudioWorklet orb tracks &gt;1.2s silence freezes.</p>
+                <p className="fm-step-num">02 · Speak without captions</p>
+                <p className="fm-step-copy">Talk for 45 seconds with live text hidden. A quiet mic boost and pause tracker catch every real hesitation.</p>
               </div>
               <div>
-                <p className="fm-step-num">03 · Hear Your Crisp Self</p>
-                <p className="fm-step-copy">Replay 3s stumble windows and hear your own cloned voice nail the tightened 30s script.</p>
+                <p className="fm-step-num">03 · Hear yourself cleaned up</p>
+                <p className="fm-step-copy">Click any filler or pause to replay those 3 seconds, then play the tighter 30-second version in your own voice.</p>
               </div>
               <div>
-                <p className="fm-step-num">04 · Re-Speak &amp; Voice Agent</p>
-                <p className="fm-step-copy">Re-speak from 3 Anchor Beats or spar a 3-round live Voice Agent with spoken interruptions and Prism deltas.</p>
+                <p className="fm-step-num">04 · Try again or spar live</p>
+                <p className="fm-step-copy">Re-record using three short notes, or join a three-round voice call that pushes back if you ramble too long.</p>
               </div>
             </div>
 
@@ -636,37 +636,37 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
         <section className="section" id="statement" data-moment="letters-assemble" aria-labelledby="statement-h">
           <div className="wrap">
             <div className="section-head" style={{ maxWidth: 'none' }}>
-              <h2 id="statement-h" className="mo-la__type">Why live captions hide the real habit</h2>
+              <h2 id="statement-h" className="mo-la__type">Why live captions don&apos;t fix how you talk</h2>
             </div>
 
             <div className="grid grid--top fill">
               <div className="span-6" style={{ display: 'grid', gap: '20px', alignContent: 'start' }}>
                 <p style={{ fontSize: '20px', lineHeight: '30px', color: 'var(--ink)' }}>
-                  Reading live text lets you course-correct mid-sentence. High-stakes conversations do not. Fluency Mirror hides captions while recording raw speech in 22 Indian languages and code-mixed Hinglish.
+                  When words appear on screen as you talk, you end up reading and fixing sentences on the fly. Real conversations don&apos;t work like that. Fluency Mirror keeps the screen blank while you speak so you can finally hear your real habits across English, Hinglish, and 10 other Indian languages.
                 </p>
 
                 <div className="fm-guard-list">
                   <div className="fm-guard-row">
                     <div className="fm-guard-title">
                       <span className="fm-guard-num">01 ·</span>
-                      <span>Blind 45-second recall</span>
+                      <span>Blank screen for 45 seconds</span>
                     </div>
-                    <p className="fm-guard-desc">Words stay hidden until you click Stop &amp; Analyze so genuine cadence surfaces.</p>
+                    <p className="fm-guard-desc">Nothing transcribes until you hit stop, so your actual pacing and pauses come through honestly.</p>
                   </div>
                   <div className="fm-guard-row">
                     <div className="fm-guard-title">
                       <span className="fm-guard-num">02 ·</span>
-                      <span>Saaras v4 + 16 kHz PCM Verification</span>
-                      <span className="fm-card-pill fm-card-pill--accent">Word Timestamps</span>
+                      <span>Exact filler and pause timestamps</span>
+                      <span className="fm-card-pill fm-card-pill--accent">Saaras v4</span>
                     </div>
-                    <p className="fm-guard-desc">Maps verbatim &ldquo;matlab&rdquo;, &ldquo;basically&rdquo;, and acoustic freezes to 3-second replay windows.</p>
+                    <p className="fm-guard-desc">Most speech tools silently erase fillers. Saaras v4 keeps every &ldquo;matlab,&rdquo; &ldquo;basically,&rdquo; and long pause pinned to the second on your waveform.</p>
                   </div>
                   <div className="fm-guard-row">
                     <div className="fm-guard-title">
                       <span className="fm-guard-num">03 ·</span>
-                      <span>Your own voice, tightened cleanly</span>
+                      <span>Played back in your own voice</span>
                     </div>
-                    <p className="fm-guard-desc">Sarvam Instant Voice Cloning speaks back your exact ideas without corporate script stiffness.</p>
+                    <p className="fm-guard-desc">Reading tips rarely sticks. Sarvam Instant Voice Cloning reads your tightened answer back to you so you can hear the rhythm you&apos;re aiming for.</p>
                   </div>
                 </div>
               </div>
@@ -736,11 +736,11 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
           <div className="wrap">
             <div className="section-head fm-features-top">
               <h2 id="features-h">
-                Built end-to-end on Sarvam AI.{' '}
-                <span className="muted">One unified stack for speech, voice cloning, live sparring, and calibrated scoring.</span>
+                Why Sarvam AI is at the center of this.{' '}
+                <span className="muted">Generic voice tools struggle with Indian English and wipe out fillers. Every step of Fluency Mirror runs on a Sarvam model built for it.</span>
               </h2>
               <div className="fm-brand-pill">
-                <SarvamAttribution tone="dark" prefix="Core Stack · Powered by" size={13} />
+                <SarvamAttribution tone="dark" prefix="Powered by" size={13} />
               </div>
             </div>
 
@@ -757,8 +757,8 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                   />
                 </div>
                 <figcaption className="fm-pictorial-caption">
-                  <strong>01 · 16 kHz Blind Capture</strong>
-                  <span>Live text stays hidden while Saaras v4 and AudioWorklet catch real pauses.</span>
+                  <strong>01 · Catch the raw take</strong>
+                  <span>Live text stays hidden while Saaras v4 records your real words, fillers, and pauses.</span>
                 </figcaption>
               </figure>
 
@@ -774,8 +774,8 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                   />
                 </div>
                 <figcaption className="fm-pictorial-caption">
-                  <strong>02 · Hear Your Crisp Self</strong>
-                  <span>Instant Voice Cloning plays your tightened 30s answer in your own voice.</span>
+                  <strong>02 · Hear your own voice cleaned up</strong>
+                  <span>Instant Voice Cloning plays a tighter 30-second version so it actually sounds like you.</span>
                 </figcaption>
               </figure>
 
@@ -791,8 +791,8 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                   />
                 </div>
                 <figcaption className="fm-pictorial-caption">
-                  <strong>03 · Resolution 04 Habit Arc</strong>
-                  <span>Measure Time-to-Point, crutch drops, and Sarvam Prism deltas daily.</span>
+                  <strong>03 · Build the habit daily</strong>
+                  <span>Made for the upskill track, tracking faster openings and fewer fillers over time.</span>
                 </figcaption>
               </figure>
             </div>
@@ -804,9 +804,9 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                     <span className="fm-card-badge" aria-hidden="true">
                       <img className="ic ic-20" src="/assets/icons/saaras.svg" alt="" width="20" height="20" loading="lazy" />
                     </span>
-                    <h3>Saaras v4 + Mayura Cross-Lingual</h3>
+                    <h3>Saaras v4 &amp; Mayura Translate</h3>
                   </div>
-                  <p>Runs verbatim capture for filler exposure alongside Mayura translation across 11+ Indian languages with 50 keyterms.</p>
+                  <p>Most transcribers silently delete &ldquo;um&rdquo; and &ldquo;matlab.&rdquo; Saaras v4 leaves them in with exact word timestamps, while Mayura lets you practice across 11+ Indian languages.</p>
                 </div>
                 <div className="fm-card-meta">
                   <span className="fm-card-pill fm-card-pill--accent">saaras:v4</span>
@@ -820,9 +820,9 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                     <span className="fm-card-badge" aria-hidden="true">
                       <img className="ic ic-20" src="/assets/icons/voice-clone.svg" alt="" width="20" height="20" loading="lazy" />
                     </span>
-                    <h3>Instant Voice Cloning (&ldquo;Hear Your Crisp Self&rdquo;)</h3>
+                    <h3>Instant Voice Cloning</h3>
                   </div>
-                  <p>Clones the cleanest window of your 16 kHz WAV so you hear your tightened 30s answer in your own voice.</p>
+                  <p>Reading a rewritten answer doesn&apos;t stick the way hearing yourself say it does. We clone your voice from the clip you just recorded and read the tighter 30s take back to you.</p>
                 </div>
                 <div className="fm-card-meta">
                   <span className="fm-card-pill fm-card-pill--accent">Voice Cloning Beta</span>
@@ -836,9 +836,9 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                     <span className="fm-card-badge" aria-hidden="true">
                       <img className="ic ic-20" src="/assets/icons/bulbul.svg" alt="" width="20" height="20" loading="lazy" />
                     </span>
-                    <h3>3-Round Voice Agents + &ldquo;Cut Me Off&rdquo;</h3>
+                    <h3>Voice Agents &amp; Live Interruptions</h3>
                   </div>
-                  <p>Spars live across 3 regional or English voice rounds, interrupts preambles at 15s, and matches regional speakers automatically.</p>
+                  <p>Practice answering someone who won&apos;t wait forever. Run a three-round live voice call or turn on interruptions that cut in when you take too long to reach your point.</p>
                 </div>
                 <div className="fm-card-meta">
                   <span className="fm-card-pill fm-card-pill--accent">Voice Agents</span>
@@ -855,7 +855,7 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                     </span>
                     <h3>Sarvam 105B, Token Factory &amp; Prism</h3>
                   </div>
-                  <p>Generates 3 Anchor Beats, Gemma/Qwen second opinions via Token Factory, and calibrated Prism rubric scores.</p>
+                  <p>Sarvam 105B pulls three short anchor notes from what you actually said. Token Factory adds an optional second opinion, and Sarvam Prism scores every take on the same rubric.</p>
                 </div>
                 <div className="fm-card-meta">
                   <span className="fm-card-pill">sarvam-105b</span>
@@ -870,14 +870,14 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                     <span className="fm-card-badge" aria-hidden="true">
                       <img className="ic ic-20" src="/assets/icons/ui-mic.svg" alt="" width="20" height="20" loading="lazy" />
                     </span>
-                    <h3>60fps MirrorOrb &amp; Whisper 3.2x Capture</h3>
+                    <h3>Live Audio Orb &amp; Quiet-Room Mic</h3>
                   </div>
-                  <p>Streams 16 kHz AudioWorklet PCM into a reactive WebGL aperture that pulses with voice energy and amber-alerts on &gt;1.2s freezes.</p>
+                  <p>While you talk, a reactive WebGL orb responds to your voice and turns amber when you stall past 1.2 seconds. Hostel Whisper mode boosts quiet mics by 3.2× for dorms or shared rooms.</p>
                 </div>
                 <div className="fm-card-meta">
                   <span className="fm-card-pill">MirrorOrb WebGL</span>
                   <span className="fm-card-pill">AudioWorklet 16 kHz</span>
-                  <span className="fm-card-pill">Whisper 3.2x</span>
+                  <span className="fm-card-pill">Whisper 3.2×</span>
                 </div>
               </article>
 
@@ -887,9 +887,9 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                     <span className="fm-card-badge" aria-hidden="true">
                       <img className="ic ic-20" src="/assets/icons/doc-ai.svg" alt="" width="20" height="20" loading="lazy" />
                     </span>
-                    <h3>Document AI, Dictate &amp; Jargon Dict</h3>
+                    <h3>Document AI, Dictate &amp; Pronunciations</h3>
                   </div>
-                  <p>Extracts 50 PDF/note keyterms via Sarvam Vision, runs Sarvam Dictate bullet cleanup, and enforces Pronunciation Dictionaries.</p>
+                  <p>Upload a scanned resume, deck, or photo of handwritten notes so Document AI pulls up to 50 terms. Dictate turns your take into clean bullets, and custom dictionaries fix tricky names.</p>
                 </div>
                 <div className="fm-card-meta">
                   <span className="fm-card-pill">Sarvam Vision</span>
@@ -906,11 +906,11 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
           <div className="wrap">
             <div className="section-head">
               <h2 id="drills-h">
-                Everyday clarity &amp; career drills.{' '}
+                Real situations worth practicing.{' '}
                 <span className="muted">
-                  Upload any PDF, deck, or scanned note image to add custom keyterms.{' '}
+                  Pick an everyday conversation or work drill, or upload your own notes to make one.{' '}
                   <a href="/scenarios" onClick={handleNav('/scenarios')} style={{ color: 'var(--accent)', textDecoration: 'underline', textUnderlineOffset: '3px' }}>
-                    Browse full scenario directory -&gt;
+                    Browse all scenarios →
                   </a>
                 </span>
               </h2>
@@ -922,29 +922,29 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                   <li>
                     <a className="fm-drill-link" href="/app?scenario=salary-negotiation" onClick={handleNav('/app?scenario=salary-negotiation')}>
                       <span className="rows__name">Salary &amp; Rate Negotiation</span>
-                      <span className="rows__value fm-drill-time">45s -&gt;</span>
-                      <p>Anchor your researched compensation range clearly without apologetic hedging.</p>
+                      <span className="rows__value fm-drill-time">45s →</span>
+                      <p>Say your number early and hold your ground without apologizing for it.</p>
                     </a>
                   </li>
                   <li>
                     <a className="fm-drill-link" href="/app?scenario=sixty-second-pitch" onClick={handleNav('/app?scenario=sixty-second-pitch')}>
-                      <span className="rows__name">60-Second Pitch / Explain Your Idea</span>
-                      <span className="rows__value fm-drill-time">45s -&gt;</span>
-                      <p>State who hurts, your mechanism, and real traction in under 5 seconds.</p>
+                      <span className="rows__name">Explain Your Idea in 60 Seconds</span>
+                      <span className="rows__value fm-drill-time">45s →</span>
+                      <p>Lead with who has the problem and why your answer works in the first few seconds.</p>
                     </a>
                   </li>
                   <li>
                     <a className="fm-drill-link" href="/app?scenario=tough-everyday-convo" onClick={handleNav('/app?scenario=tough-everyday-convo')}>
                       <span className="rows__name">Tough Everyday Conversation</span>
-                      <span className="rows__value fm-drill-time">45s -&gt;</span>
-                      <p>Set boundaries calmly with a manager, landlord, or stakeholder.</p>
+                      <span className="rows__value fm-drill-time">45s →</span>
+                      <p>Handle a pushy landlord, a doctor visit, or a manager request calmly and clearly.</p>
                     </a>
                   </li>
                   <li>
                     <a className="fm-drill-link" href="/app?scenario=placement-project" onClick={handleNav('/app?scenario=placement-project')}>
-                      <span className="rows__name">Campus Placement, Standup &amp; STAR</span>
-                      <span className="rows__value fm-drill-time">45s -&gt;</span>
-                      <p>Explain backend impact, blockers, and bug fixes without Hinglish crutches.</p>
+                      <span className="rows__name">Campus Placement, Standup &amp; HR</span>
+                      <span className="rows__value fm-drill-time">45s →</span>
+                      <p>Walk through your projects, blockers, and decisions without leaning on fillers.</p>
                     </a>
                   </li>
                 </ul>
@@ -979,25 +979,25 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
             <SarvamMotif tone="light" width={150} className="fm-close-motif" />
             <div className="fm-close-copy">
               <div className="fm-close-eyebrow">
-                <SarvamAttribution tone="light" prefix="90-Second Daily Habit · Powered by" size={11} />
+                <SarvamAttribution tone="light" prefix="Upskill track · Learn a New Skill ·" size={11} />
               </div>
-              <h2 id="close-h">Hear your clearest self in 90 seconds</h2>
+              <h2 id="close-h">One honest take a day gets easier fast.</h2>
               <p className="fm-close-sub">
-                Start a 1-click sample diagnostic right away or practice live with Saaras v4, Instant Voice Cloning, Bulbul v4, Sarvam 105B, Prism, and Document AI.
+                Try a quick sample run to see how the feedback works, or hit record and hear your own answer tightened in 90 seconds.
               </p>
               <ul className="fm-close-pills" aria-label="Highlights">
-                <li>1-Click Sample Diagnostics</li>
-                <li>12 Indian Languages</li>
-                <li>Single Docker Container</li>
+                <li>Sample diagnostics included</li>
+                <li>12 Indian languages</li>
+                <li>Single Docker container</li>
               </ul>
             </div>
 
             <div className="fm-close-actions">
               <a className="btn btn--primary fm-close-btn" href="/app?sample=1" onClick={handleNav('/app?sample=1')}>
-                Launch Practice Studio
+                Open Practice Studio
                 <ArrowGlyph />
               </a>
-              <span className="fm-close-note">Resolution 04 · Learn a New Skill</span>
+              <span className="fm-close-note">Sarvam AI Year-End Hackathon · Upskill track</span>
             </div>
           </div>
 
@@ -1008,7 +1008,7 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                   <span className="mark" data-mark="ring" aria-hidden="true" />
                   Fluency Mirror
                 </a>
-                <p className="footer__lede">Voice-first spoken clarity coach trained on your own voice and pauses.</p>
+                <p className="footer__lede">A daily speaking habit built around your own voice, pauses, and vocabulary.</p>
                 <div className="fm-footer-partner">
                   <SarvamAttribution tone="dark" prefix="Powered by" size={13} />
                 </div>

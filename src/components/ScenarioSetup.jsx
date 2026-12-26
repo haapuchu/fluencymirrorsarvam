@@ -172,7 +172,7 @@ export function ScenarioSetup({
                   </span>
                 </div>
                 <p className="text-xs text-zinc-500 mt-0.5">
-                  Speak cleanly under pressure across everyday conversations, negotiations, pitches, and interviews.
+                  Pick a quick prompt for negotiations, pitches, tough conversations, or interviews.
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">

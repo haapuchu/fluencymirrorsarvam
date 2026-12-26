@@ -1358,6 +1358,34 @@
     }
   </style>
 
+  <style>
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation-duration: 240ms;
+      animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    ::view-transition-old(root) {
+      animation-name: fm-vt-out;
+    }
+    ::view-transition-new(root) {
+      animation-name: fm-vt-in;
+    }
+    @keyframes fm-vt-out {
+      from { opacity: 1; transform: translateY(0); }
+      to { opacity: 0; transform: translateY(-6px); }
+    }
+    @keyframes fm-vt-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      ::view-transition-old(root),
+      ::view-transition-new(root) {
+        animation: none !important;
+      }
+    }
+  </style>
+
   <script>
     if (
       location.pathname.startsWith('/app') ||

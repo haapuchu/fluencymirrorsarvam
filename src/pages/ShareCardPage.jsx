@@ -196,16 +196,16 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
       <div className="flex flex-wrap items-end justify-between gap-3 fm-no-print">
         <div>
           <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-zinc-500">
-            Spoken Clarity Certificate · {tier.tierCode}
+            Progress Card · {tier.tierCode}
           </div>
           <h1 className="text-xl sm:text-2xl font-bold text-zinc-950 tracking-tight mt-0.5">
-            Shareable Progress Artifact
+            Before &amp; After Summary
           </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={handleDownloadPng} className="btn btn-primary btn-sm">
-            Download Flex PNG
+            Download PNG
           </button>
           <button type="button" onClick={handleCopyImage} className="btn btn-ghost btn-sm bg-white border border-zinc-200">
             Copy Image

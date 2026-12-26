@@ -130,10 +130,10 @@ export function ScenariosPage({
               )}
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-zinc-950 tracking-tight">
-              Everyday Conversations, Negotiations &amp; Career Drills
+              Real talks and work scenarios
             </h1>
             <p className="text-sm text-zinc-700 leading-relaxed max-w-2xl">
-              Train clarity in real moments that punish hesitation—salary anchors, 60-second pitches, pushbacks with landlords or managers, regional-to-English recaps, or your own uploaded PDF or scanned notes.
+              Pick a situation that usually makes you stall or ramble: salary talks, quick pitches, tough personal conversations, or regional-to-English updates. You can also upload a PDF or note photo to turn your own material into drills.
             </p>
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               {onCreateCustomScenario && (

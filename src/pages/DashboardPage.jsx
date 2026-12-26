@@ -354,17 +354,17 @@ export function DashboardPage({ onNavigate }) {
             <div className="flex flex-wrap items-center gap-2">
               <span className="badge bg-zinc-950 text-white inline-flex items-center gap-1.5">
                 <SarvamLogomark tone="light" size={11} />
-                <span>Resolution 04 · Learn a New Skill</span>
+                <span>Upskill · Learn a New Skill</span>
               </span>
               <span className="badge bg-blue-50 text-blue-700 border border-blue-200/80">
-                {idbActive ? 'IndexedDB + LocalStorage Synced' : 'Local-First Storage'}
+                {idbActive ? 'Saved in browser (IndexedDB)' : 'Saved locally'}
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-bold text-zinc-950 tracking-tight">
-              Spoken Clarity Progress &amp; Crutch Heatmap
+              Your practice history and habits
             </h1>
             <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
-              Local-first skill log tracking Time-to-Point, filler reduction, daily streak, and calibrated Sarvam Prism rubric gains.
+              See how quickly you get to the point, which filler words keep showing up, and how your Sarvam Prism scores move day by day.
             </p>
 
             <div className="flex flex-wrap items-center gap-2 pt-0.5">

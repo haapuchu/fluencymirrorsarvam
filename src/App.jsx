@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { SCENARIOS } from './data/scenarios.js';
 import { useVoiceSession } from './audio/useVoiceSession.js';
 import { buildSampleCadenceWav, loadSpeechSampleAsWav } from './audio/wavUtils.js';
@@ -13,13 +14,33 @@ import { QuickTourModal } from './components/QuickTourModal.jsx';
 import { AudioAnalysisProgress } from './components/AudioAnalysisProgress.jsx';
 import { SarvamAttribution, SarvamLogomark, SarvamMotif } from './components/SarvamBrand.jsx';
 
-const LandingPage = lazy(() => import('./pages/LandingPage.jsx').then((m) => ({ default: m.LandingPage })));
-const ScenariosPage = lazy(() => import('./pages/ScenariosPage.jsx').then((m) => ({ default: m.ScenariosPage })));
-const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx').then((m) => ({ default: m.DashboardPage })));
-const ShareCardPage = lazy(() => import('./pages/ShareCardPage.jsx').then((m) => ({ default: m.ShareCardPage })));
-const VoiceAgentSparring = lazy(() =>
-  import('./components/VoiceAgentSparring.jsx').then((m) => ({ default: m.VoiceAgentSparring }))
-);
+const loadLandingPage = () => import('./pages/LandingPage.jsx').then((m) => ({ default: m.LandingPage }));
+const loadScenariosPage = () => import('./pages/ScenariosPage.jsx').then((m) => ({ default: m.ScenariosPage }));
+const loadDashboardPage = () => import('./pages/DashboardPage.jsx').then((m) => ({ default: m.DashboardPage }));
+const loadShareCardPage = () => import('./pages/ShareCardPage.jsx').then((m) => ({ default: m.ShareCardPage }));
+const loadVoiceAgentSparring = () =>
+  import('./components/VoiceAgentSparring.jsx').then((m) => ({ default: m.VoiceAgentSparring }));
+
+const LandingPage = lazy(loadLandingPage);
+const ScenariosPage = lazy(loadScenariosPage);
+const DashboardPage = lazy(loadDashboardPage);
+const ShareCardPage = lazy(loadShareCardPage);
+const VoiceAgentSparring = lazy(loadVoiceAgentSparring);
+
+function preloadAllRouteChunks() {
+  loadLandingPage().catch(() => {});
+  loadScenariosPage().catch(() => {});
+  loadDashboardPage().catch(() => {});
+  loadShareCardPage().catch(() => {});
+  loadVoiceAgentSparring().catch(() => {});
+}
+
+function preloadRouteByPath(path = '') {
+  if (path.startsWith('/scenarios')) loadScenariosPage().catch(() => {});
+  else if (path.startsWith('/dashboard')) loadDashboardPage().catch(() => {});
+  else if (path.startsWith('/share')) loadShareCardPage().catch(() => {});
+  else if (path === '/' || !path) loadLandingPage().catch(() => {});
+}
 
 function RouteLoadingCard({ label = 'Loading view…' }) {
   return (
@@ -96,15 +117,49 @@ export default function App() {
     });
   }, [isWorkspaceRoute]);
 
+  useEffect(() => {
+    const timer =
+      typeof window.requestIdleCallback === 'function'
+        ? window.requestIdleCallback(() => preloadAllRouteChunks(), { timeout: 1400 })
+        : setTimeout(preloadAllRouteChunks, 700);
+    return () => {
+      if (typeof window.cancelIdleCallback === 'function' && typeof timer === 'number') {
+        window.cancelIdleCallback(timer);
+      } else {
+        clearTimeout(timer);
+      }
+    };
+  }, []);
+
   const navigateTo = useCallback((target) => {
     const u = new URL(target, window.location.origin);
     const nextPath = u.pathname || '/';
     const nextSearch = u.search || '';
-    if (window.location.pathname !== nextPath || window.location.search !== nextSearch) {
+    if (window.location.pathname === nextPath && window.location.search === nextSearch) {
+      return;
+    }
+
+    const prefersReduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const applyRouteChange = () => {
       window.history.pushState({}, '', `${nextPath}${nextSearch}`);
       setLoc({ pathname: nextPath, search: nextSearch });
       window.scrollTo(0, 0);
+    };
+
+    if (typeof document.startViewTransition === 'function' && !prefersReduced) {
+      try {
+        preloadRouteByPath(nextPath);
+        document.startViewTransition(() => {
+          flushSync(applyRouteChange);
+        });
+        return;
+      } catch {
+        // Fallback smoothly below
+      }
     }
+    applyRouteChange();
   }, []);
 
   const handleOpenTourSettings = useCallback(() => {
@@ -1123,6 +1178,8 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
                 <a
                   key={nav.path}
                   href={nav.path}
+                  onMouseEnter={() => preloadRouteByPath(nav.path)}
+                  onFocus={() => preloadRouteByPath(nav.path)}
                   onClick={(e) => {
                     e.preventDefault();
                     onNavigate(nav.path);
@@ -1255,6 +1312,18 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
           dictionaryContext={dictionaryContext}
         />
 
+        <div
+          key={
+            pathname.startsWith('/dashboard')
+              ? 'route-dashboard'
+              : pathname.startsWith('/share')
+                ? 'route-share'
+                : pathname.startsWith('/scenarios')
+                  ? 'route-scenarios'
+                  : `studio-${inVoiceAgentMode ? 'agent' : analyzing || (step === 'capture' && voice.status === 'finalizing') ? 'analyzing' : step}`
+          }
+          className="fm-route-fade"
+        >
         {pathname.startsWith('/dashboard') ? (
           <Suspense fallback={<RouteLoadingCard label="Loading Spoken Clarity Progress…" />}>
             <DashboardPage onNavigate={onNavigate} />
@@ -1560,6 +1629,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
             )}
           </>
         )}
+        </div>
       </main>
 
       <footer className="max-w-6xl mx-auto px-4 sm:px-6 pb-8 pt-2 fm-no-print">
