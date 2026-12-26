@@ -33,7 +33,45 @@ const distDir = path.join(rootDir, 'dist');
 
 export function createApp() {
   const app = express();
+  app.set('trust proxy', 1);
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    next();
+  });
   app.use(express.json({ limit: '25mb' }));
+
+  // Lightweight sliding-window guard when anonymous visitors hit shared Render SARVAM_API_KEY
+  const rateBuckets = new Map();
+  const RATE_WINDOW_MS = 15 * 60 * 1000;
+  const RATE_MAX_SHARED = 45;
+  const sharedKeyRateGuard = (req, res, next) => {
+    if (process.env.NODE_ENV === 'test') return next();
+    const hasByok = Boolean(
+      req?.headers?.['x-sarvam-key']?.toString().trim() || req?.body?.sarvamApiKey?.trim()
+    );
+    const hasSharedKey = Boolean(process.env.SARVAM_API_KEY?.trim());
+    if (hasByok || !hasSharedKey) return next();
+
+    const ip = req.ip || 'unknown';
+    const now = Date.now();
+    if (rateBuckets.size > 2000) rateBuckets.clear();
+    const bucket = rateBuckets.get(ip);
+    if (!bucket || now - bucket.windowStart > RATE_WINDOW_MS) {
+      rateBuckets.set(ip, { windowStart: now, count: 1 });
+      return next();
+    }
+    if (bucket.count >= RATE_MAX_SHARED) {
+      return res.status(429).json({
+        error: 'RATE_LIMITED',
+        message: 'Shared demo quota reached temporarily. Add your own SARVAM_API_KEY in Settings or wait a few minutes.',
+      });
+    }
+    bucket.count += 1;
+    return next();
+  };
+  app.use(['/api/sarvam', '/api/analyze', '/api/resume-context'], sharedKeyRateGuard);
 
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -184,6 +222,13 @@ export function createApp() {
       });
       res.setHeader('Content-Type', 'audio/mpeg');
       const nodeStream = Readable.fromWeb(response.stream());
+      nodeStream.on('error', () => {
+        if (!res.headersSent) {
+          res.status(502).json({ error: 'TTS_STREAM_ERROR', message: 'Audio stream aborted.' });
+        } else {
+          res.destroy();
+        }
+      });
       nodeStream.pipe(res);
     } catch (err) {
       return res.status(502).json({

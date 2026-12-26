@@ -222,6 +222,24 @@ export function clearSessions() {
   return [];
 }
 
+function capSharesForLocalStorage(sharesObj = {}, maxLocal = 25) {
+  const entries = Object.values(sharesObj || {}).filter((s) => s && s.id);
+  entries.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  const capped = {};
+  for (const item of entries.slice(0, maxLocal)) {
+    capped[item.id] = item;
+  }
+  return capped;
+}
+
+function safeSetLocalItem(key, val) {
+  try {
+    window.localStorage.setItem(key, val);
+  } catch {
+    // Graceful when localStorage quota is full; IndexedDB retains full history
+  }
+}
+
 export async function hydrateStorageFromIndexedDb() {
   if (typeof window === 'undefined') {
     return { sessions: [], idbActive: false };
@@ -243,7 +261,7 @@ export async function hydrateStorageFromIndexedDb() {
   const merged = Array.from(byId.values())
     .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
     .slice(0, 60);
-  window.localStorage.setItem(KEYS.SESSIONS, JSON.stringify(merged));
+  safeSetLocalItem(KEYS.SESSIONS, JSON.stringify(merged));
 
   const localShares = safeParse(window.localStorage.getItem(KEYS.SHARES), {});
   const remoteShares = await idbGetAll(STORE_SHARES);
@@ -254,7 +272,7 @@ export async function hydrateStorageFromIndexedDb() {
   for (const sh of Object.values(localShares)) {
     if (sh?.id) idbPutRecord(STORE_SHARES, sh).catch(() => {});
   }
-  window.localStorage.setItem(KEYS.SHARES, JSON.stringify(mergedShares));
+  safeSetLocalItem(KEYS.SHARES, JSON.stringify(capSharesForLocalStorage(mergedShares, 25)));
 
   return { sessions: merged, idbActive: true };
 }
@@ -417,7 +435,7 @@ export function saveShareCard(payload) {
   const shares = safeParse(window.localStorage.getItem(KEYS.SHARES), {});
   const record = { ...payload, id, createdAt: payload.createdAt || new Date().toISOString() };
   shares[id] = record;
-  window.localStorage.setItem(KEYS.SHARES, JSON.stringify(shares));
+  safeSetLocalItem(KEYS.SHARES, JSON.stringify(capSharesForLocalStorage(shares, 25)));
   idbPutRecord(STORE_SHARES, record).catch(() => {});
   return id;
 }

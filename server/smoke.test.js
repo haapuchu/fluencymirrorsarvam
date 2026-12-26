@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import { createApp } from './index.js';
+import { fetchJobPostingFromUrl } from './lib/jobFetcher.js';
 import { detectCrutchesAndTimestamps, evaluateKeytermCoverage } from './lib/localAnalyzer.js';
 import {
   cloneAndSpeakSarvam,
@@ -34,6 +35,8 @@ try {
   const health = await healthRes.json();
   assert.equal(health.ok, true);
   assert.equal(health.engine, 'sarvam-ai');
+  assert.equal(healthRes.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(healthRes.headers.get('x-frame-options'), 'SAMEORIGIN');
   assert.ok(Array.isArray(health.products) && health.products.includes('saaras:v4'));
   assert.ok(health.products.includes('voice-agents'));
   assert.ok(health.products.length >= 14);
@@ -727,6 +730,25 @@ try {
   assert.equal(mockStreamStt.fallback, false);
   assert.equal(mockStreamStt.model, 'saaras:v4-streaming');
   assert.ok(mockStreamStt.transcript.includes('Sarvam Voice Agent'));
+
+  // 16. SSRF guard blocks loopback, IPv4-mapped IPv6, and private 302 redirect hops
+  await assert.rejects(
+    () => fetchJobPostingFromUrl('http://127.0.0.1:3000/secret'),
+    /not allowed/i
+  );
+  await assert.rejects(
+    () => fetchJobPostingFromUrl('http://[::ffff:127.0.0.1]/secret'),
+    /not allowed/i
+  );
+  await assert.rejects(
+    () =>
+      fetchJobPostingFromUrl('https://93.184.216.34/job', async () => ({
+        status: 302,
+        headers: new Headers({ location: 'http://169.254.169.254/latest/meta-data' }),
+        text: async () => '',
+      })),
+    /not allowed/i
+  );
 
   console.log('ALL FLUENCY MIRROR V2 BACKEND SMOKE TESTS PASSED', {
     productsCount: health.products.length,

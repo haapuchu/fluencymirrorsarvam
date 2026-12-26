@@ -370,8 +370,12 @@ export function useVoiceSession() {
         });
         streamRef.current = stream;
 
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioCtx();
         audioCtxRef.current = audioCtx;
+        if (audioCtx.state === 'suspended') {
+          await audioCtx.resume();
+        }
         await audioCtx.audioWorklet.addModule('/pcm-worklet.js');
 
         const source = audioCtx.createMediaStreamSource(stream);

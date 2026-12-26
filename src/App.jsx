@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SCENARIOS } from './data/scenarios.js';
 import { useVoiceSession } from './audio/useVoiceSession.js';
 import { buildSampleCadenceWav, loadSpeechSampleAsWav } from './audio/wavUtils.js';
@@ -6,15 +6,26 @@ import { ApiKeyPanel } from './components/ApiKeyPanel.jsx';
 import { ScenarioSetup } from './components/ScenarioSetup.jsx';
 import { BlindCapture } from './components/BlindCapture.jsx';
 import { FluencyMirror } from './components/FluencyMirror.jsx';
-import { VoiceAgentSparring } from './components/VoiceAgentSparring.jsx';
 import { RespeakComparison } from './components/RespeakComparison.jsx';
 import { CrutchMemoryBar } from './components/CrutchMemoryBar.jsx';
 import { OnboardingGuide } from './components/OnboardingGuide.jsx';
 import { SarvamAttribution, SarvamLogomark, SarvamMotif } from './components/SarvamBrand.jsx';
-import { LandingPage } from './pages/LandingPage.jsx';
-import { ScenariosPage } from './pages/ScenariosPage.jsx';
-import { DashboardPage } from './pages/DashboardPage.jsx';
-import { ShareCardPage } from './pages/ShareCardPage.jsx';
+
+const LandingPage = lazy(() => import('./pages/LandingPage.jsx').then((m) => ({ default: m.LandingPage })));
+const ScenariosPage = lazy(() => import('./pages/ScenariosPage.jsx').then((m) => ({ default: m.ScenariosPage })));
+const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx').then((m) => ({ default: m.DashboardPage })));
+const ShareCardPage = lazy(() => import('./pages/ShareCardPage.jsx').then((m) => ({ default: m.ShareCardPage })));
+const VoiceAgentSparring = lazy(() =>
+  import('./components/VoiceAgentSparring.jsx').then((m) => ({ default: m.VoiceAgentSparring }))
+);
+
+function RouteLoadingCard({ label = 'Loading view…' }) {
+  return (
+    <div className="max-w-3xl mx-auto my-8 card p-6 text-center text-xs text-zinc-500 fade-in">
+      {label}
+    </div>
+  );
+}
 import {
   attachShareIdToSession,
   clearCrutchMemory,
@@ -92,7 +103,11 @@ export default function App() {
   }, []);
 
   if (!isWorkspaceRoute) {
-    return <LandingPage onNavigateApp={(p = '/app') => navigateTo(p)} />;
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
+        <LandingPage onNavigateApp={(p = '/app') => navigateTo(p)} />
+      </Suspense>
+    );
   }
 
   return (
@@ -1077,40 +1092,46 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
         />
 
         {pathname.startsWith('/dashboard') ? (
-          <DashboardPage onNavigate={onNavigate} />
+          <Suspense fallback={<RouteLoadingCard label="Loading Spoken Clarity Progress…" />}>
+            <DashboardPage onNavigate={onNavigate} />
+          </Suspense>
         ) : pathname.startsWith('/share') ? (
-          <ShareCardPage
-            shareId={pathname.replace(/^\/share\/?/, '') || 'demo'}
-            onNavigate={onNavigate}
-          />
+          <Suspense fallback={<RouteLoadingCard label="Rendering Shareable Artifact…" />}>
+            <ShareCardPage
+              shareId={pathname.replace(/^\/share\/?/, '') || 'demo'}
+              onNavigate={onNavigate}
+            />
+          </Suspense>
         ) : pathname.startsWith('/scenarios') ? (
-          <ScenariosPage
-            scenarios={scenarios}
-            selectedScenarioId={selectedScenario?.id}
-            hasSarvamKey={hasSarvamKey}
-            onOpenSettings={() => setShowKeyPanel(true)}
-            dictionaryContext={dictionaryContext}
-            resumeText={resumeText}
-            onChangeResumeText={setResumeText}
-            jobUrl={jobUrl}
-            onChangeJobUrl={setJobUrl}
-            jobText={jobText}
-            onChangeJobText={setJobText}
-            onFetchJobUrl={handleFetchJobUrl}
-            jobFetching={jobFetching}
-            jobFetchError={jobFetchError}
-            jobFetchSuccess={jobFetchSuccess}
-            onExtractContext={handleExtractContext}
-            onLoadDemoProfile={handleLoadDemoProfile}
-            contextLoading={contextLoading}
-            contextSummary={contextSummary}
-            docMeta={docMeta}
-            docError={docError}
-            onClearProfile={handleClearProfile}
-            onLaunchScenario={handleLaunchScenario}
-            onCreateCustomScenario={handleCreateCustomScenario}
-            onDeleteCustomScenario={handleDeleteCustomScenario}
-          />
+          <Suspense fallback={<RouteLoadingCard label="Loading Scenario Directory…" />}>
+            <ScenariosPage
+              scenarios={scenarios}
+              selectedScenarioId={selectedScenario?.id}
+              hasSarvamKey={hasSarvamKey}
+              onOpenSettings={() => setShowKeyPanel(true)}
+              dictionaryContext={dictionaryContext}
+              resumeText={resumeText}
+              onChangeResumeText={setResumeText}
+              jobUrl={jobUrl}
+              onChangeJobUrl={setJobUrl}
+              jobText={jobText}
+              onChangeJobText={setJobText}
+              onFetchJobUrl={handleFetchJobUrl}
+              jobFetching={jobFetching}
+              jobFetchError={jobFetchError}
+              jobFetchSuccess={jobFetchSuccess}
+              onExtractContext={handleExtractContext}
+              onLoadDemoProfile={handleLoadDemoProfile}
+              contextLoading={contextLoading}
+              contextSummary={contextSummary}
+              docMeta={docMeta}
+              docError={docError}
+              onClearProfile={handleClearProfile}
+              onLaunchScenario={handleLaunchScenario}
+              onCreateCustomScenario={handleCreateCustomScenario}
+              onDeleteCustomScenario={handleDeleteCustomScenario}
+            />
+          </Suspense>
         ) : (
           <>
             <CrutchMemoryBar
@@ -1166,17 +1187,19 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
             )}
 
             {!analyzing && inVoiceAgentMode && (
-              <VoiceAgentSparring
-                scenario={selectedScenario}
-                settings={settings}
-                dictionaryContext={dictionaryContext}
-                originStep={voiceAgentOriginStep}
-                onBack={() => {
-                  setInVoiceAgentMode(false);
-                  setStep(voiceAgentOriginStep);
-                }}
-                onOpenSettings={() => setShowKeyPanel(true)}
-              />
+              <Suspense fallback={<RouteLoadingCard label="Connecting Live Voice Agent…" />}>
+                <VoiceAgentSparring
+                  scenario={selectedScenario}
+                  settings={settings}
+                  dictionaryContext={dictionaryContext}
+                  originStep={voiceAgentOriginStep}
+                  onBack={() => {
+                    setInVoiceAgentMode(false);
+                    setStep(voiceAgentOriginStep);
+                  }}
+                  onOpenSettings={() => setShowKeyPanel(true)}
+                />
+              </Suspense>
             )}
 
             {!analyzing && !inVoiceAgentMode && step === 'setup' && (

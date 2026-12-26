@@ -53,8 +53,8 @@ export function VoiceAgentSparring({
   const [agentOutputVolume, setAgentOutputVolume] = useState(0);
 
   const audioRef = useRef(null);
+  const activeBlobUrlRef = useRef('');
   const envelopeStopRef = useRef(null);
-  const blobUrlsRef = useRef([]);
   const threadEndRef = useRef(null);
 
   const streamRef = useRef(null);
@@ -110,6 +110,10 @@ export function VoiceAgentSparring({
       audioRef.current.pause();
       audioRef.current = null;
     }
+    if (activeBlobUrlRef.current) {
+      URL.revokeObjectURL(activeBlobUrlRef.current);
+      activeBlobUrlRef.current = '';
+    }
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
@@ -128,7 +132,7 @@ export function VoiceAgentSparring({
       if (msg.audioBase64) {
         try {
           const url = base64ToBlobUrl(msg.audioBase64, msg.mimeType || 'audio/wav');
-          blobUrlsRef.current.push(url);
+          activeBlobUrlRef.current = url;
           const audio = new Audio(url);
           audioRef.current = audio;
           envelopeStopRef.current = startMediaElementEnvelope(audio, setAgentOutputVolume);
@@ -137,6 +141,10 @@ export function VoiceAgentSparring({
             envelopeStopRef.current = null;
             setAgentOutputVolume(0);
             setPlayingMsgId(null);
+            if (activeBlobUrlRef.current === url) {
+              URL.revokeObjectURL(url);
+              activeBlobUrlRef.current = '';
+            }
           };
           audio.onended = handleDone;
           audio.onerror = handleDone;
@@ -148,6 +156,10 @@ export function VoiceAgentSparring({
           envelopeStopRef.current = null;
           setAgentOutputVolume(0);
           setPlayingMsgId(null);
+          if (activeBlobUrlRef.current) {
+            URL.revokeObjectURL(activeBlobUrlRef.current);
+            activeBlobUrlRef.current = '';
+          }
           if (!userInitiated) {
             return;
           }
@@ -246,8 +258,6 @@ export function VoiceAgentSparring({
     return () => {
       stopAudioPlayback();
       cleanupAudioStreams();
-      blobUrlsRef.current.forEach((u) => URL.revokeObjectURL(u));
-      blobUrlsRef.current = [];
     };
     // Run intentionally once per scenario/session mount or explicit restart
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -381,6 +391,9 @@ export function VoiceAgentSparring({
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       const audioCtx = new AudioCtx();
       audioCtxRef.current = audioCtx;
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
       await audioCtx.audioWorklet.addModule('/pcm-worklet.js');
 
       const source = audioCtx.createMediaStreamSource(stream);
@@ -389,6 +402,9 @@ export function VoiceAgentSparring({
 
       const workletNode = new AudioWorkletNode(audioCtx, 'pcm-16k-worklet');
       workletRef.current = workletNode;
+
+      const silentSink = audioCtx.createGain();
+      silentSink.gain.value = 0;
 
       let lowRunStart = null;
       workletNode.port.onmessage = (event) => {
@@ -421,6 +437,8 @@ export function VoiceAgentSparring({
 
       source.connect(gainNode);
       gainNode.connect(workletNode);
+      workletNode.connect(silentSink);
+      silentSink.connect(audioCtx.destination);
 
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (SpeechRec) {

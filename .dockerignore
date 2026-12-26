@@ -3,5 +3,6 @@ dist
 .git
 .env
 *.log
+sarvam_quickstart.py
 sarvam_hackathon_winning_playbook.tex
 sarvam_hackathon_winning_playbook.pdf
