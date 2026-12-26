@@ -143,3 +143,9 @@ docker compose up --build
 - Zero-key `/api/analyze`, `Sarvam Prism` rubric schema mapping, and `sarvam-105b` JSON structuring
 - `Document AI` positional `getStatus(job_id)` / `getResults(job_id)` job flow and `50` `keyterms` extraction
 - `Instant Voice Cloning` fallback to `bulbul:v4-flash`, `Pronunciation Dictionary` `dict_id` forwarding, `Mayura` + `Sarvam Translate`, `Sarvam Dictate`, `Token Factory`, 3-turn **Voice Agent** execution (`POST /api/sarvam/voice-agent/turn`), `saaras:v4` WebSocket streaming (`speechToTextStreaming.connect`), and absolute Open Graph metadata in [`index.html`](index.html)
+
+---
+
+## Active Hackathon Build Status (Day 2 of 5 · Dec 26, 2026)
+
+This repository represents an active **Day 2** milestone during the **Sarvam AI Year-End Hackathon (Dec 25–30, 2026)**. While the end-to-end 90-second training loop, live deployment, and core Sarvam AI integrations documented above are operational today, the product is actively evolving throughout the remainder of the build window. Further improvements, new feature additions, and refinements inspired by ongoing testing and community feedback are currently being scoped out and will continue to be implemented across Days 3–5 before final submission.
