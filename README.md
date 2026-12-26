@@ -1,156 +1,117 @@
 # Fluency Mirror
 
-**Spoken clarity under pressure — trained in 90 seconds a day, powered natively by Sarvam AI.**
+**Train spoken clarity under pressure in 90 seconds a day — built from the ground up on Sarvam AI.**
 
-Live Application: https://fluencymirrorsarvam.onrender.com/  
-Hackathon Track: **Resolution 04 — Learn a New Skill** (with **Beta Testers** showcase powered by **Sarvam's latest TTS model**)
-
----
-
-## Executive Summary
-
-Fluency Mirror is a voice-first spoken clarity coach built for India's students, engineers, freelancers, and everyday professionals. In 90 seconds a day, it isolates why speakers lose high-stakes rooms — buried leads, unconscious code-mix fillers, and mid-sentence silence freezes — and fixes them through a closed-loop workflow where every step depends on a specialized Sarvam AI capability.
-
-Unlike generic chat wrappers or Western accent graders, Sarvam AI is not an optional plug-in inside Fluency Mirror: it is the core infrastructure that listens to raw multilingual hesitations, clones the speaker's own voice to play back their clearest self, interrupts rambling in real time, conducts stateful counterpart sparring, and grades improvement with calibrated non-hallucinating rubrics.
+Live Production Demo: **https://fluencymirrorsarvam.onrender.com/**  
+Target Track: **Resolution 04 — Learn a New Skill** (with **Beta Testers** integration powered by **Sarvam's latest TTS model**)
 
 ---
 
-## The Problem: Why Smart Speakers Lose High-Stakes Rooms
+## Overview
 
-Millions of capable Indian professionals fail interviews, client escalations, pitch meetings, and salary negotiations — not from a lack of domain knowledge, but from **spoken friction under time pressure**:
+Fluency Mirror solves a daily communication problem for India's students, engineers, founders, and everyday speakers: people rarely fail high-stakes rooms because they lack skill — they lose them in the first 15 seconds due to nervous preamble, bilingual crutch words (*"matlab"*, *"yaar"*, *"basically"*), and mid-sentence freezes under pressure.
 
-1. **Burying the Lead:** Spending 12 to 18 seconds on nervous greetings and background context before answering the actual question.
-2. **Code-Mix Crutches & Verbal Hesitation:** Unconsciously inserting bilingual fillers (*"basically"*, *"actually"*, *"matlab"*, *"yaar"*, *"toh"*) when translating rapid thoughts between an Indian language and English under stress.
-3. **Acoustic Freezes in Real Environments:** Freezing silently for over a second mid-sentence, or practicing softly late at night in shared hostels where standard browser recording pipelines drop or smooth over silence.
-4. **The Teleprompter Trap of Existing Tools:** Live transcription UIs let users watch and edit text while talking, hiding real speaking habits. Meanwhile, generic LLM coaches either hallucinate uncalibrated `"7/10"` praise, rewrite scripts using fabricated numbers the speaker never said, or play model answers in unfamiliar foreign voices.
+Built as a complete start-to-finish web application rather than a single prompt wrapper, Fluency Mirror runs an end-to-end closed training loop — **Blind Capture -> Own-Voice Mirror -> Calibrated Re-Speak -> Live 3-Turn Voice Agent -> Shareable Delta Card** — where 11 tightly connected Sarvam AI models and endpoints form the core engine. Every feature works out of the box at **https://fluencymirrorsarvam.onrender.com/** in either **Sarvam Live Mode** (using a unified `SARVAM_API_KEY`) or **Zero-Key Deterministic Mode** with 1-click sample diagnostics, so evaluators can test every screen start to finish without microphone hardware or credentials.
 
 ---
 
-## The Solution: The 90-Second Closed Coaching Loop
+## End-to-End Working Workflow (Start to Finish)
 
-Fluency Mirror breaks the problem into a repeatable daily training cycle designed around three principles — **never critique accent**, **never invent facts**, and **prove progress with measurable before/after deltas**:
+Every route and feature is live, responsive across desktop and mobile, and testable in under 90 seconds:
 
-1. **Blind Capture (45s):** The user speaks with live transcripts completely hidden so they confront their real cadence. A dedicated `16 kHz` mono PCM WAV `AudioWorklet` ([`public/pcm-worklet.js`](public/pcm-worklet.js)) captures raw audio with **Hostel Whisper Mode (`3.2x` software gain)**, logs silence freezes `>1.2s`, and optionally triggers **"Cut Me Off"** spoken interruptions if the user stalls past `15s` or freezes past `2.4s`.
-2. **Diagnostic Mirror & "Hear Your Crisp Self":** The spoken recording aligns verbatim speech above a tightened 30-second version on an interactive waveform, pairing clickable **3-second stumble replay** markers with **Sarvam Instant Voice Cloning** so the user hears their tighter answer **in their own voice**, alongside **3 Anchor Beats**, **Mayura Cross-Lingual** translations, **Sarvam Dictate** bullet notes, and **Token Factory** open-weight critiques.
-3. **Attempt 2 Re-Speak & Live 3-Turn Voice Agent:** The user re-speaks from 3 Anchor Beats (or enters a 3-round **Live Counterpart Voice Agent** call) and unlocks calibrated **Sarvam Prism** Before/After deltas and downloadable 2x editorial share cards (`/share/:id`).
-
----
-
-## Why Sarvam AI Is Essential to Every Step
-
-Fluency Mirror runs natively on the official `sarvamai` SDK (`^1.1.27-alpha.1` against `https://api.sarvam.ai`). Every Sarvam service solves a distinct technical bottleneck that no single model could handle alone:
-
-### 1. Exposing Real Stumbles & Multilingual Fillers — **Saaras (`saaras:v4`)**
-- **Bottleneck Solved:** Standard ASR auto-polishes stumbles ("um", "matlab", partial restarts), hiding the exact speech habits users need to eliminate, and frequently mishears Indian proper nouns or domain jargon.
-- **How Fluency Mirror Uses It:** [`transcribeSpeechSarvam`](server/lib/sarvam.js) executes parallel dual-mode transcription (`verbatim` + `codemix`/`transcribe`) via `client.speechToText.transcribe` alongside a WebSocket streaming helper (`client.speechToTextStreaming.connect`). Requesting `timestamp_granularity: "word"` and injecting up to `50` user-extracted `keyterms` maps every Latin or Devanagari crutch (`matlab`, `yaar`, `मतलब`, `बेसिकली`) onto interactive waveform timestamps (`POST /api/sarvam/stt`).
-
-### 2. Letting Speakers Hear Their Confident Self — **Instant Voice Cloning (Beta) / Content Studio**
-- **Bottleneck Solved:** Reading a better script on screen or hearing an unfamiliar synthetic narrator rarely transfers to spoken muscle memory; speakers internalize pacing and cadence dramatically faster when they hear *their own voice* deliver the tightened version.
-- **How Fluency Mirror Uses It:** [`cloneAndSpeakSarvam`](server/lib/sarvam.js) uses RMS voice-activity windowing in [`server/lib/wavHelper.js`](server/lib/wavHelper.js) to strip dead silence from Attempt 1's 16 kHz WAV recording, clones the user's vocal timbre via `client.voiceCloning.createVoice`, and synthesizes the tightened 30-second script via `client.voiceCloning.convert` (`POST /api/sarvam/voice-clone`). An interactive `Compare: Raw -> Cloned` switcher lets speakers A/B test their raw ramble against their cloned self across 13 supported languages, falling back gracefully to `bulbul:v4-flash` if mic audio is too brief or noisy.
-
-### 3. Simulating Real-Time Pressure & Accurate Jargon — **Bulbul TTS & Pronunciation Dictionary**
-- **Bottleneck Solved:** Polite silence rewards rambling. Real interviewers, clients, and landlords interrupt when speakers bury the point, and mispronounced Indian names or acronyms break immersion.
-- **How Fluency Mirror Uses It:** [`synthesizeSpeechSarvam`](server/lib/sarvam.js) and `streamSpeechSarvam` run `bulbul:v4-flash` and **Sarvam's latest TTS model** (`client.textToSpeech.convert` & `convertStream`) using explicit native v4 speaker personas (`simran_en_customer`, `shubh_enhi_companion`, `dev_en_conversational`, `rohan_en_recovery`, `gokul_ta_narration`, `kavitha_te_conversation`, etc.). Bulbul speaks live **"Cut Me Off"** interruptions (`POST /api/sarvam/interrupt`), counterpart follow-up probes, and localized drill prompts — enhanced by **Pronunciation Dictionary** (`POST /text-to-speech/pronunciation-dictionary`), which creates synced `p_*` phonetic dictionaries (`Sarvam`, `Saaras`, `LPA`, plus custom user rules) passed as `dict_id`.
-
-### 4. Stateful Back-and-Forth Sparring Under Pressure — **Voice Agents**
-- **Bottleneck Solved:** Practicing monologues only solves half of real communication; speakers still crumble when a counterpart pushes back specifically on a weak claim or missing metric.
-- **How Fluency Mirror Uses It:** [`runVoiceAgentTurn`](server/lib/voiceAgent.js) (`POST /api/sarvam/voice-agent/turn`) and [`VoiceAgentSparring.jsx`](src/components/VoiceAgentSparring.jsx) combine `saaras:v4` audio transcription, stateful multi-turn `sarvam-105b-conversations` rebuttal generation (`chatMultiTurnSarvam`), custom `dict_id` Bulbul audio synthesis, and end-of-call `Sarvam Prism` scoring across 3 escalating live rounds (Compensation Partner, Seed Investor, US Staff PM, Senior Engineer, or Firm Counterpart).
-
-### 5. Evidence-Grounded Coaching & Independent Critiques — **Sarvam 105B & Token Factory**
-- **Bottleneck Solved:** Generic LLMs frequently invent resume metrics the speaker never uttered or bloat coaching tips into walls of text users cannot retain during Attempt 2.
-- **How Fluency Mirror Uses It:**
-  - **`sarvam-105b` ([`server/lib/llm.js`](server/lib/llm.js)):** Runs structured JSON analysis with `reasoning_effort: null` to guarantee complete, un-truncated JSON containing **Time-to-Point** diagnosis, **3 Anchor Beats** (`Lead`, `Proof`, `Impact`), a tightened 30s script strictly grounded in spoken facts, and 3 custom PDF drills (`POST /api/analyze`, `POST /api/resume-context`).
-  - **`sarvam-105b-conversations`:** Powers low-latency interruption phrasing (`<14` words) and multi-turn Voice Agent dialogue.
-  - **Sarvam Token Factory (`chat.completionsV2`):** Queries open-weight models (`gemma4`, `qwen38-27b`, `glm5.3-flash`) via `POST /api/sarvam/second-opinion` to give speakers a concise second hiring-manager opinion (1 verified strength, 1 sharpest gap, 1 crisp opener rewrite).
-
-### 6. Calibrated Before/After Scoring Without Score Drift — **Sarvam Prism (`POST /v2/systemone`)**
-- **Bottleneck Solved:** Asking a chat LLM `"rate this speech 0–100"` produces noisy, inconsistent numbers that undermine trust when comparing Attempt 1 against Attempt 2.
-- **How Fluency Mirror Uses It:** [`scoreWithSarvamPrism`](server/lib/sarvam.js) calls `client.decisions.create` (`model: "sarvam-prism"`) synchronously on structured state across 4 explicit criteria: `directness` (1–5), `structure` (1–5), `filler_control` (1–5), and `pressure_recovery` (`noul`). Comparing Attempt 1 and Attempt 2 Prism outputs yields a verifiable numeric clarity delta (`POST /api/analyze` and Voice Agent Verdict).
-
-### 7. Grounding Drills in Real Resumes, Decks, and Notes — **Document AI (Sarvam Vision)**
-- **Bottleneck Solved:** Everyday users upload messy scanned PDFs, slide decks, or camera photos of handwritten notes that brittle text extractors like `pdf-parse` fail to read cleanly.
-- **How Fluency Mirror Uses It:** [`parseDocumentSarvam`](server/lib/sarvam.js) invokes `client.docAi.parse` -> positional `getStatus(job_id)` -> `getResults(job_id)` (`output_format: "md"`) to extract structured context, auto-arm up to `50` technical/business `keyterms` for `saaras:v4`, generate 3 custom drills, and drive the **Document AI Keyterms Hit Tracker** comparing terms uploaded versus terms actually spoken aloud (`POST /api/resume-context`, `POST /api/job-context`).
-
-### 8. Multilingual Practice & Instant Note Capture — **Mayura, Sarvam Translate & Sarvam Dictate**
-- **Bottleneck Solved:** Bilingual speakers often need to rehearse or refine ideas across regional languages, toggle Romanized script for fast reading, and turn rambling voice notes into clean written takeaways.
-- **How Fluency Mirror Uses It:**
-  - **Mayura (`mayura:v1`) & Sarvam Translate (`sarvam-translate:v1`):** [`translateTextSarvam`](server/lib/sarvam.js) translates drill prompts *before* capture and translates tightened scripts + Anchor Beats *after* capture across 12+ primary studio languages and 22 regional scripts (`POST /api/sarvam/translate`), supporting `output_script: "roman"` and matching regional Bulbul voices.
-  - **Sarvam Dictate (`dictate-v1`):** [`dictateCleanNotesSarvam`](server/lib/sarvam.js) transforms spontaneous Attempt 1/2 audio directly into clean executive bullet summaries while preserving numbers and loaded terminology (`POST /api/sarvam/dictate`).
+1. **Interactive Proof on Landing (`/`):** Play a 1-click **Before / After** speech comparison right in the hero to hear how filler-heavy, paused delivery tightens into a crisp 30-second answer.
+2. **Domain Grounding & Scenario Setup (`/scenarios` & `/app`):** Pick from 7 everyday and career scenarios, write a `+ Custom Topic`, localize prompts into regional languages via **Mayura**, save custom jargon pronunciations via **Pronunciation Dictionary**, or drop a resume, pitch deck PDF, or note photo into **Document AI (Sarvam Vision)** to extract up to 50 `saaras:v4` `keyterms` and 3 custom drills.
+3. **Attempt 1 — 45s Blind Capture (`/app`):** Live transcripts stay intentionally hidden while a dedicated `16 kHz` mono PCM WAV `AudioWorklet` ([`public/pcm-worklet.js`](public/pcm-worklet.js)) records audio with optional **Hostel Whisper Mode (`3.2x` gain)**, logs silence freezes `>1.2s`, and fires live spoken **"Cut Me Off"** interruptions (`sarvam-105b-conversations` + Bulbul) if the speaker rambles past `15s` or stalls past `2.4s`. *(No mic available? Click **Try Sample Answer** for the complete pipeline.)*
+4. **4-Card Diagnostic Mirror (`/app`):**
+   - **Stacked Mirror Diff Waveform & 3-Second Stumble Replay:** Word-level `saaras:v4` timestamps pin every filler, Hinglish crutch, and freeze onto the waveform; clicking any badge replays the exact 3-second audio window around that stumble.
+   - **Hear Your Crisp Self (`Compare: Raw -> Cloned`):** Trims silence from Attempt 1's WAV and plays the tightened 30-second version **in the user's own cloned voice** via **Instant Voice Cloning (Beta)** (auto-falling back to `bulbul:v4-flash` if mic audio is too brief).
+   - **3 Evidence-Grounded Anchor Beats & Cross-Lingual Tools:** Distills `Lead`, `Proof`, and `Impact` beats strictly from spoken facts via `sarvam-105b`, tracks spoken document terms in the **Keyterms Hit Tracker**, translates beats/scripts across 12+ modes via **Mayura / Sarvam Translate** (with Romanized toggle), extracts clean executive bullets via **Sarvam Dictate**, and offers a **Token Factory** open-weight second opinion.
+5. **Attempt 2 Re-Speak & Live 3-Turn Voice Agent (`/app`):** Re-speak from the 3 Anchor Beats (or click **Preview Sample Attempt 2**) to compare Attempt 1 vs Attempt 2 using **Sarvam Prism** (`POST /v2/systemone`), then launch **Start 3-Turn Voice Agent** for 3 escalating live counterpart rounds ending in a `Sarvam Prism` **Counterpart Pressure Scorecard**.
+6. **Habit Tracking & Proof Cards (`/dashboard` & `/share/:id`):** Track longitudinal Time-to-Point trends, crutches/min reductions, daily streaks, and top crutch heatmaps in local storage/IndexedDB, launch the **60-Second Daily Warm-Up**, or export 2x Retina editorial PNG Before/After cards (`/share/:id` in Noir, Ivory Paper, or Clear Sticker styles).
 
 ---
 
-## Indian Language & Everyday Scenario Coverage
+## Everyday Usefulness & Track Alignment (Resolution 04 — Learn a New Skill)
 
-### Supported Languages (`src/data/scenarios.js`, `server/lib/sarvam.js`)
-- **Full Voice & Studio Coaching (12 Modes):** Code-Mixed Hinglish (`codemix`), Indian English (`en-IN`), Hindi (`hi-IN`), Tamil (`ta-IN`), Telugu (`te-IN`), Kannada (`kn-IN`), Bengali (`bn-IN`), Marathi (`mr-IN`), Gujarati (`gu-IN`), Punjabi (`pa-IN`), Malayalam (`ml-IN`), Odia (`od-IN`).
-- **Voice Cloning & Extended Translation:** Adds Assamese (`as-IN`) in Instant Voice Cloning (13 languages) plus extended `sarvam-translate:v1` script coverage (`brx-IN`, `doi-IN`, `kok-IN`, `ks-IN`, `mai-IN`, `mni-IN`, `ne-IN`, `sa-IN`, `sat-IN`, `sd-IN`, `ur-IN`).
+Real communication skill is not built by annual 2-hour mock interviews; it is built through short daily reps under realistic pressure. Fluency Mirror turns **"Speak clearly under pressure"** into a measurable **90-second daily skill loop**:
 
-### High-Stakes Scenario Directory (`/scenarios`)
-Fluency Mirror spans career readiness and everyday high-pressure conversations:
-- **Everyday Life:** `Salary & Rate Negotiation`, `60-Second Pitch / Explain Your Idea`, `Tough Everyday Conversation`, `Multilingual / Code-Mixed Confidence`, plus `+ Custom Topic` builder.
-- **Career & Technical:** `Campus Placement`, `US Client Standup`, `HR Behavioral`, plus custom drills generated live from uploaded PDFs or notes.
-
----
-
-## What Makes Fluency Mirror Architecturally Distinct
-
-- **11 Sarvam Products Working in Concert, Zero Redundancy:** Every Sarvam model owns a specific responsibility (`Saaras v4` acoustic/word alignment, `Voice Cloning` vocal modeling, `Bulbul` real-time pressure & probes, `Pronunciation Dictionary` phonetic fidelity, `Sarvam 105B` structured distillation, `Token Factory` open-weight critique, `Sarvam Prism` calibrated scoring, `Document AI` OCR keyterms, `Mayura / Translate` regional scripts, `Dictate` structured notes, `Voice Agents` multi-turn call orchestration).
-- **Precision Browser Audio Pipeline:** Raw `16 kHz` Int16 PCM capture directly in an isolated Web Audio `AudioWorklet` thread avoids lossy codec artifacts and drives live amplitude metering, Hostel Whisper `3.2x` gain, and silence-freeze tracking.
-- **Zero-Key Resilience by Design:** If `SARVAM_API_KEY` is omitted, rejected (`401/403`), or out of credits (`402`), every endpoint fails soft into deterministic local analysis ([`server/lib/localAnalyzer.js`](server/lib/localAnalyzer.js)) and 1-click sample workflows so evaluation never stalls.
-- **Privacy-First Client Storage:** API keys entered in the UI live strictly in browser `localStorage` (`fm_sarvam_settings_v2`), longitudinal habit logs stay in IndexedDB/`localStorage` (`/dashboard`), and downloadable 2x PNG clarity delta cards render locally on HTML5 Canvas (`/share/:id`).
+- **Built for Everyday Indians, Not Only Software Candidates:** Keeps career drills (`Campus Placement`, `US Client Standup`, `HR Behavioral`) while expanding into universal daily situations where clarity changes outcomes:
+  - `Salary & Rate Negotiation`
+  - `60-Second Pitch / Explain Your Idea`
+  - `Tough Everyday Conversation` (negotiating rent/repairs with a landlord, pushing back with a doctor, manager, or family request)
+  - `Multilingual / Code-Mixed Confidence` (translating rapid Indian-language thinking into clear English or regional delivery)
+- **Zero Accent Policing:** Never scores or penalizes Indian accents. Targets structural clarity: **Time-to-Point** latency, Latin/Devanagari verbal crutches (`matlab`, `yaar`, `toh`, `basically`, `actually`, `मतलब`, `यार`), and mid-sentence freezes.
+- **Native Indian Language & Code-Mix Coverage (`src/data/scenarios.js`, `server/lib/sarvam.js`):**
+  - Full Voice & Studio coaching across **12 modes**: Code-Mixed Hinglish (`codemix`), Indian English (`en-IN`), Hindi (`hi-IN`), Tamil (`ta-IN`), Telugu (`te-IN`), Kannada (`kn-IN`), Bengali (`bn-IN`), Marathi (`mr-IN`), Gujarati (`gu-IN`), Punjabi (`pa-IN`), Malayalam (`ml-IN`), Odia (`od-IN`).
+  - **13 languages** in Voice Cloning Beta (adding Assamese `as-IN`) plus extended regional script support (`sarvam-translate:v1`: `brx-IN`, `doi-IN`, `kok-IN`, `ks-IN`, `mai-IN`, `mni-IN`, `ne-IN`, `sa-IN`, `sat-IN`, `sd-IN`, `ur-IN`).
 
 ---
 
-## System Architecture & API Surface
+## Originality: Five Fresh Takes on Speech Coaching
+
+Most speech apps fall into two traps: passive transcription editors or generic LLM mock chatbots. Fluency Mirror introduces five tightly integrated product mechanics:
+
+1. **Blind Capture (Removing the Teleprompter Crutch):** Hiding live rolling text during speech forces speakers to rely on structured recall rather than editing words on screen mid-sentence, exposing authentic pacing and `>1.2s` freezes.
+2. **"Hear Your Crisp Self" via Own-Voice Cloning:** Instead of playing model answers in a stranger's synthetic voice, Fluency Mirror extracts clean acoustic frames from the user's own Attempt 1 recording and synthesizes their tightened 30s version in their own vocal identity — bridging the psychological gap between reading advice and hearing how their best self sounds.
+3. **3-Second Stumble Replay + Waveform Alignment:** Rather than burying feedback in paragraphs, every filler and freeze becomes an interactive marker tied to `saaras:v4` word timestamps so users hear the exact 3-second stumble window that broke their momentum.
+4. **Zero-Hallucination Anchor Beats + Keyterms Hit Tracker:** Prompts on `sarvam-105b` strictly prohibit inventing numbers or projects the speaker never said, while cross-referencing spoken speech against `50` keyterms extracted from uploaded PDFs or handwritten notes to show which critical facts were forgotten under pressure.
+5. **Hostel Whisper Mode (`3.2x` Gain) + Spoken "Cut Me Off" Interruptions:** Engineered for students and professionals practicing quietly in shared rooms while still facing real-time audible interruption when preamble exceeds `15s` or silence hits `2.4s`.
+
+---
+
+## Sarvam AI Architecture: Why Every Service Is Essential
+
+Fluency Mirror is architected on the official `sarvamai` Node.js SDK (`^1.1.27-alpha.1`) so that the output of one Sarvam service directly feeds the next stage of the coaching pipeline:
 
 ```
-React 18 + Vite + Tailwind CSS Frontend
-  ├── /                Interactive product landing + Before/After sample audio teaser
-  ├── /app             Practice Studio (Custom Topic -> Blind Capture -> Mirror -> Voice Agent)
-  ├── /scenarios       Filterable drill directory + Document AI context dropzone
-  ├── /dashboard       Local-first streak, Time-to-Point trend, crutch heatmap, 60s Warm-Up
-  └── /share/:id       2x Retina PNG card exporter (Noir, Ivory Paper, Clear Sticker Overlay)
+  [PDF / Note Photo] ──► Document AI (Sarvam Vision) ──► 50 Keyterms + 3 Custom Drills
+                                                               │
+                                                               ▼
+  [16 kHz AudioWorklet WAV] ──► Saaras v4 (verbatim + codemix + word timestamps + keyterms)
+         │                             │
+         │                             ├──► Sarvam 105B (reasoning_effort: null -> Anchor Beats + 30s Script)
+         │                             ├──► Sarvam Prism (POST /v2/systemone -> Calibrated Rubric Delta)
+         │                             ├──► Sarvam Dictate (dictate-v1 -> Structured Bullet Notes)
+         │                             └──► Token Factory (chat.completionsV2 -> Open-Weight Critique)
+         │                                     │
+         ├──► Instant Voice Cloning (Beta) ◄───┴── Synthesizes 30s Crisp Script in User's Own Voice
          │
-         ├───► /pcm-worklet.js (16 kHz Mono PCM WAV + 3.2x Hostel Whisper + Silence Tracker)
-         ▼
-Express 4 Backend (server/index.js)
-  ├── GET  /api/health                    -> Stack readiness & 14 registered Sarvam product IDs
-  ├── POST /api/sarvam/stt                -> Dual-mode saaras:v4 + word timestamps + 50 keyterms
-  ├── POST /api/sarvam/voice-clone        -> Instant Voice Cloning Beta + Bulbul v4 fallback
-  ├── POST /api/sarvam/tts & tts-stream   -> Bulbul v4-flash & Sarvam's latest TTS model + p_* dict_id
-  ├── POST /api/sarvam/interrupt          -> sarvam-105b-conversations + spoken "Cut Me Off"
-  ├── POST /api/sarvam/voice-agent/turn   -> Stateful 3-turn sparring (saaras + 105b-conv + Bulbul + Prism)
-  ├── POST /api/sarvam/pronunciation-dict -> Custom phonetic dictionary sync (dict_id)
-  ├── POST /api/sarvam/translate          -> mayura:v1 & sarvam-translate:v1 + Romanized mode
-  ├── POST /api/sarvam/dictate            -> dictate-v1 structured bullet note extraction
-  ├── POST /api/sarvam/second-opinion     -> Token Factory open-weight hiring-manager critique
-  ├── POST /api/resume-context & /job-context -> Document AI Sarvam Vision OCR + keyterms + drills
-  └── POST /api/analyze                   -> sarvam-105b diagnostics + calibrated Sarvam Prism delta
+         └──► Voice Agent Sparring (/api/sarvam/voice-agent/turn)
+                 └── Saaras v4 -> sarvam-105b-conversations (Multi-Turn) -> Bulbul + dict_id -> Sarvam Prism
 ```
 
+### Connected Sarvam Stack ([`server/lib/sarvam.js`](server/lib/sarvam.js), [`server/lib/voiceAgent.js`](server/lib/voiceAgent.js), [`server/lib/llm.js`](server/lib/llm.js))
+
+| Sarvam Service | SDK / Model / API | Essential Role in Fluency Mirror |
+|---|---|---|
+| **Saaras (`saaras:v4`)** | `speechToText.transcribe` (`verbatim` + `codemix`/`transcribe`), `speechToTextStreaming.connect` | Exposes raw fillers and code-mix crutches instead of silently hiding them; supplies `word` timestamps for 3s stumble replay and consumes `50` Document AI `keyterms`. |
+| **Instant Voice Cloning (Beta) / Content Studio** | `voiceCloning.createVoice` + `convert` | Slices clean speech from Attempt 1 WAV ([`wavHelper.js`](server/lib/wavHelper.js)) to voice the tighter 30s script in the speaker's own voice (**Hear Your Crisp Self**), falling back cleanly to `bulbul:v4-flash`. |
+| **Bulbul TTS** | `bulbul:v4-flash` & **Sarvam's latest TTS model** (`textToSpeech.convert` & `convertStream`) | Delivers low-latency spoken **"Cut Me Off"** interruptions, counterpart probes, localized prompt playback, and Voice Agent speech via explicit v4 personas (`simran_en_customer`, `shubh_enhi_companion`, `gokul_ta_narration`, `kavitha_te_conversation`, etc.). |
+| **Pronunciation Dictionary** | `POST /text-to-speech/pronunciation-dictionary` (`dict_id`) | Registers phonetic rules for Indian names, compensation acronyms (`LPA`), and tech stacks (`p_*` dictionary IDs) injected directly into Bulbul TTS calls. |
+| **Voice Agents** | `POST /api/sarvam/voice-agent/turn` (`VoiceAgentSparring.jsx`) | Runs a stateful 3-round live counterpart call combining `saaras:v4`, multi-turn `sarvam-105b-conversations`, Bulbul TTS + `dict_id`, and a final `Sarvam Prism` Pressure Scorecard. |
+| **Sarvam 105B** | `sarvam-105b` & `sarvam-105b-conversations` (`chat.completions`) | `sarvam-105b` (with `reasoning_effort: null`) computes structured Time-to-Point diagnostics, evidence-grounded Anchor Beats, and custom drills; `sarvam-105b-conversations` powers `<14`-word spoken interruptions and Voice Agent dialogue. |
+| **Sarvam Token Factory** | `chat.completionsV2` (`gemma4`, `qwen38-27b`, `glm5.3-flash`) | Adds a fast open-weight hiring-manager second opinion (strength, sharpest fix, 1-sentence opener rewrite) alongside `sarvam-105b`. |
+| **Sarvam Prism** | `client.decisions.create` (`POST /v2/systemone`, `sarvam-prism`) | Replaces uncalibrated chat scores with deterministic rubric scoring across `directness`, `structure`, `filler_control`, and `pressure_recovery` (`noul`) for Attempt 1, Attempt 2, and Voice Agent verdicts. |
+| **Document AI (Sarvam Vision)** | `docAi.parse` -> positional `getStatus(job_id)` -> `getResults(job_id)` | Reads scanned PDFs, resumes, pitch decks, and note photos (`output_format: "md"`) into `50` `saaras:v4` `keyterms`, 3 custom drills, and the **Keyterms Hit Tracker**. |
+| **Mayura & Sarvam Translate** | `text.translate` (`mayura:v1` & `sarvam-translate:v1`) | Localizes drill prompts *before* capture and translates Anchor Beats + scripts *after* capture across regional scripts or Romanized text (`output_script: "roman"`). |
+| **Sarvam Dictate** | `dictate.transcribe` (`dictate-v1`) | Converts raw spoken audio into clean executive bullet notes while preserving spoken numbers and loaded keyterms. |
+
 ---
 
-## 60-Second Evaluator Walkthrough
+## Polish, Reliability & Local Verification
 
-1. Open **https://fluencymirrorsarvam.onrender.com/app** (works immediately without keys or mic; optional **Zero-Key Mode** pill in the top bar accepts a `SARVAM_API_KEY`).
-2. Click **Try Sample Answer** to test Attempt 1 diagnostics across all 4 Mirror cards (Waveform Diff, Stumble Replay, **Hear Your Crisp Self** A/B playback, Anchor Beats, Keyterms Hit Tracker, Cross-Lingual Mayura, Sarvam Dictate, and Token Factory).
-3. Click **Preview Sample Attempt 2** to inspect the calibrated **Sarvam Prism** Before/After delta and open **View Shareable Delta Card**.
-4. Click **Start 3-Turn Voice Agent** (inside Setup or Mirror Card 4) and step through Rounds 1–3 via mic, text, or **Use Sample Reply** to test the interactive counterpart call and final Pressure Scorecard.
+### Zero-Key Fallback & Privacy Architecture
+- **Automatic Soft Fallback:** If `SARVAM_API_KEY` is absent, rejected (`401/403`), or out of quota (`402`), [`server/lib/localAnalyzer.js`](server/lib/localAnalyzer.js) and pre-bundled sample audios ensure every single route (`/`, `/app`, `/scenarios`, `/dashboard`, `/share/:id`) continues running smoothly.
+- **Privacy-First State:** Browser-entered BYOK keys live only in `localStorage` (`fm_sarvam_settings_v2`), habit telemetry persists locally in IndexedDB/`localStorage`, and editorial PNG share cards export directly on HTML5 Canvas without server persistence.
 
----
-
-## Local Setup, Testing & Docker
-
-### Local Development & Production Build
-
-Requires **Node.js 22+**:
+### Local Setup (`Node.js 22+`)
 
 ```bash
 git clone https://github.com/haapuchu/fluencymirrorsarvam.git
 cd fluencymirrorsarvam
 npm install
 
-# Optional: configure SARVAM_API_KEY in .env (all routes still run cleanly in zero-key mode)
+# Optional: add SARVAM_API_KEY to .env (or configure in-app via top Settings pill)
 cp .env.example .env
 
 npm run build
@@ -159,26 +120,26 @@ npm start
 # Open http://localhost:3000
 ```
 
-For hot-reload development (`vite` client + `express` API):
+Development mode (Vite HMR + Express API):
 
 ```bash
 npm run dev
 ```
 
-### Single-Command Docker Deployment
+### Single-Command Docker Build
 
-Multi-stage Node 22 Alpine build ([`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml)), zero mandatory environment variables:
+Multi-stage Node 22 Alpine container ([`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml)) requiring zero mandatory `.env`:
 
 ```bash
 docker compose up --build
-# Serves production build at http://localhost:3000
+# Serves production build on http://localhost:3000
 ```
 
-### Automated Verification Suite
+### Automated Test Coverage ([`server/smoke.test.js`](server/smoke.test.js))
 
-`npm run test:smoke` executes [`server/smoke.test.js`](server/smoke.test.js) covering offline deterministic execution and mocked SDK adapters across all endpoints:
-- `/api/health` catalog check (`14` Sarvam product identifiers including `voice-agents`)
-- PCM WAV silence trimming ([`wavHelper.js`](server/lib/wavHelper.js)) and Unicode Latin/Devanagari crutch word-timestamp mapping
-- Deterministic `/api/analyze` fallback, `Sarvam Prism` rubric schema mapping, and `sarvam-105b` JSON structuring
-- `Document AI` positional `getStatus(job_id)` / `getResults(job_id)` polling and `50` `keyterms` extraction
-- `Instant Voice Cloning` fallback to `bulbul:v4-flash`, `Pronunciation Dictionary` `dict_id` pass-through, `Mayura` + `Sarvam Translate`, `Sarvam Dictate`, `Token Factory`, `Voice Agent` 3-turn lifecycle (`POST /api/sarvam/voice-agent/turn`), `saaras:v4` WebSocket streaming helper (`speechToTextStreaming.connect`), and Render Open Graph metadata verification in [`index.html`](index.html)
+`npm run test:smoke` runs offline deterministic assertions plus mocked `sarvamai` SDK adapters verifying:
+- `/api/health` reporting all `14` active Sarvam product identifiers (including `voice-agents`)
+- WAV energy trimming ([`wavHelper.js`](server/lib/wavHelper.js)) and Devanagari/Hinglish word-timestamp boundary detection
+- Zero-key `/api/analyze`, `Sarvam Prism` rubric schema mapping, and `sarvam-105b` JSON structuring
+- `Document AI` positional `getStatus(job_id)` / `getResults(job_id)` job flow and `50` `keyterms` extraction
+- `Instant Voice Cloning` fallback to `bulbul:v4-flash`, `Pronunciation Dictionary` `dict_id` forwarding, `Mayura` + `Sarvam Translate`, `Sarvam Dictate`, `Token Factory`, 3-turn **Voice Agent** execution (`POST /api/sarvam/voice-agent/turn`), `saaras:v4` WebSocket streaming (`speechToTextStreaming.connect`), and absolute Open Graph metadata in [`index.html`](index.html)
