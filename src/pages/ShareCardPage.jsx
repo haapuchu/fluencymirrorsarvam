@@ -25,11 +25,53 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
   const [showHashtag, setShowHashtag] = useState(true);
   const [showQr, setShowQr] = useState(true);
   const [captionTab, setCaptionTab] = useState('x'); // 'x' | 'linkedin' | 'discord'
+  const [backdropObj, setBackdropObj] = useState(null); // { url, img, name }
+  const [backdropScrim, setBackdropScrim] = useState(0.56);
+  const [overlayPreview, setOverlayPreview] = useState('checker'); // 'checker' | 'dark' | 'daylight'
   const [speakerHandle, setSpeakerHandle] = useState(() => loadSpeakerHandle());
   const [exportStatus, setExportStatus] = useState('');
   const [renderingCanvas, setRenderingCanvas] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const canvasRef = useRef(null);
+  const backdropInputRef = useRef(null);
+  const backdropUrlRef = useRef('');
+
+  useEffect(() => {
+    return () => {
+      if (backdropUrlRef.current) {
+        URL.revokeObjectURL(backdropUrlRef.current);
+        backdropUrlRef.current = '';
+      }
+    };
+  }, []);
+
+  const handleBackdropUpload = (event) => {
+    const file = event.target?.files?.[0];
+    if (event.target) event.target.value = '';
+    if (!file || !file.type.startsWith('image/')) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      if (backdropUrlRef.current) URL.revokeObjectURL(backdropUrlRef.current);
+      backdropUrlRef.current = url;
+      setBackdropObj({ url, img, name: file.name });
+      setExportStatus(`Photo backdrop loaded (${file.name})`);
+      setTimeout(() => setExportStatus(''), 3000);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      setExportStatus('Could not read that image file.');
+    };
+    img.src = url;
+  };
+
+  const handleClearBackdrop = () => {
+    if (backdropUrlRef.current) {
+      URL.revokeObjectURL(backdropUrlRef.current);
+      backdropUrlRef.current = '';
+    }
+    setBackdropObj(null);
+  };
 
   useEffect(() => {
     const hashCard =
@@ -93,8 +135,20 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
       showHashtag,
       showQr,
       qrUrl: 'https://fluencymirrorsarvam.onrender.com',
+      backdropImage: backdropObj?.img || null,
+      backdropScrim,
     }),
-    [format, theme, speakerHandle, heroStat, hideTranscript, showHashtag, showQr]
+    [
+      format,
+      theme,
+      speakerHandle,
+      heroStat,
+      hideTranscript,
+      showHashtag,
+      showQr,
+      backdropObj,
+      backdropScrim,
+    ]
   );
 
   useEffect(() => {
@@ -273,14 +327,28 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
     hasRealNum(p2?.filler_control?.score);
 
   const checkerboardStyle =
-    theme === 'transparent'
-      ? {
-          backgroundColor: '#1e293b',
-          backgroundImage:
-            'linear-gradient(45deg, #0f172a 25%, transparent 25%), linear-gradient(-45deg, #0f172a 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #0f172a 75%), linear-gradient(-45deg, transparent 75%, #0f172a 75%)',
-          backgroundSize: '20px 20px',
-          backgroundPosition: '0 0, 0 10px, 10px -10px, -10px 0px',
-        }
+    theme === 'transparent' && !backdropObj
+      ? overlayPreview === 'dark'
+        ? {
+            backgroundColor: '#0f172a',
+            backgroundImage: 'linear-gradient(rgba(9,11,15,0.42), rgba(9,11,15,0.68)), url(/assets/img/photo-desk.jpg)',
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+          }
+        : overlayPreview === 'daylight'
+          ? {
+              backgroundColor: '#1e293b',
+              backgroundImage: 'linear-gradient(rgba(9,11,15,0.46), rgba(9,11,15,0.68)), url(/assets/img/photo-headphones.jpg)',
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }
+          : {
+              backgroundColor: '#1e293b',
+              backgroundImage:
+                'linear-gradient(45deg, #0f172a 25%, transparent 25%), linear-gradient(-45deg, #0f172a 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #0f172a 75%), linear-gradient(-45deg, transparent 75%, #0f172a 75%)',
+              backgroundSize: '20px 20px',
+              backgroundPosition: '0 0, 0 10px, 10px -10px, -10px 0px',
+            }
       : undefined;
 
   return (
@@ -504,6 +572,71 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             />
             <span>Corner QR code</span>
           </label>
+
+          <input
+            ref={backdropInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            onChange={handleBackdropUpload}
+            className="hidden"
+          />
+
+          <div className="flex flex-wrap items-center gap-2 ml-auto">
+            <button
+              type="button"
+              onClick={() => backdropInputRef.current?.click()}
+              className="px-2.5 py-1 rounded-md border border-zinc-200 bg-white text-[11.5px] font-medium text-zinc-800 hover:border-zinc-900"
+            >
+              {backdropObj ? 'Change Photo' : 'Upload Photo Backdrop'}
+            </button>
+
+            {backdropObj && (
+              <>
+                <label className="inline-flex items-center gap-1.5 text-[11px] font-mono text-zinc-600">
+                  <span>Scrim {Math.round(backdropScrim * 100)}%</span>
+                  <input
+                    type="range"
+                    min="0.25"
+                    max="0.80"
+                    step="0.05"
+                    value={backdropScrim}
+                    onChange={(e) => setBackdropScrim(Number(e.target.value))}
+                    className="w-20 accent-zinc-900"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={handleClearBackdrop}
+                  className="text-[11px] font-medium text-rose-700 hover:text-rose-900"
+                >
+                  Remove
+                </button>
+              </>
+            )}
+
+            {theme === 'transparent' && !backdropObj && (
+              <div className="inline-flex items-center gap-1 rounded-lg bg-zinc-100 p-0.5 border border-zinc-200">
+                {[
+                  { key: 'checker', label: 'Grid' },
+                  { key: 'dark', label: 'Dark Photo' },
+                  { key: 'daylight', label: 'Daylight' },
+                ].map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setOverlayPreview(opt.key)}
+                    className={`px-2 py-0.5 rounded text-[11px] font-medium transition-all ${
+                      overlayPreview === opt.key
+                        ? 'bg-white text-zinc-950 shadow-sm'
+                        : 'text-zinc-600 hover:text-zinc-900'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         <div

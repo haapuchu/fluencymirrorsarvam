@@ -123,6 +123,30 @@ function drawMotifDivider(ctx, { x1, x2, y, motifImg, color, isTransparent = fal
 const imageCache = new Map();
 let cachedGrainDark = null;
 let cachedGrainLight = null;
+let fontsReadyPromise = null;
+
+function drawCoverImage(ctx, img, targetW, targetH) {
+  const iw = img?.naturalWidth || img?.width || 0;
+  const ih = img?.naturalHeight || img?.height || 0;
+  if (!iw || !ih) return;
+  const imgRatio = iw / ih;
+  const targetRatio = targetW / targetH;
+  let sx = 0;
+  let sy = 0;
+  let sw = iw;
+  let sh = ih;
+  if (imgRatio > targetRatio) {
+    sw = ih * targetRatio;
+    sx = (iw - sw) / 2;
+  } else {
+    sh = iw / targetRatio;
+    sy = (ih - sh) / 2;
+  }
+  ctx.save();
+  clearCtxShadow(ctx);
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+  ctx.restore();
+}
 
 function getGrainTile(isDark) {
   if (typeof document === 'undefined') return null;
@@ -560,18 +584,23 @@ export async function renderShareCardToCanvas(
     showHashtag = true,
     showQr = true,
     qrUrl = DEFAULT_QR_URL,
+    backdropImage = null,
+    backdropScrim = 0.56,
   } = {}
 ) {
   if (!canvas || !card) return;
   if (typeof document !== 'undefined' && document.fonts) {
-    try {
-      await Promise.allSettled([
+    if (!fontsReadyPromise) {
+      fontsReadyPromise = Promise.allSettled([
         document.fonts.load('400 24px "Instrument Serif"'),
         document.fonts.load('italic 400 18px "Instrument Serif"'),
         document.fonts.load('600 96px "Geist"'),
         document.fonts.load('500 12px "Geist Mono"'),
         document.fonts.ready,
       ]);
+    }
+    try {
+      await fontsReadyPromise;
     } catch {
       // Ignore font readiness rejections cleanly.
     }
@@ -580,14 +609,17 @@ export async function renderShareCardToCanvas(
   const W = format === 'portrait' || format === 'square' ? 1080 : 1200;
   const H = format === 'portrait' ? 1350 : format === 'square' ? 1080 : 630;
   const scale = 2;
-  canvas.width = W * scale;
-  canvas.height = H * scale;
+  if (canvas.width !== W * scale) canvas.width = W * scale;
+  if (canvas.height !== H * scale) canvas.height = H * scale;
 
   const ctx = canvas.getContext('2d');
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, 0, W, H);
 
-  const p = getEditorialPalette(theme);
+  const hasPhotoBackdrop = Boolean(
+    backdropImage && (backdropImage.naturalWidth || backdropImage.width) > 0
+  );
+  const p = getEditorialPalette(hasPhotoBackdrop ? 'transparent' : theme);
   const [logoImg, wordmarkImg, motifImg] = await Promise.all([
     loadSameOriginImage(p.logoSrc),
     loadSameOriginImage(p.wordmarkSrc),
@@ -598,7 +630,21 @@ export async function renderShareCardToCanvas(
   const FONT_SANS = '"Geist", system-ui, -apple-system, sans-serif';
   const FONT_MONO = '"Geist Mono", ui-monospace, Consolas, monospace';
 
-  if (!p.isTransparent) {
+  if (hasPhotoBackdrop) {
+    drawCoverImage(ctx, backdropImage, W, H);
+    const scrimAlpha = Math.max(0.2, Math.min(0.85, Number(backdropScrim) || 0.56));
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, `rgba(9, 11, 15, ${scrimAlpha.toFixed(2)})`);
+    grad.addColorStop(1, `rgba(9, 11, 15, ${Math.min(0.92, scrimAlpha + 0.16).toFixed(2)})`);
+    ctx.save();
+    clearCtxShadow(ctx);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.52)';
+    ctx.shadowBlur = 9;
+    ctx.shadowOffsetY = 1;
+  } else if (!p.isTransparent) {
     ctx.fillStyle = p.bg;
     ctx.fillRect(0, 0, W, H);
 
