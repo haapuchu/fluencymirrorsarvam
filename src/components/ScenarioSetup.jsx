@@ -4,6 +4,7 @@ import { LANGUAGES, SCENARIO_CATEGORIES } from '../data/scenarios.js';
 import { getSarvamHeaders, loadSettings } from '../lib/storage.js';
 import { DocumentContextDropzone } from './DocumentContextDropzone.jsx';
 import { SarvamAttribution, SarvamLogomark } from './SarvamBrand.jsx';
+import { BouncingDotTabs, LabelSlideButton } from './StudioPrimitives.jsx';
 
 const PROMPT_TRANSLATE_TARGETS = LANGUAGES.filter(
   (l) => !['codemix', 'en-IN', 'auto'].includes(l.code)
@@ -293,27 +294,12 @@ export function ScenarioSetup({
               </div>
             )}
 
-            <div className="flex flex-wrap gap-1.5">
-              {filterTabs.map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => onChangeFilter(tab.key)}
-                  className={`cat-pill inline-flex items-center gap-1.5 ${activeFilter === tab.key ? 'active' : ''}`}
-                >
-                  <span>{tab.label}</span>
-                  {tab.count ? (
-                    <span
-                      className={`text-[10px] font-semibold px-1.5 py-0.2 rounded-full tabular-nums ${
-                        activeFilter === tab.key ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-700'
-                      }`}
-                    >
-                      {tab.count}
-                    </span>
-                  ) : null}
-                </button>
-              ))}
-            </div>
+            <BouncingDotTabs
+              tabs={filterTabs}
+              activeKey={activeFilter}
+              onChange={onChangeFilter}
+              ariaLabel="Filter studio practice drills"
+            />
           </div>
 
           <div className="p-3.5 sm:px-5 sm:py-3.5 space-y-2 bg-white">
@@ -580,14 +566,16 @@ export function ScenarioSetup({
             )}
 
             <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-              <button
-                type="button"
+              <LabelSlideButton
+                variant="accent"
+                size="lg"
+                arrow="->"
                 onClick={onStartSpeaking}
                 disabled={!selectedScenario || analyzing}
-                className="btn btn-accent btn-lg w-full sm:flex-1 justify-center shadow-sm"
+                className="w-full sm:flex-1 shadow-sm"
               >
-                Start Blind Capture ({selectedScenario?.targetSec || 45}s) -&gt;
-              </button>
+                Start Blind Capture ({selectedScenario?.targetSec || 45}s)
+              </LabelSlideButton>
               <button
                 type="button"
                 onClick={onRunSampleDemo}

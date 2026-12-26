@@ -1,4 +1,5 @@
 import React from 'react';
+import { LabelSlideButton, RollingCounter } from './StudioPrimitives.jsx';
 
 export function RespeakComparison({ attempt1, attempt2, onCreateShareCard }) {
   if (!attempt1 || !attempt2) return null;
@@ -26,25 +27,33 @@ export function RespeakComparison({ attempt1, attempt2, onCreateShareCard }) {
     {
       label: 'Time-to-Point',
       before: `${attempt1.timeToPointSec}s`,
-      after: `${attempt2.timeToPointSec}s`,
+      afterVal: Number(attempt2.timeToPointSec || 0),
+      afterDecimals: 1,
+      afterSuffix: 's',
       badge: getBadge(ttpDelta, 's', false),
     },
     {
       label: 'Crutches / min',
       before: attempt1.crutchesPerMin,
-      after: attempt2.crutchesPerMin,
+      afterVal: Number(attempt2.crutchesPerMin || 0),
+      afterDecimals: 1,
+      afterSuffix: '',
       badge: getBadge(cpmDelta, '/min', false),
     },
     {
       label: 'Freezes >1.2s',
       before: attempt1.freezeCount,
-      after: attempt2.freezeCount,
+      afterVal: Number(attempt2.freezeCount || 0),
+      afterDecimals: 0,
+      afterSuffix: '',
       badge: getBadge(freezeDelta, '', false),
     },
     {
       label: 'Sarvam Prism',
       before: p1,
-      after: `${p2}/100`,
+      afterVal: p2,
+      afterDecimals: 0,
+      afterSuffix: '/100',
       badge: getBadge(prismDelta, ' pts', true),
     },
   ];
@@ -81,13 +90,14 @@ export function RespeakComparison({ attempt1, attempt2, onCreateShareCard }) {
           </span>
         </div>
         {onCreateShareCard && (
-          <button
-            type="button"
+          <LabelSlideButton
+            variant="accent"
+            size="sm"
+            arrow="->"
             onClick={onCreateShareCard}
-            className="btn btn-accent btn-sm"
           >
-            Create Shareable Delta Card -&gt;
-          </button>
+            Create Shareable Delta Card
+          </LabelSlideButton>
         )}
       </div>
 
@@ -101,7 +111,14 @@ export function RespeakComparison({ attempt1, attempt2, onCreateShareCard }) {
             <div className="text-xs sm:text-sm text-zinc-500 tabular-nums shrink-0">
               <span className="font-mono">{m.before}</span>
               <span className="mx-1 sm:mx-1.5 text-zinc-400">-&gt;</span>
-              <span className="font-mono text-sm sm:text-base font-bold text-zinc-900">{m.after}</span>
+              <span className="font-mono text-sm sm:text-base font-bold text-zinc-900">
+                <RollingCounter
+                  value={m.afterVal}
+                  decimals={m.afterDecimals}
+                  suffix={m.afterSuffix}
+                  duration={680}
+                />
+              </span>
             </div>
             <div className="shrink-0">
               <span className={`badge ${m.badge.cls}`}>{m.badge.label}</span>
@@ -126,7 +143,9 @@ export function RespeakComparison({ attempt1, attempt2, onCreateShareCard }) {
                 <span className="text-zinc-500">{d.label}:</span>
                 <span className="font-mono text-zinc-600">{d.v1.toFixed(1)}</span>
                 <span className="text-zinc-400">-&gt;</span>
-                <span className="font-mono font-semibold text-zinc-950">{d.v2.toFixed(1)}</span>
+                <span className="font-mono font-semibold text-zinc-950">
+                  <RollingCounter value={d.v2} decimals={1} duration={640} />
+                </span>
                 {diff !== 0 && (
                   <span className={`text-[10px] font-semibold ${diff > 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
                     ({diff > 0 ? `+${diff}` : diff})

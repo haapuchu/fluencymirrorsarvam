@@ -3,6 +3,7 @@ import { base64ToBlobUrl } from '../audio/wavUtils.js';
 import { getSarvamHeaders } from '../lib/storage.js';
 import { LANGUAGES, TOKEN_FACTORY_MODELS } from '../data/scenarios.js';
 import { SarvamAttribution, SarvamLogomark } from './SarvamBrand.jsx';
+import { LabelSlideButton, RollingCounter } from './StudioPrimitives.jsx';
 
 const TRANSLATE_TARGETS = LANGUAGES.filter((l) => l.code !== 'codemix').map((l) => ({
   code: l.code,
@@ -1593,13 +1594,15 @@ export function FluencyMirror({
             </div>
 
             <div className="flex items-baseline justify-between gap-2">
-              <div className="metric-value text-zinc-900 tabular-nums">{analysis.timeToPointSec}s</div>
+              <div className="metric-value text-zinc-900 tabular-nums">
+                <RollingCounter value={analysis.timeToPointSec} decimals={1} suffix="s" duration={600} />
+              </div>
               <div className="text-right">
                 <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500 block">
                   Sarvam Prism
                 </span>
                 <span className="font-mono text-lg font-bold text-blue-700">
-                  {prism.clarityScore ?? 0}/100
+                  <RollingCounter value={prism.clarityScore ?? 0} suffix="/100" duration={680} />
                 </span>
               </div>
             </div>
@@ -2004,13 +2007,14 @@ export function FluencyMirror({
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               {onOpenVoiceAgent && (
-                <button
-                  type="button"
+                <LabelSlideButton
+                  variant="primary"
+                  size="sm"
+                  arrow="->"
                   onClick={onOpenVoiceAgent}
-                  className="btn btn-primary btn-sm"
                 >
-                  Start 3-Turn Voice Agent -&gt;
-                </button>
+                  Start 3-Turn Voice Agent
+                </LabelSlideButton>
               )}
               {onOpenSettings && (
                 <button
@@ -2145,13 +2149,13 @@ export function FluencyMirror({
                   Preview Sample Attempt 2
                 </button>
               )}
-              <button
-                type="button"
+              <LabelSlideButton
+                variant="white"
+                arrow="->"
                 onClick={onStartRespeak}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-white text-zinc-950 text-xs sm:text-sm font-semibold hover:bg-blue-50 hover:text-blue-700 active:scale-[0.98] transition-all"
               >
-                Practice Tightened Version -&gt;
-              </button>
+                Practice Tightened Version
+              </LabelSlideButton>
             </div>
           </div>
         ) : (

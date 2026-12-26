@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SCENARIO_CATEGORIES } from '../data/scenarios.js';
 import { DocumentContextDropzone } from '../components/DocumentContextDropzone.jsx';
 import { SarvamAttribution, SarvamLogomark } from '../components/SarvamBrand.jsx';
+import { BouncingDotTabs } from '../components/StudioPrimitives.jsx';
 
 export function ScenariosPage({
   scenarios = [],
@@ -291,27 +292,12 @@ export function ScenariosPage({
       {/* Toolbar: Search + Group Tabs + Category Filters */}
       <section ref={gridTopRef} className="card p-4 sm:p-5 space-y-3.5 scroll-mt-20">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter scenarios by group">
-            {filterTabs.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={groupFilter === tab.key}
-                onClick={() => setGroupFilter(tab.key)}
-                className={`cat-pill inline-flex items-center gap-1.5 ${groupFilter === tab.key ? 'active' : ''}`}
-              >
-                <span>{tab.label}</span>
-                <span
-                  className={`text-[10px] font-semibold px-1.5 rounded-full tabular-nums ${
-                    groupFilter === tab.key ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-700'
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              </button>
-            ))}
-          </div>
+          <BouncingDotTabs
+            tabs={filterTabs}
+            activeKey={groupFilter}
+            onChange={setGroupFilter}
+            ariaLabel="Filter scenarios by group"
+          />
 
           <div className="relative w-full md:w-72 shrink-0">
             <label htmlFor="scenarios-search" className="sr-only">

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { SarvamAttribution, SarvamLogomark } from '../components/SarvamBrand.jsx';
+import { RollingCounter } from '../components/StudioPrimitives.jsx';
 import {
   buildLast7DayActivity,
   clearCrutchMemory,
@@ -333,7 +334,8 @@ export function DashboardPage({ onNavigate }) {
         <div className="metric-card lg:col-span-3">
           <div className="metric-label">Daily Practice Streak</div>
           <div className="metric-value text-zinc-950 font-mono">
-            {streak.currentStreak} {streak.currentStreak === 1 ? 'day' : 'days'}
+            <RollingCounter value={streak.currentStreak} duration={560} />{' '}
+            {streak.currentStreak === 1 ? 'day' : 'days'}
           </div>
           {streak.practicedToday ? (
             <span className="badge badge-success mt-2">Done Today</span>
@@ -343,7 +345,9 @@ export function DashboardPage({ onNavigate }) {
         </div>
         <div className="metric-card lg:col-span-2">
           <div className="metric-label">Completed Drills</div>
-          <div className="metric-value text-zinc-950 font-mono">{streak.totalSessions}</div>
+          <div className="metric-value text-zinc-950 font-mono">
+            <RollingCounter value={streak.totalSessions} duration={600} />
+          </div>
         </div>
         <div className="metric-card lg:col-span-3">
           <div className="metric-label">Top Recurring Crutch</div>

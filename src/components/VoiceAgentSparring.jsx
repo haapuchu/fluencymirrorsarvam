@@ -9,6 +9,7 @@ import { startMediaElementEnvelope, startSyntheticSpeechEnvelope } from '../audi
 import { getSarvamHeaders } from '../lib/storage.js';
 import { MirrorOrb } from './MirrorOrb.jsx';
 import { SarvamAttribution, SarvamLogomark } from './SarvamBrand.jsx';
+import { LabelSlideButton, PersonaAuraBadge, RollingCounter } from './StudioPrimitives.jsx';
 
 function formatClock(sec) {
   const s = Math.max(0, Math.floor(sec));
@@ -623,8 +624,11 @@ export function VoiceAgentSparring({
                   <div key={msg.id} className="flex flex-col items-start gap-1.5">
                     <div className="max-w-[92%] sm:max-w-[82%] rounded-2xl rounded-tl-sm bg-slate-50 border border-slate-200/90 px-4 py-3 space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold text-zinc-700">
-                          {personaTitle} {msg.turnNumber ? `· Round ${msg.turnNumber}` : '· Opening'}
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-zinc-700">
+                          <PersonaAuraBadge name={personaTitle} size={20} />
+                          <span>
+                            {personaTitle} {msg.turnNumber ? `· Round ${msg.turnNumber}` : '· Opening'}
+                          </span>
                         </span>
                         <button
                           type="button"
@@ -719,14 +723,15 @@ export function VoiceAgentSparring({
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
             {!recording ? (
-              <button
-                type="button"
+              <LabelSlideButton
+                variant="accent"
+                size="lg"
                 disabled={starting || submitting}
                 onClick={handleStartMicTurn}
-                className="btn btn-accent btn-lg w-full sm:flex-1 justify-center"
+                className="w-full sm:flex-1"
               >
                 {submitting ? 'Counterpart Thinking…' : `Speak Reply · Round ${nextTurnNumber}/${maxTurns}`}
-              </button>
+              </LabelSlideButton>
             ) : (
               <>
                 <button
@@ -802,7 +807,7 @@ export function VoiceAgentSparring({
             <div className="text-left sm:text-right">
               <div className="text-[11px] uppercase tracking-wider text-zinc-400">Overall Score</div>
               <div className="text-3xl font-bold tabular-nums text-emerald-400">
-                {verdict.overallScore}
+                <RollingCounter value={verdict.overallScore} duration={760} />
                 <span className="text-sm font-normal text-zinc-400">/100</span>
               </div>
             </div>
@@ -857,16 +862,17 @@ export function VoiceAgentSparring({
               >
                 Restart 3-Turn Call
               </button>
-              <button
-                type="button"
+              <LabelSlideButton
+                variant="custom"
+                arrow="<-"
                 onClick={() => {
                   stopAudioPlayback();
                   onBack?.();
                 }}
                 className="btn btn-sm bg-white text-zinc-950 hover:bg-blue-50"
               >
-                &lt;- Return to {originStep === 'setup' ? 'Practice Drills' : 'Diagnostic Mirror'}
-              </button>
+                Return to {originStep === 'setup' ? 'Practice Drills' : 'Diagnostic Mirror'}
+              </LabelSlideButton>
             </div>
           </div>
         </div>
