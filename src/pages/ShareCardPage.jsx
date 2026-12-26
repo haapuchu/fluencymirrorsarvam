@@ -1,8 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  buildLast7DayActivity,
   buildSessionNotesMarkdown,
   computeDailyStreak,
   computeEarnedTier,
+  decodeShareCardFromHash,
+  encodeShareCardToHash,
   loadShareCard,
   loadShareCardAsync,
   loadSpeakerHandle,
@@ -15,9 +18,13 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
   const [card, setCard] = useState(() => loadShareCard(shareId));
   const [loading, setLoading] = useState(() => !loadShareCard(shareId));
   const [copiedMode, setCopiedMode] = useState('');
-  const [format, setFormat] = useState('landscape'); // 'landscape' | 'portrait'
+  const [format, setFormat] = useState('landscape'); // 'landscape' | 'square' | 'portrait'
   const [theme, setTheme] = useState('obsidian'); // 'obsidian' | 'ivory' | 'transparent'
   const [heroStat, setHeroStat] = useState('prism'); // 'prism' | 'time' | 'fillers'
+  const [hideTranscript, setHideTranscript] = useState(false);
+  const [showHashtag, setShowHashtag] = useState(true);
+  const [showQr, setShowQr] = useState(true);
+  const [captionTab, setCaptionTab] = useState('x'); // 'x' | 'linkedin' | 'discord'
   const [speakerHandle, setSpeakerHandle] = useState(() => loadSpeakerHandle());
   const [exportStatus, setExportStatus] = useState('');
   const [renderingCanvas, setRenderingCanvas] = useState(false);
@@ -25,7 +32,17 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
+    const hashCard =
+      typeof window !== 'undefined' ? decodeShareCardFromHash(window.location.hash) : null;
     const sync = loadShareCard(shareId);
+    if (hashCard && (!sync || shareId === 'shared' || hashCard.id === shareId)) {
+      setCard(hashCard);
+      if (hashCard.sharedMeta?.heroStat) setHeroStat(hashCard.sharedMeta.heroStat);
+      if (hashCard.sharedMeta?.hideTranscript) setHideTranscript(true);
+      if (hashCard.sharedMeta?.speakerHandle) setSpeakerHandle(hashCard.sharedMeta.speakerHandle);
+      setLoading(false);
+      return;
+    }
     if (sync) {
       setCard(sync);
       setLoading(false);
@@ -36,12 +53,15 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
     loadShareCardAsync(shareId)
       .then((res) => {
         if (!cancelled) {
-          setCard(res);
+          setCard(res || hashCard || null);
           setLoading(false);
         }
       })
       .catch(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setCard(hashCard || null);
+          setLoading(false);
+        }
       });
     return () => {
       cancelled = true;
@@ -50,24 +70,38 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
 
   const effectiveCard = useMemo(() => {
     if (!card) return null;
+    if (card.isSharedSnapshot && Array.isArray(card.weekActivity)) {
+      return card;
+    }
     const liveStreak = computeDailyStreak();
+    const liveWeek = buildLast7DayActivity();
     return {
       ...card,
       streakDays: Math.max(Number(card.streakDays || 0), Number(liveStreak.currentStreak || 0), 1),
       repNumber: Math.max(1, Number(card.repNumber || liveStreak.totalSessions || 1)),
+      weekActivity: Array.isArray(card.weekActivity) ? card.weekActivity : liveWeek,
     };
   }, [card]);
+
+  const renderOptions = useMemo(
+    () => ({
+      format,
+      theme,
+      speakerHandle,
+      heroStat,
+      hideTranscript,
+      showHashtag,
+      showQr,
+      qrUrl: 'https://fluencymirrorsarvam.onrender.com',
+    }),
+    [format, theme, speakerHandle, heroStat, hideTranscript, showHashtag, showQr]
+  );
 
   useEffect(() => {
     if (!effectiveCard || !canvasRef.current) return undefined;
     let cancelled = false;
     setRenderingCanvas(true);
-    renderShareCardToCanvas(canvasRef.current, effectiveCard, {
-      format,
-      theme,
-      speakerHandle,
-      heroStat,
-    })
+    renderShareCardToCanvas(canvasRef.current, effectiveCard, renderOptions)
       .catch(() => {})
       .finally(() => {
         if (!cancelled) setRenderingCanvas(false);
@@ -75,7 +109,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
     return () => {
       cancelled = true;
     };
-  }, [effectiveCard, format, theme, speakerHandle, heroStat]);
+  }, [effectiveCard, renderOptions]);
 
   if (loading) {
     return (
@@ -124,10 +158,58 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
   ].join('\n');
 
   const shortPost = [
-    `${effectiveCard.streakDays}-day streak on Fluency Mirror with @SarvamAI (${effectiveCard.scenarioTitle}):`,
-    `Time-to-Point ${a1.timeToPointSec}s -> ${a2.timeToPointSec}s | Sarvam Prism ${a1.prismScore} -> ${a2.prismScore}/100.`,
-    `#SarvamYearEndHackathon @SarvamForDevs`,
+    `Day ${effectiveCard.streakDays} practicing out loud on Fluency Mirror (${effectiveCard.scenarioTitle}):`,
+    `Time to point: ${a1.timeToPointSec}s → ${a2.timeToPointSec}s | Fillers: ${a1.crutchesPerMin} → ${a2.crutchesPerMin}/min | Prism: ${a1.prismScore} → ${a2.prismScore}.`,
+    showHashtag ? '#SarvamYearEndHackathon @SarvamForDevs' : 'https://fluencymirrorsarvam.onrender.com',
   ].join('\n');
+
+  const linkedinPost = [
+    `Day ${effectiveCard.streakDays} of a 90-second daily speaking habit (Upskill track).`,
+    '',
+    `Drill: ${effectiveCard.scenarioTitle}`,
+    `- Time to point: ${a1.timeToPointSec}s → ${a2.timeToPointSec}s`,
+    `- Fillers: ${a1.crutchesPerMin} → ${a2.crutchesPerMin}/min`,
+    `- Silence freezes: ${a1.freezeCount ?? 0} → ${a2.freezeCount ?? 0}`,
+    `- Sarvam Prism: ${a1.prismScore}/100 → ${a2.prismScore}/100`,
+    '',
+    `Built on Sarvam AI (Saaras v4, Instant Voice Cloning, Sarvam 105B, and Prism) so I can hear the tightened take in my own voice.`,
+    showHashtag ? '#SarvamYearEndHackathon #BuildWithSarvam' : 'https://fluencymirrorsarvam.onrender.com',
+  ].join('\n');
+
+  const discordPost = [
+    `**Fluency Mirror — ${effectiveCard.scenarioTitle}** (Day ${effectiveCard.streakDays})`,
+    `TTP: ${a1.timeToPointSec}s → ${a2.timeToPointSec}s · Fillers: ${a1.crutchesPerMin} → ${a2.crutchesPerMin}/min · Prism: ${a1.prismScore} → ${a2.prismScore}/100`,
+    `https://fluencymirrorsarvam.onrender.com`,
+  ].join('\n');
+
+  const activeCaption =
+    captionTab === 'linkedin' ? linkedinPost : captionTab === 'discord' ? discordPost : shortPost;
+
+  const handleCopyShareLink = async () => {
+    const encoded = encodeShareCardToHash(effectiveCard, {
+      hideTranscript,
+      speakerHandle,
+      heroStat,
+    });
+    const base =
+      typeof window !== 'undefined' ? window.location.origin : 'https://fluencymirrorsarvam.onrender.com';
+    const url = encoded
+      ? `${base}/share/${effectiveCard.id || 'shared'}#d=${encoded}`
+      : `${base}/share/${effectiveCard.id || 'demo'}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedMode('link');
+      setExportStatus(
+        hideTranscript
+          ? 'Copied private link (transcripts omitted)'
+          : 'Copied portable link — works on any browser'
+      );
+      setTimeout(() => setCopiedMode(''), 2400);
+      setTimeout(() => setExportStatus(''), 4000);
+    } catch {
+      setCopiedMode('');
+    }
+  };
 
   const handleCopyText = async (text, mode) => {
     try {
@@ -142,7 +224,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
   const handleDownloadPng = async () => {
     try {
       setExportStatus('Rendering PNG…');
-      const blob = await renderShareCardToBlob(effectiveCard, { format, theme, speakerHandle, heroStat });
+      const blob = await renderShareCardToBlob(effectiveCard, renderOptions);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       const slug = String(effectiveCard.scenarioTitle || 'delta')
@@ -150,10 +232,12 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '')
         .slice(0, 32);
+      const dimsLabel =
+        format === 'portrait' ? '1080×1350' : format === 'square' ? '1080×1080' : '1200×630';
       a.href = url;
       a.download = `fluency-mirror-${slug}-${format}-${theme}.png`;
       a.click();
-      setExportStatus(`Downloaded ${format === 'portrait' ? '1080×1350' : '1200×630'} PNG`);
+      setExportStatus(`Downloaded ${dimsLabel} PNG`);
       setTimeout(() => URL.revokeObjectURL(url), 2800);
       setTimeout(() => setExportStatus(''), 4500);
     } catch (err) {
@@ -168,7 +252,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
         return;
       }
       setExportStatus('Copying PNG…');
-      const blob = await renderShareCardToBlob(effectiveCard, { format, theme, speakerHandle, heroStat });
+      const blob = await renderShareCardToBlob(effectiveCard, renderOptions);
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
       setExportStatus('Copied 2× PNG — paste directly into X or LinkedIn');
       setTimeout(() => setExportStatus(''), 3500);
@@ -219,8 +303,12 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
           <button type="button" onClick={handleCopyImage} className="btn btn-ghost btn-sm bg-white border border-zinc-200">
             Copy Image
           </button>
-          <button type="button" onClick={() => handleCopyText(shortPost, 'short')} className="btn btn-ghost btn-sm bg-white border border-zinc-200">
-            {copiedMode === 'short' ? 'Copied X Caption' : 'Copy X Caption'}
+          <button
+            type="button"
+            onClick={handleCopyShareLink}
+            className="btn btn-ghost btn-sm bg-white border border-zinc-200"
+          >
+            {copiedMode === 'link' ? 'Copied Link' : 'Copy Share Link'}
           </button>
           <button
             type="button"
@@ -253,7 +341,18 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                       : 'text-zinc-600 hover:text-zinc-900'
                   }`}
                 >
-                  Wide · 1200×630
+                  Wide
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFormat('square')}
+                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+                    format === 'square'
+                      ? 'bg-white text-zinc-950 shadow-sm'
+                      : 'text-zinc-600 hover:text-zinc-900'
+                  }`}
+                >
+                  Square
                 </button>
                 <button
                   type="button"
@@ -264,7 +363,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                       : 'text-zinc-600 hover:text-zinc-900'
                   }`}
                 >
-                  Story · 1080×1350
+                  Story
                 </button>
               </div>
             </div>
@@ -368,9 +467,43 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             ) : theme === 'transparent' ? (
               'Transparent PNG overlay'
             ) : (
-              '2× PNG export'
+              format === 'square'
+                ? '1080×1080 · 2× PNG'
+                : format === 'portrait'
+                  ? '1080×1350 · 2× PNG'
+                  : '1200×630 · 2× PNG'
             )}
           </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-zinc-700">
+          <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={hideTranscript}
+              onChange={(e) => setHideTranscript(e.target.checked)}
+              className="accent-zinc-900"
+            />
+            <span>Hide transcript</span>
+          </label>
+          <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={showHashtag}
+              onChange={(e) => setShowHashtag(e.target.checked)}
+              className="accent-zinc-900"
+            />
+            <span>Show hackathon hashtag</span>
+          </label>
+          <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={showQr}
+              onChange={(e) => setShowQr(e.target.checked)}
+              className="accent-zinc-900"
+            />
+            <span>Corner QR code</span>
+          </label>
         </div>
 
         <div
@@ -383,10 +516,52 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             role="img"
             aria-label={`Shareable spoken clarity card for ${effectiveCard.scenarioTitle}: Sarvam Prism ${a1.prismScore} to ${a2.prismScore}, Time-to-Point ${a1.timeToPointSec}s to ${a2.timeToPointSec}s`}
             className={`block h-auto rounded-lg shadow-2xl transition-all ${
-              format === 'portrait' ? 'w-full max-w-[430px]' : 'w-full max-w-[860px]'
+              format === 'portrait'
+                ? 'w-full max-w-[430px]'
+                : format === 'square'
+                  ? 'w-full max-w-[540px]'
+                  : 'w-full max-w-[860px]'
             } ${theme === 'transparent' ? 'shadow-none' : ''}`}
           />
         </div>
+      </div>
+
+      {/* Platform Caption Tabs */}
+      <div className="card p-4 sm:p-5 space-y-3 fm-no-print">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex rounded-lg bg-zinc-100 p-0.5 border border-zinc-200">
+            {[
+              { key: 'x', label: 'X' },
+              { key: 'linkedin', label: 'LinkedIn' },
+              { key: 'discord', label: 'Discord / WhatsApp' },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setCaptionTab(tab.key)}
+                className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
+                  captionTab === tab.key
+                    ? 'bg-white text-zinc-950 shadow-sm'
+                    : 'text-zinc-600 hover:text-zinc-900'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => handleCopyText(activeCaption, `cap-${captionTab}`)}
+            className="btn btn-primary btn-sm"
+          >
+            {copiedMode === `cap-${captionTab}`
+              ? 'Copied Caption'
+              : `Copy ${captionTab === 'x' ? 'X' : captionTab === 'linkedin' ? 'LinkedIn' : 'Discord'} Caption`}
+          </button>
+        </div>
+        <pre className="m-0 rounded-lg bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-xs text-zinc-700 whitespace-pre-wrap font-sans leading-relaxed">
+          {activeCaption}
+        </pre>
       </div>
 
       {/* Collapsible Full Session Telemetry & Print View (keeps page crisp above the fold) */}

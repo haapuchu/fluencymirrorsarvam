@@ -540,3 +540,171 @@ export async function loadShareCardAsync(id) {
   if (!id || id === 'demo') return DEMO_SHARE_CARD;
   return idbGetOne(STORE_SHARES, id);
 }
+
+function bytesToBase64Url(bytes) {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  const b64 =
+    typeof btoa === 'function' ? btoa(binary) : Buffer.from(bytes).toString('base64');
+  return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function base64UrlToBytes(b64u) {
+  const norm = String(b64u || '').replace(/-/g, '+').replace(/_/g, '/');
+  const pad = norm.length % 4 === 0 ? '' : '='.repeat(4 - (norm.length % 4));
+  const full = `${norm}${pad}`;
+  if (typeof atob === 'function') {
+    const bin = atob(full);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  return new Uint8Array(Buffer.from(full, 'base64'));
+}
+
+export function encodeShareCardToHash(
+  card,
+  { hideTranscript = false, speakerHandle = '', heroStat = 'prism' } = {}
+) {
+  if (!card) return '';
+  const a1 = card.attempt1 || {};
+  const a2 = card.attempt2 || {};
+  const compactWeek = Array.isArray(card.weekActivity)
+    ? card.weekActivity.slice(-7).map((d) => (d && Number(d.count || 0) > 0 ? 1 : 0))
+    : [];
+
+  const payload = {
+    v: 1,
+    id: String(card.id || 'shared').slice(0, 32),
+    t: String(card.scenarioTitle || card.category || 'Practice Drill').slice(0, 80),
+    c: String(card.category || 'Daily Clarity').slice(0, 50),
+    l: String(card.languageCode || 'codemix').slice(0, 16),
+    d: String(card.createdAt || new Date().toISOString()).slice(0, 32),
+    s: Math.max(1, Number(card.streakDays || 1)),
+    r: Math.max(1, Number(card.repNumber || card.streakDays || 1)),
+    w: compactWeek,
+    h: String(speakerHandle || '').trim().slice(0, 36),
+    hs: ['prism', 'time', 'fillers'].includes(heroStat) ? heroStat : 'prism',
+    pt: hideTranscript ? 1 : 0,
+    a1: {
+      du: Number(a1.durationSec || 0),
+      tp: Number(a1.timeToPointSec || 0),
+      cp: Number(a1.crutchesPerMin || 0),
+      fr: Number(a1.freezeCount || 0),
+      wp: Number(a1.wordsPerMin || 0),
+      ps: Number(a1.prismScore || 0),
+      ev: Array.isArray(a1.events)
+        ? a1.events.slice(0, 10).map((e) => [
+            e?.kind === 'freeze' ? 'f' : e?.kind === 'hinglish' ? 'h' : 'x',
+            Number(e?.timestampSec || 0),
+            String(e?.word || '').slice(0, 20),
+          ])
+        : [],
+      pr: a1.prism || null,
+      raw: hideTranscript ? '' : String(a1.rawTranscript || '').slice(0, 260),
+    },
+    a2: {
+      du: Number(a2.durationSec || 0),
+      tp: Number(a2.timeToPointSec || 0),
+      cp: Number(a2.crutchesPerMin || 0),
+      fr: Number(a2.freezeCount || 0),
+      wp: Number(a2.wordsPerMin || 0),
+      ps: Number(a2.prismScore || 0),
+      pr: a2.prism || null,
+      kc: a2.keytermCoverage
+        ? {
+            hitCount: Number(a2.keytermCoverage.hitCount || 0),
+            total: Number(a2.keytermCoverage.total || 0),
+            hitRatePct: Number(a2.keytermCoverage.hitRatePct || 0),
+          }
+        : null,
+      cln: hideTranscript ? '' : String(a2.cleanedTranscript || '').slice(0, 260),
+    },
+    b:
+      !hideTranscript && Array.isArray(card.anchorBeats)
+        ? card.anchorBeats.slice(0, 3).map((b) => String(b || '').slice(0, 110))
+        : [],
+  };
+
+  try {
+    const json = JSON.stringify(payload);
+    const bytes = new TextEncoder().encode(json);
+    return bytesToBase64Url(bytes);
+  } catch {
+    return '';
+  }
+}
+
+export function decodeShareCardFromHash(hashString = '') {
+  const rawHash = String(hashString || '').replace(/^#/, '');
+  if (!rawHash) return null;
+  const params = new URLSearchParams(rawHash);
+  const encoded = params.get('d');
+  if (!encoded || encoded.length > 6000) return null;
+  try {
+    const bytes = base64UrlToBytes(encoded);
+    const parsed = JSON.parse(new TextDecoder().decode(bytes));
+    if (!parsed || parsed.v !== 1 || !parsed.a1 || !parsed.a2) return null;
+
+    const weekBits = Array.isArray(parsed.w) ? parsed.w.slice(0, 7) : [];
+    const fallbackLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const weekActivity =
+      weekBits.length === 7
+        ? weekBits.map((bit, i) => ({
+            shortLabel: fallbackLabels[i],
+            count: bit ? 1 : 0,
+            isToday: i === 6,
+          }))
+        : null;
+
+    return {
+      id: parsed.id || 'shared',
+      scenarioTitle: parsed.t || 'Practice Drill',
+      category: parsed.c || 'Daily Clarity',
+      languageCode: parsed.l || 'codemix',
+      createdAt: parsed.d || new Date().toISOString(),
+      streakDays: Math.max(1, Number(parsed.s || 1)),
+      repNumber: Math.max(1, Number(parsed.r || 1)),
+      weekActivity,
+      sharedMeta: {
+        speakerHandle: parsed.h || '',
+        heroStat: ['prism', 'time', 'fillers'].includes(parsed.hs) ? parsed.hs : 'prism',
+        hideTranscript: Boolean(parsed.pt),
+      },
+      attempt1: {
+        durationSec: Number(parsed.a1.du || 0),
+        timeToPointSec: Number(parsed.a1.tp || 0),
+        crutchesPerMin: Number(parsed.a1.cp || 0),
+        freezeCount: Number(parsed.a1.fr || 0),
+        wordsPerMin: Number(parsed.a1.wp || 0),
+        prismScore: Number(parsed.a1.ps || 0),
+        prism: parsed.a1.pr || null,
+        events: Array.isArray(parsed.a1.ev)
+          ? parsed.a1.ev.map((row) => ({
+              kind: row[0] === 'f' ? 'freeze' : row[0] === 'h' ? 'hinglish' : 'filler',
+              timestampSec: Number(row[1] || 0),
+              word: String(row[2] || ''),
+            }))
+          : [],
+        rawTranscript: String(parsed.a1.raw || ''),
+      },
+      attempt2: {
+        durationSec: Number(parsed.a2.du || 0),
+        timeToPointSec: Number(parsed.a2.tp || 0),
+        crutchesPerMin: Number(parsed.a2.cp || 0),
+        freezeCount: Number(parsed.a2.fr || 0),
+        wordsPerMin: Number(parsed.a2.wp || 0),
+        prismScore: Number(parsed.a2.ps || 0),
+        prism: parsed.a2.pr || null,
+        keytermCoverage: parsed.a2.kc || null,
+        cleanedTranscript: String(parsed.a2.cln || ''),
+      },
+      anchorBeats: Array.isArray(parsed.b) ? parsed.b : [],
+      isSharedSnapshot: true,
+    };
+  } catch {
+    return null;
+  }
+}

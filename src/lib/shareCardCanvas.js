@@ -1,4 +1,124 @@
+import QRCode from 'qrcode';
 import { computeEarnedTier } from './storage.js';
+
+const DEFAULT_QR_URL = 'https://fluencymirrorsarvam.onrender.com';
+
+const LANGUAGE_BADGE_MAP = {
+  codemix: 'EN + HINGLISH',
+  'en-IN': 'INDIAN ENGLISH',
+  'hi-IN': 'HINDI',
+  'ta-IN': 'TAMIL + EN',
+  'te-IN': 'TELUGU + EN',
+  'kn-IN': 'KANNADA + EN',
+  'bn-IN': 'BENGALI + EN',
+  'mr-IN': 'MARATHI + EN',
+  'gu-IN': 'GUJARATI + EN',
+  'ml-IN': 'MALAYALAM + EN',
+  'pa-IN': 'PUNJABI + EN',
+  'od-IN': 'ODIA + EN',
+};
+
+function resolveLanguageBadge(code = 'codemix') {
+  return LANGUAGE_BADGE_MAP[code] || String(code || 'CODEMIX').toUpperCase();
+}
+
+function drawQrMatrix(ctx, { url = DEFAULT_QR_URL, x, y, size = 46, fg = '#F5F3EE', bg = '#090B0F', isTransparent = false }) {
+  try {
+    const qr = QRCode.create(url, { errorCorrectionLevel: 'M' });
+    const count = qr.modules.size;
+    const quiet = 1;
+    const cell = size / (count + quiet * 2);
+
+    ctx.save();
+    clearCtxShadow(ctx);
+    if (isTransparent) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      drawRoundedRect(ctx, x, y, size, size, 4);
+      ctx.fill();
+      ctx.fillStyle = '#090B0F';
+    } else {
+      ctx.fillStyle = bg;
+      ctx.fillRect(x, y, size, size);
+      ctx.fillStyle = fg;
+    }
+
+    for (let r = 0; r < count; r += 1) {
+      for (let c = 0; c < count; c += 1) {
+        if (qr.modules.get(r, c)) {
+          const mx = x + (c + quiet) * cell;
+          const my = y + (r + quiet) * cell;
+          ctx.fillRect(mx, my, Math.ceil(cell), Math.ceil(cell));
+        }
+      }
+    }
+    ctx.restore();
+  } catch {
+    // Skip QR cleanly if encoding fails
+  }
+}
+
+function drawWeekDots(ctx, { rightX, centerY, weekActivity = null, streakDays = 1, palette, fontMono, compact = false }) {
+  const days =
+    Array.isArray(weekActivity) && weekActivity.length === 7
+      ? weekActivity
+      : ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((lbl, idx) => ({
+          shortLabel: lbl,
+          count: idx >= 7 - Math.min(7, streakDays) ? 1 : 0,
+          isToday: idx === 6,
+        }));
+
+  const step = compact ? 13 : 16;
+  const r = compact ? 2.6 : 3.1;
+  const totalW = (days.length - 1) * step;
+  const startX = rightX - totalW;
+
+  ctx.save();
+  clearCtxShadow(ctx);
+  ctx.font = `500 ${compact ? 7.5 : 8.5}px ${fontMono}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+
+  days.forEach((d, idx) => {
+    const cx = startX + idx * step;
+    const active = Number(d?.count || 0) > 0;
+    const isToday = Boolean(d?.isToday);
+    ctx.beginPath();
+    ctx.arc(cx, centerY - (compact ? 3 : 3.5), r, 0, Math.PI * 2);
+    if (active) {
+      ctx.fillStyle = palette.accentCrisp;
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = isToday ? palette.accentWarm : palette.hairline;
+      ctx.lineWidth = isToday ? 1.3 : 1;
+      ctx.stroke();
+    }
+
+    const ch = String(d?.shortLabel || '').charAt(0).toUpperCase() || '·';
+    ctx.fillStyle = active ? palette.ink : palette.faint;
+    ctx.fillText(ch, cx, centerY + (compact ? 2.5 : 3.5));
+  });
+
+  ctx.restore();
+  return totalW + r * 2;
+}
+
+function drawMotifDivider(ctx, { x1, x2, y, motifImg, color, isTransparent = false, motifWidth = 96 }) {
+  if (!motifImg || !motifImg.naturalWidth) {
+    drawHairlineH(ctx, x1, x2, y, color);
+    return;
+  }
+  const cx = (x1 + x2) / 2;
+  const gapHalf = motifWidth / 2 + 18;
+  drawHairlineH(ctx, x1, Math.max(x1, cx - gapHalf), y, color);
+  drawHairlineH(ctx, Math.min(x2, cx + gapHalf), x2, y, color);
+
+  ctx.save();
+  clearCtxShadow(ctx);
+  ctx.globalAlpha = isTransparent ? 0.52 : 0.42;
+  const mh = Math.round((motifWidth * motifImg.naturalHeight) / motifImg.naturalWidth);
+  ctx.drawImage(motifImg, cx - motifWidth / 2, y - mh / 2, motifWidth, mh);
+  ctx.restore();
+}
 
 const imageCache = new Map();
 let cachedGrainDark = null;
@@ -431,7 +551,16 @@ function getEditorialPalette(theme) {
 export async function renderShareCardToCanvas(
   canvas,
   card,
-  { format = 'landscape', theme = 'obsidian', speakerHandle = '', heroStat = 'prism' } = {}
+  {
+    format = 'landscape',
+    theme = 'obsidian',
+    speakerHandle = '',
+    heroStat = 'prism',
+    hideTranscript = false,
+    showHashtag = true,
+    showQr = true,
+    qrUrl = DEFAULT_QR_URL,
+  } = {}
 ) {
   if (!canvas || !card) return;
   if (typeof document !== 'undefined' && document.fonts) {
@@ -448,8 +577,8 @@ export async function renderShareCardToCanvas(
     }
   }
 
-  const W = format === 'portrait' ? 1080 : 1200;
-  const H = format === 'portrait' ? 1350 : 630;
+  const W = format === 'portrait' || format === 'square' ? 1080 : 1200;
+  const H = format === 'portrait' ? 1350 : format === 'square' ? 1080 : 630;
   const scale = 2;
   canvas.width = W * scale;
   canvas.height = H * scale;
@@ -598,11 +727,24 @@ export async function renderShareCardToCanvas(
     });
   }
 
-  const rawQuoteText = String(a1.rawTranscript || '').trim();
-  const cleanQuoteText = String(a2.cleanedTranscript || '').trim();
-  const anchorBeatsList = Array.isArray(card.anchorBeats)
-    ? card.anchorBeats.map((b) => String(b || '').trim()).filter(Boolean).slice(0, 3)
-    : [];
+  const rawQuoteText = hideTranscript ? '' : String(a1.rawTranscript || '').trim();
+  const cleanQuoteText = hideTranscript ? '' : String(a2.cleanedTranscript || '').trim();
+  const anchorBeatsList =
+    !hideTranscript && Array.isArray(card.anchorBeats)
+      ? card.anchorBeats.map((b) => String(b || '').trim()).filter(Boolean).slice(0, 3)
+      : [];
+  const langBadge = resolveLanguageBadge(card.languageCode);
+  const wpm2 = Math.round(Number(a2.wordsPerMin || 0));
+  const wpm1 = Math.round(Number(a1.wordsPerMin || 0));
+  const paceLabel =
+    wpm2 > 0
+      ? wpm1 > 0
+        ? `${wpm1} → ${wpm2} WPM`
+        : `${wpm2} WPM`
+      : '';
+  const footerTagText = showHashtag
+    ? '#SarvamYearEndHackathon'
+    : 'fluencymirrorsarvam.onrender.com';
 
   if (format === 'landscape') {
     const padX = 54;
@@ -630,49 +772,33 @@ export async function renderShareCardToCanvas(
 
     ctx.font = `500 11px ${FONT_MONO}`;
     ctx.fillStyle = p.muted;
-    drawTrackedText(
-      ctx,
-      String(card.category || 'PRACTICE DRILL').toUpperCase(),
-      lx,
-      topY + 8,
-      1.4
-    );
+    const catTxt = String(card.category || 'PRACTICE DRILL').toUpperCase();
+    lx += drawTrackedText(ctx, catTxt, lx, topY + 8, 1.3) + 10;
 
-    // Right side metadata (no cheap pill boxes — restrained editorial telemetry)
+    ctx.fillStyle = p.faint;
+    ctx.fillText('·', lx, topY + 8);
+    lx += 14;
+
+    ctx.fillStyle = p.accentCrisp;
+    drawTrackedText(ctx, langBadge, lx, topY + 8, 1.2);
+
+    // Right side: DAY streak + 7-day M-S habit dot strip
     let rx = rightEdge;
+    const dotsW = drawWeekDots(ctx, {
+      rightX: rx,
+      centerY: topY + 6,
+      weekActivity: card.weekActivity,
+      streakDays,
+      palette: p,
+      fontMono: FONT_MONO,
+      compact: true,
+    });
+    rx -= dotsW + 18;
+
     ctx.font = `600 11px ${FONT_MONO}`;
     const streakTxt = `DAY ${String(streakDays).padStart(2, '0')} STREAK`;
     ctx.fillStyle = p.accentWarm;
-    const sw = drawTrackedText(ctx, streakTxt, rx, topY + 8, 1.4, 'right');
-    rx -= sw + 10;
-    ctx.save();
-    clearCtxShadow(ctx);
-    ctx.beginPath();
-    ctx.arc(rx, topY + 8, 3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-    rx -= 14;
-
-    if (displayHandle) {
-      ctx.fillStyle = p.faint;
-      ctx.textAlign = 'right';
-      ctx.fillText('·', rx, topY + 8);
-      rx -= 14;
-      ctx.fillStyle = p.ink;
-      ctx.font = `500 11.5px ${FONT_MONO}`;
-      ctx.fillText(displayHandle, rx, topY + 8);
-      rx -= ctx.measureText(displayHandle).width + 14;
-    } else if (keytermsCov?.total > 0) {
-      ctx.fillStyle = p.faint;
-      ctx.textAlign = 'right';
-      ctx.fillText('·', rx, topY + 8);
-      rx -= 14;
-      ctx.fillStyle = p.muted;
-      ctx.font = `500 11px ${FONT_MONO}`;
-      const ktTxt = `${keytermsCov.hitCount}/${keytermsCov.total} DOC TERMS HIT`;
-      ctx.fillText(ktTxt, rx, topY + 8);
-      ctx.textAlign = 'left';
-    }
+    drawTrackedText(ctx, streakTxt, rx, topY + 8, 1.4, 'right');
     ctx.textAlign = 'left';
 
     const headerBottomY = 78;
@@ -690,7 +816,10 @@ export async function renderShareCardToCanvas(
     ctx.font = `500 10.5px ${FONT_MONO}`;
     ctx.fillStyle = p.muted;
     ctx.textBaseline = 'top';
-    drawTrackedText(ctx, heroMetric.eyebrow, padX, ly, 1.6);
+    const eyebrowFull = displayHandle
+      ? `${heroMetric.eyebrow}  ·  ${displayHandle}`
+      : heroMetric.eyebrow;
+    drawTrackedText(ctx, eyebrowFull, padX, ly, 1.5);
     ly += 22;
 
     // Monumental Hero Stat (`91 /100`, `-13.1 s`, or `0.0 /min`)
@@ -767,6 +896,19 @@ export async function renderShareCardToCanvas(
         beatLines.forEach((line, i) => ctx.fillText(line, padX + 13, ly + i * 22));
         ly += blockH + 14;
       });
+    } else if (hideTranscript) {
+      ctx.font = `500 10px ${FONT_MONO}`;
+      ctx.fillStyle = p.faint;
+      drawTrackedText(ctx, 'PRIVACY MODE', padX, ly, 1.4);
+      ly += 24;
+      ctx.font = `400 24px ${FONT_SERIF}`;
+      ctx.fillStyle = p.ink;
+      const scLines = truncateToLines(ctx, card.scenarioTitle || 'Spoken Clarity Drill', leftW, 2);
+      scLines.forEach((line, i) => ctx.fillText(line, padX, ly + i * 30));
+      ly += scLines.length * 30 + 12;
+      ctx.font = `italic 400 16px ${FONT_SERIF}`;
+      ctx.fillStyle = p.muted;
+      ctx.fillText('Spoken transcript hidden for privacy.', padX, ly);
     } else {
       ctx.font = `500 10px ${FONT_MONO}`;
       ctx.fillStyle = p.faint;
@@ -791,7 +933,7 @@ export async function renderShareCardToCanvas(
     ctx.textAlign = 'right';
     ctx.fillStyle = p.faint;
     ctx.fillText(
-      `90s loop  ·  ${a1.durationSec || 38}s → ${a2.durationSec || 27}s`,
+      `90s loop  ·  ${a1.durationSec || 38}s → ${a2.durationSec || 27}s${paceLabel ? `  ·  ${paceLabel}` : ''}`,
       rightEdge,
       ry
     );
@@ -956,11 +1098,326 @@ export async function renderShareCardToCanvas(
     ctx.fillStyle = p.faint;
     ctx.fillText('Saaras v4  ·  Instant Voice Cloning  ·  Sarvam 105B  ·  Sarvam Prism', fx, fy);
 
+    const qrSize = 46;
+    const tagRightX = showQr ? rightEdge - qrSize - 14 : rightEdge;
     ctx.textAlign = 'right';
     ctx.font = `500 11px ${FONT_MONO}`;
     ctx.fillStyle = p.muted;
-    ctx.fillText('#SarvamYearEndHackathon', rightEdge, fy);
+    ctx.fillText(footerTagText, tagRightX, fy);
     ctx.textAlign = 'left';
+
+    if (showQr) {
+      drawQrMatrix(ctx, {
+        url: qrUrl,
+        x: rightEdge - qrSize,
+        y: footerTopY + 14,
+        size: qrSize,
+        fg: p.ink,
+        bg: p.isDark ? '#090B0F' : '#F5F2EB',
+        isTransparent: p.isTransparent,
+      });
+    }
+    return;
+  }
+
+  // SQUARE FEED LAYOUT (1080 × 1080 — LinkedIn carousels & Instagram feeds)
+  if (format === 'square') {
+    const padX = 62;
+    const innerW = W - padX * 2;
+    const rightEdge = padX + innerW;
+    let sy = 48;
+
+    let lx = padX;
+    if (logoImg) {
+      ctx.save();
+      clearCtxShadow(ctx);
+      ctx.drawImage(logoImg, lx, sy - 1, 19, 19);
+      ctx.restore();
+      lx += 27;
+    }
+    ctx.font = `600 11.5px ${FONT_MONO}`;
+    ctx.fillStyle = p.ink;
+    ctx.textBaseline = 'middle';
+    drawTrackedText(ctx, 'FLUENCY MIRROR', lx, sy + 8, 2.2);
+
+    let rx = rightEdge;
+    const sDotsW = drawWeekDots(ctx, {
+      rightX: rx,
+      centerY: sy + 6,
+      weekActivity: card.weekActivity,
+      streakDays,
+      palette: p,
+      fontMono: FONT_MONO,
+      compact: true,
+    });
+    rx -= sDotsW + 18;
+    ctx.font = `600 11.5px ${FONT_MONO}`;
+    ctx.fillStyle = p.accentWarm;
+    drawTrackedText(ctx, `DAY ${String(streakDays).padStart(2, '0')} STREAK`, rx, sy + 8, 1.4, 'right');
+    ctx.textAlign = 'left';
+
+    sy = 90;
+    drawHairlineH(ctx, padX, rightEdge, sy, p.hairline);
+    sy += 26;
+
+    ctx.textBaseline = 'top';
+    ctx.font = `500 11px ${FONT_MONO}`;
+    ctx.fillStyle = p.muted;
+    const sqEyebrow = [
+      String(card.category || 'PRACTICE DRILL').toUpperCase(),
+      langBadge,
+      repLabel,
+      dateLabel,
+      displayHandle,
+    ]
+      .filter(Boolean)
+      .join('  ·  ');
+    drawTrackedText(ctx, sqEyebrow, padX, sy, 1.4);
+    sy += 22;
+
+    ctx.font = `400 46px ${FONT_SERIF}`;
+    ctx.fillStyle = p.ink;
+    const sqTitleLines = truncateToLines(ctx, card.scenarioTitle || 'Spoken Clarity Drill', innerW, 2);
+    sqTitleLines.forEach((line, i) => ctx.fillText(line, padX, sy + i * 50));
+    sy += sqTitleLines.length * 50 + 18;
+
+    // Hero Stat Row
+    const sqSplitX = padX + 335;
+    ctx.font = `600 94px ${FONT_SANS}`;
+    ctx.fillStyle = p.ink;
+    ctx.fillText(heroMetric.main, padX - 3, sy - 4);
+    const sqHeroW = ctx.measureText(heroMetric.main).width;
+    ctx.font = `400 24px ${FONT_MONO}`;
+    ctx.fillStyle = p.faint;
+    ctx.fillText(heroMetric.unit, padX + sqHeroW + 5, sy + 56);
+
+    drawHairlineV(ctx, sqSplitX, sy + 6, sy + 92, p.hairline);
+    const sqMetaX = sqSplitX + 28;
+    ctx.font = `600 11px ${FONT_MONO}`;
+    ctx.fillStyle = p.accentCrisp;
+    drawTrackedText(ctx, `${tier.tierCode}  ·  ${tier.tierLabel}`, sqMetaX, sy + 10, 1.6);
+
+    ctx.font = `400 22px ${FONT_SERIF}`;
+    ctx.fillStyle = p.ink;
+    ctx.fillText(tier.headline, sqMetaX, sy + 34);
+
+    ctx.font = `500 12.5px ${FONT_MONO}`;
+    ctx.fillStyle = heroMetric.subColor;
+    ctx.fillText(heroMetric.sub, sqMetaX, sy + 68);
+
+    sy += 116;
+    drawHairlineH(ctx, padX, rightEdge, sy, p.hairline);
+    sy += 22;
+
+    // Waveforms + Preamble Ruler
+    ctx.font = `500 10.5px ${FONT_MONO}`;
+    ctx.fillStyle = p.muted;
+    drawTrackedText(ctx, 'ACOUSTIC CADENCE', padX, sy, 1.6);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = p.faint;
+    ctx.fillText(
+      `90s loop  ·  ${a1.durationSec || 38}s → ${a2.durationSec || 27}s${paceLabel ? `  ·  ${paceLabel}` : ''}`,
+      rightEdge,
+      sy
+    );
+    ctx.textAlign = 'left';
+    sy += 22;
+
+    ctx.font = `500 10.5px ${FONT_MONO}`;
+    ctx.fillStyle = p.accentWarm;
+    ctx.fillText('01  BLIND CAPTURE', padX, sy);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = p.muted;
+    ctx.fillText(`${ttp1}s to point · ${cpm1}/min · ${f1} freezes`, rightEdge, sy);
+    ctx.textAlign = 'left';
+    sy += 17;
+    drawPrecisionWaveform(ctx, {
+      x: padX,
+      y: sy,
+      w: innerW,
+      h: 40,
+      bars: buildPrecisionSpectrum(card, 1, 162),
+      palette: p,
+      attemptNum: 1,
+    });
+    sy += 52;
+
+    ctx.font = `500 10.5px ${FONT_MONO}`;
+    ctx.fillStyle = p.accentCrisp;
+    ctx.fillText('02  CRISP RE-SPEAK', padX, sy);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = p.ink;
+    ctx.fillText(`${ttp2}s to point · ${cpm2}/min · ${f2} freezes`, rightEdge, sy);
+    ctx.textAlign = 'left';
+    sy += 17;
+    drawPrecisionWaveform(ctx, {
+      x: padX,
+      y: sy,
+      w: innerW,
+      h: 40,
+      bars: buildPrecisionSpectrum(card, 2, 162),
+      palette: p,
+      attemptNum: 2,
+    });
+    sy += 52;
+
+    sy = drawPreambleRuler(ctx, {
+      x: padX,
+      y: sy,
+      w: innerW,
+      dur1: Number(a1.durationSec || 38),
+      ttp1,
+      dur2: Number(a2.durationSec || 27),
+      ttp2,
+      palette: p,
+      fontMono: FONT_MONO,
+      compact: true,
+    });
+    sy += 20;
+
+    drawHairlineH(ctx, padX, rightEdge, sy, p.hairline);
+    sy += 22;
+
+    // 3 Stat Columns
+    const sqCols = [
+      { label: 'TIME TO POINT', hero: `${ttp2}s`, sub: `${ttp1}s → ${ttp2}s` },
+      { label: 'CRUTCHES / MIN', hero: cpm2.toFixed(1), sub: `from ${cpm1.toFixed(1)}/min` },
+      {
+        label: 'SILENCE FREEZES',
+        hero: String(f2),
+        sub: f2 === 0 && f1 > 0 ? `${f1} cleared` : `from ${f1} (>1.2s)`,
+      },
+    ];
+    const sqColW = innerW / 3;
+    sqCols.forEach((st, idx) => {
+      const sx = padX + idx * sqColW;
+      const xPad = idx === 0 ? 0 : 24;
+      if (idx > 0) drawHairlineV(ctx, sx, sy + 2, sy + 82, p.hairline);
+      ctx.font = `500 10.5px ${FONT_MONO}`;
+      ctx.fillStyle = p.faint;
+      drawTrackedText(ctx, st.label, sx + xPad, sy, 1.4);
+      ctx.font = `600 42px ${FONT_SANS}`;
+      ctx.fillStyle = p.ink;
+      ctx.fillText(st.hero, sx + xPad, sy + 18);
+      ctx.font = `400 12px ${FONT_MONO}`;
+      ctx.fillStyle = p.muted;
+      ctx.fillText(st.sub, sx + xPad, sy + 68);
+    });
+    sy += 98;
+
+    if (dims.length > 0) {
+      drawHairlineH(ctx, padX, rightEdge, sy, p.hairline);
+      sy += 20;
+      const sGap = 24;
+      const srW = (innerW - sGap * Math.max(0, dims.length - 1)) / dims.length;
+      dims.forEach((d, idx) => {
+        const dx = padX + idx * (srW + sGap);
+        ctx.font = `500 10px ${FONT_MONO}`;
+        ctx.fillStyle = p.faint;
+        ctx.fillText(d.label, dx, sy);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = p.ink;
+        ctx.fillText(d.isBool ? (d.recovered ? 'YES' : 'CUE') : d.v2.toFixed(1), dx + srW, sy);
+        ctx.textAlign = 'left';
+        const trackY = sy + 20;
+        drawSharpRect(ctx, dx, trackY, srW, 2.5, p.barTrack);
+        drawSharpRect(ctx, dx, trackY, Math.max(4, Math.min(srW, (d.v2 / 5) * srW)), 2.5, p.accentCrisp);
+        if (d.v1 !== null) {
+          drawSharpRect(ctx, dx + Math.max(1, Math.min(srW - 2, (d.v1 / 5) * srW)), trackY - 3, 2, 8.5, p.accentWarm);
+        }
+      });
+      sy += 42;
+    }
+
+    if (rawQuoteText || cleanQuoteText) {
+      drawHairlineH(ctx, padX, rightEdge, sy, p.hairline);
+      sy += 20;
+      if (rawQuoteText) {
+        ctx.font = `italic 400 17px ${FONT_SERIF}`;
+        const linesDrawn = drawAnnotatedSerifLines(ctx, {
+          text: rawQuoteText,
+          x: padX,
+          y: sy,
+          maxWidth: innerW,
+          maxLines: 1,
+          lineHeight: 22,
+          baseColor: p.muted,
+          highlightColor: p.accentWarm,
+          flaggedWords,
+        });
+        sy += linesDrawn * 22 + 12;
+      }
+      if (cleanQuoteText) {
+        ctx.font = `400 22px ${FONT_SERIF}`;
+        const sqCleanLines = truncateToLines(ctx, `“${cleanQuoteText}”`, innerW - 20, 2);
+        const sqBlockH = Math.max(36, sqCleanLines.length * 27 - 4);
+        drawSharpRect(ctx, padX, sy + 3, 2.5, sqBlockH, p.accentCrisp);
+        ctx.fillStyle = p.ink;
+        sqCleanLines.forEach((line, i) => ctx.fillText(line, padX + 16, sy + i * 27));
+      }
+    } else if (hideTranscript) {
+      drawHairlineH(ctx, padX, rightEdge, sy, p.hairline);
+      sy += 22;
+      ctx.font = `italic 400 18px ${FONT_SERIF}`;
+      ctx.fillStyle = p.muted;
+      ctx.fillText('Spoken transcript hidden for privacy.', padX, sy);
+    }
+
+    // Knockout motif footer divider + Colophon + QR
+    const footerLineY = H - 94;
+    drawMotifDivider(ctx, {
+      x1: padX,
+      x2: rightEdge,
+      y: footerLineY,
+      motifImg,
+      color: p.hairline,
+      isTransparent: p.isTransparent,
+      motifWidth: 88,
+    });
+
+    const fy = H - 46;
+    ctx.textBaseline = 'middle';
+    let fx = padX;
+    ctx.font = `500 12.5px ${FONT_SANS}`;
+    ctx.fillStyle = p.muted;
+    ctx.fillText('Powered by', fx, fy);
+    fx += ctx.measureText('Powered by').width + 9;
+    if (wordmarkImg && wordmarkImg.naturalWidth > 0) {
+      const wh = 13.5;
+      const ww = Math.round((wordmarkImg.naturalWidth / wordmarkImg.naturalHeight) * wh);
+      ctx.save();
+      clearCtxShadow(ctx);
+      ctx.drawImage(wordmarkImg, fx, fy - wh / 2, ww, wh);
+      ctx.restore();
+      fx += ww + 14;
+    } else {
+      ctx.font = `600 13px ${FONT_SANS}`;
+      ctx.fillStyle = p.ink;
+      ctx.fillText('Sarvam AI', fx, fy);
+      fx += ctx.measureText('Sarvam AI').width + 14;
+    }
+    ctx.font = `400 11px ${FONT_MONO}`;
+    ctx.fillStyle = p.faint;
+    ctx.fillText('Saaras v4  ·  Voice Cloning  ·  Prism', fx, fy);
+
+    const qrSize = 54;
+    ctx.textAlign = 'right';
+    ctx.font = `500 11.5px ${FONT_MONO}`;
+    ctx.fillStyle = p.muted;
+    ctx.fillText(footerTagText, showQr ? rightEdge - qrSize - 16 : rightEdge, fy);
+    ctx.textAlign = 'left';
+
+    if (showQr) {
+      drawQrMatrix(ctx, {
+        url: qrUrl,
+        x: rightEdge - qrSize,
+        y: H - 72,
+        size: qrSize,
+        fg: p.ink,
+        bg: p.isDark ? '#090B0F' : '#F5F2EB',
+        isTransparent: p.isTransparent,
+      });
+    }
     return;
   }
 
@@ -985,18 +1442,22 @@ export async function renderShareCardToCanvas(
   drawTrackedText(ctx, 'FLUENCY MIRROR', lx, py + 9, 2.4);
 
   let rx = rightEdge;
+  const pDotsW = drawWeekDots(ctx, {
+    rightX: rx,
+    centerY: py + 7,
+    weekActivity: card.weekActivity,
+    streakDays,
+    palette: p,
+    fontMono: FONT_MONO,
+    compact: false,
+  });
+  rx -= pDotsW + 20;
+
   ctx.font = `600 12px ${FONT_MONO}`;
   ctx.fillStyle = p.accentWarm;
-  const streakTxt = `DAY ${String(streakDays).padStart(2, '0')} STREAK`;
+  const streakTxt = `DAY ${String(streakDays).padStart(2, '0')}`;
   const sw = drawTrackedText(ctx, streakTxt, rx, py + 9, 1.5, 'right');
-  rx -= sw + 10;
-  ctx.save();
-  clearCtxShadow(ctx);
-  ctx.beginPath();
-  ctx.arc(rx, py + 9, 3.2, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-  rx -= 16;
+  rx -= sw + 14;
 
   if (displayHandle) {
     ctx.fillStyle = p.faint;
@@ -1075,7 +1536,11 @@ export async function renderShareCardToCanvas(
   drawTrackedText(ctx, 'ACOUSTIC CADENCE CONTOUR', padX, py, 1.8);
   ctx.textAlign = 'right';
   ctx.fillStyle = p.faint;
-  ctx.fillText(`90-SECOND LOOP (${a1.durationSec || 38}s → ${a2.durationSec || 27}s)`, rightEdge, py);
+  ctx.fillText(
+    `90S LOOP (${a1.durationSec || 38}s → ${a2.durationSec || 27}s${paceLabel ? ` · ${paceLabel}` : ''})`,
+    rightEdge,
+    py
+  );
   ctx.textAlign = 'left';
   py += 28;
 
@@ -1277,22 +1742,31 @@ export async function renderShareCardToCanvas(
       beatLines.forEach((line, i) => ctx.fillText(line, padX + 20, py + i * 30));
       py += blockH + 22;
     });
+  } else if (hideTranscript) {
+    drawHairlineH(ctx, padX, rightEdge, py, p.hairline);
+    py += 26;
+    ctx.font = `500 10.5px ${FONT_MONO}`;
+    ctx.fillStyle = p.faint;
+    drawTrackedText(ctx, 'PRIVACY MODE', padX, py, 1.6);
+    py += 28;
+    ctx.font = `italic 400 21px ${FONT_SERIF}`;
+    ctx.fillStyle = p.muted;
+    ctx.fillText('Spoken transcript hidden for privacy.', padX, py);
   }
 
-  // Subtle decorative Sarvam motif center divider + Colophon Footer
-  const footerLineY = H - 96;
-  drawHairlineH(ctx, padX, rightEdge, footerLineY, p.hairline);
-  if (motifImg && motifImg.naturalWidth > 0) {
-    ctx.save();
-    clearCtxShadow(ctx);
-    ctx.globalAlpha = p.isTransparent ? 0.35 : 0.22;
-    const mw = 96;
-    const mh = Math.round((mw * motifImg.naturalHeight) / motifImg.naturalWidth);
-    ctx.drawImage(motifImg, (W - mw) / 2, footerLineY - mh / 2, mw, mh);
-    ctx.restore();
-  }
+  // Clean knockout Sarvam motif center divider + Colophon Footer + QR
+  const footerLineY = H - 98;
+  drawMotifDivider(ctx, {
+    x1: padX,
+    x2: rightEdge,
+    y: footerLineY,
+    motifImg,
+    color: p.hairline,
+    isTransparent: p.isTransparent,
+    motifWidth: 96,
+  });
 
-  const fy = H - 52;
+  const fy = H - 48;
   ctx.textBaseline = 'middle';
   let fx = padX;
   ctx.font = `500 13px ${FONT_SANS}`;
@@ -1319,11 +1793,24 @@ export async function renderShareCardToCanvas(
   ctx.fillStyle = p.faint;
   ctx.fillText('Saaras v4  ·  Instant Voice Cloning  ·  Sarvam Prism', fx, fy);
 
+  const pQrSize = 58;
   ctx.textAlign = 'right';
   ctx.font = `500 12px ${FONT_MONO}`;
   ctx.fillStyle = p.muted;
-  ctx.fillText('#SarvamYearEndHackathon', rightEdge, fy);
+  ctx.fillText(footerTagText, showQr ? rightEdge - pQrSize - 16 : rightEdge, fy);
   ctx.textAlign = 'left';
+
+  if (showQr) {
+    drawQrMatrix(ctx, {
+      url: qrUrl,
+      x: rightEdge - pQrSize,
+      y: H - 76,
+      size: pQrSize,
+      fg: p.ink,
+      bg: p.isDark ? '#090B0F' : '#F5F2EB',
+      isTransparent: p.isTransparent,
+    });
+  }
 }
 
 export async function renderShareCardToBlob(card, options = {}, mimeType = 'image/png', quality = 0.96) {
