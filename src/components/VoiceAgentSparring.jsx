@@ -393,7 +393,9 @@ export function VoiceAgentSparring({
       workletNode.port.onmessage = (event) => {
         const msg = event.data;
         if (msg?.type === 'rms') {
-          setVolumeLevel(Math.min(1, msg.rms * 7));
+          const mappedVol =
+            msg.rms <= 0.0025 ? 0 : Math.min(1, Math.pow(msg.rms * 8.0, 0.65));
+          setVolumeLevel(mappedVol);
           const nowSec = (Date.now() - startedAtRef.current) / 1000;
           if (msg.rms < 0.008) {
             if (lowRunStart === null) lowRunStart = nowSec;

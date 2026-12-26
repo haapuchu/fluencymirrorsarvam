@@ -398,7 +398,9 @@ export function useVoiceSession() {
           const secElapsed = (now - startTsRef.current) / 1000;
 
           if (type === 'rms') {
-            setVolumeLevel(Math.min(100, Math.round(rms * 600)));
+            const mappedPct =
+              rms <= 0.0025 ? 0 : Math.min(100, Math.round(Math.pow(rms * 8.0, 0.65) * 100));
+            setVolumeLevel(mappedPct);
 
             if (secElapsed <= 2.0) {
               ambientSamplesRef.current.push(rms);

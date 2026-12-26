@@ -22,7 +22,7 @@ class Pcm16kWorkletProcessor extends AudioWorkletProcessor {
       this.rmsSumSq += channel[i] * channel[i];
       this.rmsCount += 1;
     }
-    if (this.rmsCount >= sampleRate * 0.1) {
+    if (this.rmsCount >= sampleRate * 0.04) {
       const instantRms = Math.sqrt(this.rmsSumSq / this.rmsCount);
       this.port.postMessage({ type: 'rms', rms: instantRms });
       this.rmsSumSq = 0;
