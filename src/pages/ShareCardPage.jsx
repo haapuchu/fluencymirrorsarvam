@@ -161,7 +161,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
   const handleCopyImage = async () => {
     try {
       if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
-        setExportStatus('Browser blocked image clipboard — click Download Flex PNG instead.');
+        setExportStatus('Image clipboard is unavailable — click Download PNG instead.');
         return;
       }
       setExportStatus('Copying PNG…');
@@ -170,14 +170,20 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
       setExportStatus('Copied 2× PNG — paste directly into X or LinkedIn');
       setTimeout(() => setExportStatus(''), 3500);
     } catch {
-      setExportStatus('Image clipboard blocked — click Download Flex PNG.');
+      setExportStatus('Image clipboard was blocked — click Download PNG instead.');
     }
   };
 
   const p1 = a1.prism || {};
   const p2 = a2.prism || {};
+  const hasRealNum = (v) => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
   const hasRubricDims =
-    p1?.directness?.score !== undefined && p2?.directness?.score !== undefined;
+    hasRealNum(p1?.directness?.score) &&
+    hasRealNum(p2?.directness?.score) &&
+    hasRealNum(p1?.structure?.score) &&
+    hasRealNum(p2?.structure?.score) &&
+    hasRealNum(p1?.filler_control?.score) &&
+    hasRealNum(p2?.filler_control?.score);
 
   const checkerboardStyle =
     theme === 'transparent'
@@ -221,7 +227,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             {copiedMode === 'md' ? 'Copied .md' : 'Copy Notes (.md)'}
           </button>
           <button type="button" onClick={() => onNavigate('/app')} className="btn btn-ghost btn-sm text-zinc-600">
-            New Drill -&gt;
+            New Drill →
           </button>
         </div>
       </div>
@@ -329,11 +335,11 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             {exportStatus ? (
               <span className="text-emerald-700 font-semibold">{exportStatus}</span>
             ) : renderingCanvas ? (
-              'Rendering 2× hi-DPI artifact…'
+              'Rendering 2× PNG…'
             ) : theme === 'transparent' ? (
-              'Transparent PNG overlay · Strava-ready'
+              'Transparent PNG overlay'
             ) : (
-              '2× PNG · Print-sharp Sarvam Seal'
+              '2× PNG export'
             )}
           </div>
         </div>
@@ -389,15 +395,15 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                 <h2 className="mt-2 text-lg font-bold text-zinc-950">{effectiveCard.scenarioTitle}</h2>
               </div>
               <div className="text-right font-mono text-sm font-bold text-emerald-700">
-                Prism {a1.prismScore} -&gt; {a2.prismScore} ({prismDelta >= 0 ? `+${prismDelta}` : prismDelta} pts)
+                Prism {a1.prismScore} → {a2.prismScore} ({prismDelta >= 0 ? `+${prismDelta}` : prismDelta} pts)
               </div>
             </div>
 
             {hasRubricDims && (
               <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-slate-50 border border-zinc-200 text-xs font-mono">
-                <span>Directness {Number(p1.directness.score).toFixed(1)} -&gt; {Number(p2.directness.score).toFixed(1)}</span>
-                <span>Structure {Number(p1.structure.score).toFixed(1)} -&gt; {Number(p2.structure.score).toFixed(1)}</span>
-                <span>Fillers {Number(p1.filler_control.score).toFixed(1)} -&gt; {Number(p2.filler_control.score).toFixed(1)}</span>
+                <span>Directness {Number(p1.directness.score).toFixed(1)} → {Number(p2.directness.score).toFixed(1)}</span>
+                <span>Structure {Number(p1.structure.score).toFixed(1)} → {Number(p2.structure.score).toFixed(1)}</span>
+                <span>Fillers {Number(p1.filler_control.score).toFixed(1)} → {Number(p2.filler_control.score).toFixed(1)}</span>
                 <span>Recovery: {p2.pressure_recovery?.recovered ? 'Yes' : 'Needs Cue'}</span>
               </div>
             )}

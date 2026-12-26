@@ -31,8 +31,24 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+function clearCtxShadow(ctx) {
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0;
+}
+
+function drawSharpRect(ctx, x, y, w, h, fill) {
+  ctx.save();
+  clearCtxShadow(ctx);
+  ctx.fillStyle = fill;
+  ctx.fillRect(x, y, w, h);
+  ctx.restore();
+}
+
 function drawHairlineH(ctx, x1, x2, y, color) {
   ctx.save();
+  clearCtxShadow(ctx);
   ctx.strokeStyle = color;
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -44,6 +60,7 @@ function drawHairlineH(ctx, x1, x2, y, color) {
 
 function drawHairlineV(ctx, x, y1, y2, color) {
   ctx.save();
+  clearCtxShadow(ctx);
   ctx.strokeStyle = color;
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -153,6 +170,9 @@ function drawPrecisionWaveform(ctx, { x, y, w, h, bars, palette, attemptNum }) {
   const tickW = Math.max(1.5, Math.min(2.2, step * 0.48));
   const midY = y + h / 2;
 
+  ctx.save();
+  clearCtxShadow(ctx);
+
   // Fine center zero-crossing axis
   drawHairlineH(ctx, x, x + w, midY, palette.axisLine);
 
@@ -175,6 +195,7 @@ function drawPrecisionWaveform(ctx, { x, y, w, h, bars, palette, attemptNum }) {
 
     ctx.fillRect(bx, by, tickW, bh);
   }
+  ctx.restore();
 }
 
 function getEditorialPalette(theme) {
@@ -312,9 +333,10 @@ export async function renderShareCardToCanvas(
       ctx.fillRect(0, 0, W, H);
     }
   } else {
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
-    ctx.shadowBlur = 14;
-    ctx.shadowOffsetY = 2;
+    // Keep text readable over photos without muddying hairlines or waveform ticks.
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.52)';
+    ctx.shadowBlur = 9;
+    ctx.shadowOffsetY = 1;
   }
 
   const a1 = card.attempt1 || {};
@@ -338,18 +360,42 @@ export async function renderShareCardToCanvas(
 
   const rubric1 = a1.prism || {};
   const rubric2 = a2.prism || {};
-  const dims = [
-    { label: 'DIRECTNESS', v1: Number(rubric1?.directness?.score || 2.1), v2: Number(rubric2?.directness?.score || 4.8) },
-    { label: 'STRUCTURE', v1: Number(rubric1?.structure?.score || 2.4), v2: Number(rubric2?.structure?.score || 4.6) },
-    { label: 'FILLER CONTROL', v1: Number(rubric1?.filler_control?.score || 1.8), v2: Number(rubric2?.filler_control?.score || 4.9) },
-    {
+  const toFiniteScore = (val) => {
+    if (val === null || val === undefined || val === '') return null;
+    const n = Number(val);
+    return Number.isFinite(n) ? n : null;
+  };
+  const dims = [];
+  const d1 = toFiniteScore(rubric1?.directness?.score);
+  const d2 = toFiniteScore(rubric2?.directness?.score);
+  if (d2 !== null) dims.push({ label: 'DIRECTNESS', v1: d1, v2: d2 });
+  const s1 = toFiniteScore(rubric1?.structure?.score);
+  const s2 = toFiniteScore(rubric2?.structure?.score);
+  if (s2 !== null) dims.push({ label: 'STRUCTURE', v1: s1, v2: s2 });
+  const fc1 = toFiniteScore(rubric1?.filler_control?.score);
+  const fc2 = toFiniteScore(rubric2?.filler_control?.score);
+  if (fc2 !== null) dims.push({ label: 'FILLER CONTROL', v1: fc1, v2: fc2 });
+  if (typeof rubric2?.pressure_recovery?.recovered === 'boolean') {
+    const rec1 =
+      typeof rubric1?.pressure_recovery?.recovered === 'boolean'
+        ? rubric1.pressure_recovery.recovered
+          ? 4.5
+          : 2.0
+        : null;
+    dims.push({
       label: 'RECOVERY',
-      v1: rubric1?.pressure_recovery?.recovered ? 4.5 : 2.0,
-      v2: rubric2?.pressure_recovery?.recovered ? 4.8 : 2.8,
+      v1: rec1,
+      v2: rubric2.pressure_recovery.recovered ? 4.8 : 2.8,
       isBool: true,
-      recovered: Boolean(rubric2?.pressure_recovery?.recovered),
-    },
-  ];
+      recovered: rubric2.pressure_recovery.recovered,
+    });
+  }
+
+  const rawQuoteText = String(a1.rawTranscript || '').trim();
+  const cleanQuoteText = String(a2.cleanedTranscript || '').trim();
+  const anchorBeatsList = Array.isArray(card.anchorBeats)
+    ? card.anchorBeats.map((b) => String(b || '').trim()).filter(Boolean).slice(0, 3)
+    : [];
 
   if (format === 'landscape') {
     const padX = 54;
@@ -360,7 +406,10 @@ export async function renderShareCardToCanvas(
     // 1. Top Editorial Header Bar
     let lx = padX;
     if (logoImg) {
+      ctx.save();
+      clearCtxShadow(ctx);
       ctx.drawImage(logoImg, lx, topY - 1, 18, 18);
+      ctx.restore();
       lx += 26;
     }
     ctx.font = `600 11px ${FONT_MONO}`;
@@ -389,9 +438,12 @@ export async function renderShareCardToCanvas(
     ctx.fillStyle = p.accentWarm;
     const sw = drawTrackedText(ctx, streakTxt, rx, topY + 8, 1.4, 'right');
     rx -= sw + 10;
+    ctx.save();
+    clearCtxShadow(ctx);
     ctx.beginPath();
     ctx.arc(rx, topY + 8, 3, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
     rx -= 14;
 
     if (displayHandle) {
@@ -459,31 +511,62 @@ export async function renderShareCardToCanvas(
     drawHairlineH(ctx, padX, padX + leftW, ly, p.hairline);
     ly += 20;
 
-    // Editorial Serif Before/After Spoken Quote Contrast
-    ctx.font = `500 10px ${FONT_MONO}`;
-    ctx.fillStyle = p.faint;
-    drawTrackedText(ctx, 'ATTEMPT 1 → ATTEMPT 2 VERBATIM CONTRAST', padX, ly, 1.4);
-    ly += 22;
+    // Editorial Serif Before/After Spoken Quote Contrast (never draw empty quotes)
+    if (rawQuoteText || cleanQuoteText) {
+      ctx.font = `500 10px ${FONT_MONO}`;
+      ctx.fillStyle = p.faint;
+      const quoteLabel =
+        rawQuoteText && cleanQuoteText
+          ? 'ATTEMPT 1 → ATTEMPT 2 VERBATIM CONTRAST'
+          : cleanQuoteText
+            ? 'ATTEMPT 2 DELIVERED ANSWER'
+            : 'ATTEMPT 1 BLIND CAPTURE';
+      drawTrackedText(ctx, quoteLabel, padX, ly, 1.4);
+      ly += 22;
 
-    ctx.font = `italic 400 16px ${FONT_SERIF}`;
-    ctx.fillStyle = p.muted;
-    const beforeQuote = `“${a1.rawTranscript || ''}”`;
-    const beforeLines = truncateToLines(ctx, beforeQuote, leftW, 2);
-    beforeLines.forEach((line, i) => ctx.fillText(line, padX, ly + i * 21));
-    ly += beforeLines.length * 21 + 14;
+      if (rawQuoteText) {
+        ctx.font = `italic 400 16px ${FONT_SERIF}`;
+        ctx.fillStyle = p.muted;
+        const beforeLines = truncateToLines(ctx, `“${rawQuoteText}”`, leftW, 2);
+        beforeLines.forEach((line, i) => ctx.fillText(line, padX, ly + i * 21));
+        ly += beforeLines.length * 21 + 14;
+      }
 
-    // Crisp vertical emerald accent bar for the delivered Attempt 2 statement
-    ctx.font = `400 21.5px ${FONT_SERIF}`;
-    ctx.fillStyle = p.ink;
-    const afterQuote = `“${a2.cleanedTranscript || ''}”`;
-    const afterLines = truncateToLines(ctx, afterQuote, leftW - 18, 5);
-    const lineStep = afterLines.length >= 5 ? 24 : 26;
-    const quoteBlockH = Math.max(44, afterLines.length * lineStep - 4);
-    ctx.fillStyle = p.accentCrisp;
-    ctx.fillRect(padX, ly + 3, 2.5, quoteBlockH);
+      if (cleanQuoteText) {
+        ctx.font = `400 21.5px ${FONT_SERIF}`;
+        const afterLines = truncateToLines(ctx, `“${cleanQuoteText}”`, leftW - 18, 5);
+        const lineStep = afterLines.length >= 5 ? 24 : 26;
+        const quoteBlockH = Math.max(44, afterLines.length * lineStep - 4);
+        drawSharpRect(ctx, padX, ly + 3, 2.5, quoteBlockH, p.accentCrisp);
 
-    ctx.fillStyle = p.ink;
-    afterLines.forEach((line, i) => ctx.fillText(line, padX + 16, ly + i * lineStep));
+        ctx.fillStyle = p.ink;
+        afterLines.forEach((line, i) => ctx.fillText(line, padX + 16, ly + i * lineStep));
+      }
+    } else if (anchorBeatsList.length > 0) {
+      ctx.font = `500 10px ${FONT_MONO}`;
+      ctx.fillStyle = p.faint;
+      drawTrackedText(ctx, 'KEY ANCHOR BEATS', padX, ly, 1.4);
+      ly += 24;
+
+      ctx.font = `400 17.5px ${FONT_SERIF}`;
+      anchorBeatsList.forEach((beat) => {
+        const beatLines = truncateToLines(ctx, beat, leftW - 16, 2);
+        const blockH = Math.max(20, beatLines.length * 22 - 2);
+        drawSharpRect(ctx, padX, ly + 2, 2, blockH, p.accentCrisp);
+        ctx.fillStyle = p.ink;
+        beatLines.forEach((line, i) => ctx.fillText(line, padX + 13, ly + i * 22));
+        ly += blockH + 14;
+      });
+    } else {
+      ctx.font = `500 10px ${FONT_MONO}`;
+      ctx.fillStyle = p.faint;
+      drawTrackedText(ctx, 'SCENARIO', padX, ly, 1.4);
+      ly += 24;
+      ctx.font = `400 26px ${FONT_SERIF}`;
+      ctx.fillStyle = p.ink;
+      const scLines = truncateToLines(ctx, card.scenarioTitle || 'Spoken Clarity Drill', leftW, 3);
+      scLines.forEach((line, i) => ctx.fillText(line, padX, ly + i * 32));
+    }
 
     // RIGHT COLUMN (X = splitX + 34 to rightEdge, width = 610)
     const rxStart = splitX + 34;
@@ -588,35 +671,36 @@ export async function renderShareCardToCanvas(
     });
 
     ry += 102;
-    drawHairlineH(ctx, rxStart, rightEdge, ry, p.hairline);
-    ry += 20;
+    if (dims.length > 0) {
+      drawHairlineH(ctx, rxStart, rightEdge, ry, p.hairline);
+      ry += 20;
 
-    // 4 Minimal Hairline Rubric Lines
-    const rGap = 18;
-    const rW = (rightColW - rGap * 3) / 4;
-    dims.forEach((d, idx) => {
-      const dx = rxStart + idx * (rW + rGap);
-      ctx.font = `500 9.5px ${FONT_MONO}`;
-      ctx.fillStyle = p.faint;
-      ctx.fillText(d.label, dx, ry);
+      // Minimal Hairline Rubric Lines (real measured scores only)
+      const rGap = 18;
+      const rW = (rightColW - rGap * Math.max(0, dims.length - 1)) / dims.length;
+      dims.forEach((d, idx) => {
+        const dx = rxStart + idx * (rW + rGap);
+        ctx.font = `500 9.5px ${FONT_MONO}`;
+        ctx.fillStyle = p.faint;
+        ctx.fillText(d.label, dx, ry);
 
-      ctx.textAlign = 'right';
-      ctx.fillStyle = p.ink;
-      ctx.fillText(d.isBool ? (d.recovered ? 'YES' : 'CUE') : d.v2.toFixed(1), dx + rW, ry);
-      ctx.textAlign = 'left';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = p.ink;
+        ctx.fillText(d.isBool ? (d.recovered ? 'YES' : 'CUE') : d.v2.toFixed(1), dx + rW, ry);
+        ctx.textAlign = 'left';
 
-      const trackY = ry + 18;
-      ctx.fillStyle = p.barTrack;
-      ctx.fillRect(dx, trackY, rW, 2.5);
+        const trackY = ry + 18;
+        drawSharpRect(ctx, dx, trackY, rW, 2.5, p.barTrack);
 
-      const fillW = Math.max(4, Math.min(rW, (d.v2 / 5) * rW));
-      ctx.fillStyle = p.accentCrisp;
-      ctx.fillRect(dx, trackY, fillW, 2.5);
+        const fillW = Math.max(4, Math.min(rW, (d.v2 / 5) * rW));
+        drawSharpRect(ctx, dx, trackY, fillW, 2.5, p.accentCrisp);
 
-      const tickX = dx + Math.max(1, Math.min(rW - 2, (d.v1 / 5) * rW));
-      ctx.fillStyle = p.accentWarm;
-      ctx.fillRect(tickX, trackY - 3, 2, 8.5);
-    });
+        if (d.v1 !== null) {
+          const tickX = dx + Math.max(1, Math.min(rW - 2, (d.v1 / 5) * rW));
+          drawSharpRect(ctx, tickX, trackY - 3, 2, 8.5, p.accentWarm);
+        }
+      });
+    }
 
     // 3. Bottom Colophon Bar
     drawHairlineH(ctx, padX, rightEdge, footerTopY, p.hairline);
@@ -632,7 +716,10 @@ export async function renderShareCardToCanvas(
     if (wordmarkImg && wordmarkImg.naturalWidth > 0) {
       const wh = 12.5;
       const ww = Math.round((wordmarkImg.naturalWidth / wordmarkImg.naturalHeight) * wh);
+      ctx.save();
+      clearCtxShadow(ctx);
       ctx.drawImage(wordmarkImg, fx, fy - wh / 2, ww, wh);
+      ctx.restore();
       fx += ww + 16;
     } else {
       ctx.font = `600 12px ${FONT_SANS}`;
@@ -662,7 +749,10 @@ export async function renderShareCardToCanvas(
   // Header
   let lx = padX;
   if (logoImg) {
+    ctx.save();
+    clearCtxShadow(ctx);
     ctx.drawImage(logoImg, lx, py - 1, 20, 20);
+    ctx.restore();
     lx += 28;
   }
   ctx.font = `600 12px ${FONT_MONO}`;
@@ -676,9 +766,12 @@ export async function renderShareCardToCanvas(
   const streakTxt = `DAY ${String(streakDays).padStart(2, '0')} STREAK`;
   const sw = drawTrackedText(ctx, streakTxt, rx, py + 9, 1.5, 'right');
   rx -= sw + 10;
+  ctx.save();
+  clearCtxShadow(ctx);
   ctx.beginPath();
   ctx.arc(rx, py + 9, 3.2, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
   rx -= 16;
 
   if (displayHandle) {
@@ -848,78 +941,109 @@ export async function renderShareCardToCanvas(
   });
 
   py += 136;
-  drawHairlineH(ctx, padX, rightEdge, py, p.hairline);
-  py += 32;
+  if (dims.length > 0) {
+    drawHairlineH(ctx, padX, rightEdge, py, p.hairline);
+    py += 32;
 
-  // 2×2 Calibrated Rubric Micro-Lines
-  const pGap = 44;
-  const prW = (innerW - pGap) / 2;
-  dims.forEach((d, idx) => {
-    const col = idx % 2;
-    const row = Math.floor(idx / 2);
-    const dx = padX + col * (prW + pGap);
-    const dy = py + row * 52;
+    // 2×2 Rubric Micro-Lines (real measured scores only)
+    const pGap = 44;
+    const prW = (innerW - pGap) / 2;
+    dims.forEach((d, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const dx = padX + col * (prW + pGap);
+      const dy = py + row * 52;
 
-    ctx.font = `500 11px ${FONT_MONO}`;
-    ctx.fillStyle = p.faint;
-    drawTrackedText(ctx, d.label, dx, dy, 1.4);
+      ctx.font = `500 11px ${FONT_MONO}`;
+      ctx.fillStyle = p.faint;
+      drawTrackedText(ctx, d.label, dx, dy, 1.4);
 
-    ctx.textAlign = 'right';
-    ctx.fillStyle = p.ink;
-    ctx.fillText(
-      d.isBool
+      ctx.textAlign = 'right';
+      ctx.fillStyle = p.ink;
+      const scoreText = d.isBool
         ? d.recovered
           ? 'YES (Recovered)'
           : 'NEEDS CUE'
-        : `${d.v1.toFixed(1)} → ${d.v2.toFixed(1)}/5`,
-      dx + prW,
-      dy
-    );
-    ctx.textAlign = 'left';
+        : d.v1 !== null
+          ? `${d.v1.toFixed(1)} → ${d.v2.toFixed(1)}/5`
+          : `${d.v2.toFixed(1)}/5`;
+      ctx.fillText(scoreText, dx + prW, dy);
+      ctx.textAlign = 'left';
 
-    const trackY = dy + 23;
-    ctx.fillStyle = p.barTrack;
-    ctx.fillRect(dx, trackY, prW, 3);
+      const trackY = dy + 23;
+      drawSharpRect(ctx, dx, trackY, prW, 3, p.barTrack);
 
-    const fillW = Math.max(4, Math.min(prW, (d.v2 / 5) * prW));
-    ctx.fillStyle = p.accentCrisp;
-    ctx.fillRect(dx, trackY, fillW, 3);
+      const fillW = Math.max(4, Math.min(prW, (d.v2 / 5) * prW));
+      drawSharpRect(ctx, dx, trackY, fillW, 3, p.accentCrisp);
 
-    const tickX = dx + Math.max(1, Math.min(prW - 2, (d.v1 / 5) * prW));
-    ctx.fillStyle = p.accentWarm;
-    ctx.fillRect(tickX, trackY - 3.5, 2.5, 10);
-  });
+      if (d.v1 !== null) {
+        const tickX = dx + Math.max(1, Math.min(prW - 2, (d.v1 / 5) * prW));
+        drawSharpRect(ctx, tickX, trackY - 3.5, 2.5, 10, p.accentWarm);
+      }
+    });
 
-  py += 120;
-  drawHairlineH(ctx, padX, rightEdge, py, p.hairline);
-  py += 32;
+    py += Math.ceil(dims.length / 2) * 52 + 16;
+  }
 
-  // Spoken Quote Transformation
-  ctx.font = `500 10.5px ${FONT_MONO}`;
-  ctx.fillStyle = p.faint;
-  drawTrackedText(ctx, 'SPOKEN TRANSFORMATION · BEFORE → AFTER', padX, py, 1.6);
-  py += 26;
+  // Spoken Quote Transformation OR Anchor Beats (never draw empty quotes)
+  if (rawQuoteText || cleanQuoteText) {
+    drawHairlineH(ctx, padX, rightEdge, py, p.hairline);
+    py += 32;
 
-  ctx.font = `italic 400 19px ${FONT_SERIF}`;
-  ctx.fillStyle = p.muted;
-  const rawLines = truncateToLines(ctx, `“${a1.rawTranscript || ''}”`, innerW, 2);
-  rawLines.forEach((line, i) => ctx.fillText(line, padX, py + i * 26));
-  py += rawLines.length * 26 + 20;
+    ctx.font = `500 10.5px ${FONT_MONO}`;
+    ctx.fillStyle = p.faint;
+    const pQuoteLabel =
+      rawQuoteText && cleanQuoteText
+        ? 'SPOKEN TRANSFORMATION · BEFORE → AFTER'
+        : cleanQuoteText
+          ? 'ATTEMPT 2 DELIVERED ANSWER'
+          : 'ATTEMPT 1 BLIND CAPTURE';
+    drawTrackedText(ctx, pQuoteLabel, padX, py, 1.6);
+    py += 26;
 
-  ctx.font = `400 26.5px ${FONT_SERIF}`;
-  const cleanLines = truncateToLines(ctx, `“${a2.cleanedTranscript || ''}”`, innerW - 24, 4);
-  const blockH = Math.max(52, cleanLines.length * 34 - 4);
-  ctx.fillStyle = p.accentCrisp;
-  ctx.fillRect(padX, py + 4, 3, blockH);
+    if (rawQuoteText) {
+      ctx.font = `italic 400 19px ${FONT_SERIF}`;
+      ctx.fillStyle = p.muted;
+      const rawLines = truncateToLines(ctx, `“${rawQuoteText}”`, innerW, 2);
+      rawLines.forEach((line, i) => ctx.fillText(line, padX, py + i * 26));
+      py += rawLines.length * 26 + 20;
+    }
 
-  ctx.fillStyle = p.ink;
-  cleanLines.forEach((line, i) => ctx.fillText(line, padX + 22, py + i * 33));
+    if (cleanQuoteText) {
+      ctx.font = `400 26.5px ${FONT_SERIF}`;
+      const cleanLines = truncateToLines(ctx, `“${cleanQuoteText}”`, innerW - 24, 4);
+      const blockH = Math.max(52, cleanLines.length * 34 - 4);
+      drawSharpRect(ctx, padX, py + 4, 3, blockH, p.accentCrisp);
+
+      ctx.fillStyle = p.ink;
+      cleanLines.forEach((line, i) => ctx.fillText(line, padX + 22, py + i * 33));
+    }
+  } else if (anchorBeatsList.length > 0) {
+    drawHairlineH(ctx, padX, rightEdge, py, p.hairline);
+    py += 32;
+
+    ctx.font = `500 10.5px ${FONT_MONO}`;
+    ctx.fillStyle = p.faint;
+    drawTrackedText(ctx, 'KEY ANCHOR BEATS', padX, py, 1.6);
+    py += 28;
+
+    ctx.font = `400 23px ${FONT_SERIF}`;
+    anchorBeatsList.forEach((beat) => {
+      const beatLines = truncateToLines(ctx, beat, innerW - 24, 2);
+      const blockH = Math.max(30, beatLines.length * 30 - 4);
+      drawSharpRect(ctx, padX, py + 3, 3, blockH, p.accentCrisp);
+      ctx.fillStyle = p.ink;
+      beatLines.forEach((line, i) => ctx.fillText(line, padX + 20, py + i * 30));
+      py += blockH + 22;
+    });
+  }
 
   // Subtle decorative Sarvam motif center divider + Colophon Footer
   const footerLineY = H - 96;
   drawHairlineH(ctx, padX, rightEdge, footerLineY, p.hairline);
   if (motifImg && motifImg.naturalWidth > 0) {
     ctx.save();
+    clearCtxShadow(ctx);
     ctx.globalAlpha = p.isTransparent ? 0.35 : 0.22;
     const mw = 96;
     const mh = Math.round((mw * motifImg.naturalHeight) / motifImg.naturalWidth);
@@ -938,7 +1062,10 @@ export async function renderShareCardToCanvas(
   if (wordmarkImg && wordmarkImg.naturalWidth > 0) {
     const wh = 15;
     const ww = Math.round((wordmarkImg.naturalWidth / wordmarkImg.naturalHeight) * wh);
+    ctx.save();
+    clearCtxShadow(ctx);
     ctx.drawImage(wordmarkImg, fx, fy - wh / 2, ww, wh);
+    ctx.restore();
     fx += ww + 16;
   } else {
     ctx.font = `600 13.5px ${FONT_SANS}`;
