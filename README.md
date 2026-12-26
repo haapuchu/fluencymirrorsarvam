@@ -2,17 +2,20 @@
 
 **Speak clearly under pressure. Train spoken clarity in 90 seconds a day.**
 
+Live Demo: https://fluencymirrorsarvam.onrender.com/
+
 Targeted for **Resolution 04 — Learn a New Skill** alongside **Beta Testers** (powered by **Sarvam's latest TTS model**) for the Sarvam AI Year-End Hackathon (Dec 25–30, 2026).
 
 ---
 
 ## Sarvam AI Product Stack (`sarvamai` SDK · `api.sarvam.ai`)
 
-Every step of the 90-second coaching loop is backed by native Sarvam AI APIs in [`server/lib/sarvam.js`](server/lib/sarvam.js), [`server/lib/llm.js`](server/lib/llm.js), and [`server/index.js`](server/index.js), with deterministic local fallbacks when no API key is configured.
+Every step of the 90-second coaching loop is backed by native Sarvam AI APIs in [`server/lib/sarvam.js`](server/lib/sarvam.js), [`server/lib/voiceAgent.js`](server/lib/voiceAgent.js), [`server/lib/llm.js`](server/lib/llm.js), and [`server/index.js`](server/index.js), with deterministic local fallbacks when no API key is configured.
 
 | Sarvam Product | Model / Endpoint | Role in Product |
 |---|---|---|
-| **Saaras v4** | `saaras:v4` (`speechToText.transcribe`) | Dual-mode STT (`verbatim` + `codemix`), word-level timestamps for clickable waveform scrubbing, and up to 50 `keyterms` across 11+ Indian languages and English. |
+| **Saaras v4** | `saaras:v4` (`speechToText.transcribe` & `speechToTextStreaming.connect`) | Dual-mode STT (`verbatim` + `codemix`), word-level timestamps for clickable waveform scrubbing, and up to 50 `keyterms` across 11+ Indian languages and English. |
+| **Voice Agents (Multi-Turn Sparring)** | `POST /api/sarvam/voice-agent/turn` (`saaras:v4` + `sarvam-105b-conversations` + Bulbul TTS) | Stateful 3-turn live counterpart sparring room where spoken rebuttals are transcribed, challenged under pressure, and scored with Sarvam Prism. |
 | **Instant Voice Cloning (Beta)** | `voiceCloning.createVoice` + `convert` | Clones the speaker's Attempt 1 16 kHz WAV slice for **Hear Your Crisp Self** and A/B Before/After comparison (auto-falls back to `bulbul:v4-flash`). |
 | **Bulbul Text-to-Speech** | `bulbul:v4-flash` & Sarvam's latest TTS model (`convert` / `convertStream`) | Speaks live **"Cut Me Off"** interruptions, counterpart follow-up probes, and localized drill prompts using native v4 persona voices. |
 | **Pronunciation Dictionary** | `POST /text-to-speech/pronunciation-dictionary` (`dict_id`) | Syncs custom Indian names and technical jargon phonetic rules (`p_*` dictionary IDs) directly into Bulbul TTS probes and live interruptions. |

@@ -9,6 +9,7 @@ import {
   extractResumeContext,
   generateLiveInterruption,
 } from './lib/llm.js';
+import { runVoiceAgentTurn } from './lib/voiceAgent.js';
 import { fetchJobPostingFromUrl } from './lib/jobFetcher.js';
 import { extractFallbackPdfText } from './lib/pdfFallback.js';
 import {
@@ -55,6 +56,7 @@ export function createApp() {
         'dictate-v1',
         'token-factory:gemma4',
         'pronunciation-dictionary',
+        'voice-agents',
       ],
       speakers: V4_SPEAKERS,
     });
@@ -496,6 +498,28 @@ export function createApp() {
       return res.status(500).json({
         error: 'ANALYZE_ERROR',
         message: err.message || 'Failed to analyze fluency session.',
+      });
+    }
+  });
+
+  app.post('/api/sarvam/voice-agent/turn', async (req, res) => {
+    try {
+      const apiKey = resolveSarvamKey(req);
+      const result = await runVoiceAgentTurn({
+        apiKey,
+        ...(req.body || {}),
+      });
+      return res.json(result);
+    } catch (err) {
+      if (err?.code === 'EMPTY_TURN_SPEECH') {
+        return res.status(400).json({
+          error: 'EMPTY_TURN_SPEECH',
+          message: err.message,
+        });
+      }
+      return res.status(500).json({
+        error: 'VOICE_AGENT_ERROR',
+        message: err.message || 'Voice Agent turn failed.',
       });
     }
   });

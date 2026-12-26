@@ -11,8 +11,10 @@ import {
   parseDocumentSarvam,
   scoreWithSarvamPrism,
   synthesizeSpeechSarvam,
+  transcribeSpeechStreamingSarvam,
   translateTextSarvam,
 } from './lib/sarvam.js';
+import { runVoiceAgentTurn } from './lib/voiceAgent.js';
 import { buildSyntheticSilenceWav, splitWavIntoChunks } from './lib/wavHelper.js';
 
 const app = createApp();
@@ -33,6 +35,8 @@ try {
   assert.equal(health.ok, true);
   assert.equal(health.engine, 'sarvam-ai');
   assert.ok(Array.isArray(health.products) && health.products.includes('saaras:v4'));
+  assert.ok(health.products.includes('voice-agents'));
+  assert.ok(health.products.length >= 14);
   assert.ok(health.products.includes('sarvam-prism'));
   assert.ok(health.products.includes('mayura:v1'));
   assert.ok(health.products.includes('sarvam-translate:v1'));
@@ -492,6 +496,8 @@ try {
   assert.deepEqual(cov.missedTerms, ['Redis']);
   const indexHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(indexHtml.includes('og:image:width') && indexHtml.includes('twitter:image:alt'));
+  assert.ok(indexHtml.includes('https://fluencymirrorsarvam.onrender.com/assets/share.jpg'));
+  assert.ok(indexHtml.includes('property="og:url" content="https://fluencymirrorsarvam.onrender.com/"'));
 
   // 14. Pronunciation Dictionary zero-key route + live mock sync + dict_id pass-through
   const zeroDictRes = await fetch(`${baseUrl}/api/sarvam/pronunciation-dict`, {
@@ -540,6 +546,187 @@ try {
     },
   });
   assert.ok(ttsWithDict.audioBase64.length > 50);
+
+  // 15. Multi-Turn Live Voice Agent Sparring (zero-key HTTP rounds 0..3 + live mocked SDK + streaming STT)
+  const agentStartRes = await fetch(`${baseUrl}/api/sarvam/voice-agent/turn`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'start',
+      turnIndex: 0,
+      scenario: {
+        title: 'Salary & Rate Negotiation',
+        category: 'Salary & Rate Negotiation',
+        prompt: 'Explain why you deserve 24 LPA base instead of 20 LPA.',
+      },
+      languageCode: 'en-IN',
+    }),
+  });
+  assert.equal(agentStartRes.status, 200);
+  const agentStart = await agentStartRes.json();
+  assert.equal(agentStart.turnIndex, 0);
+  assert.equal(agentStart.shouldEnd, false);
+  assert.ok(agentStart.agentPersona.includes('Compensation'));
+  assert.ok(agentStart.agentReply.length > 15);
+
+  const convHistory = [{ role: 'agent', text: agentStart.agentReply }];
+  for (let round = 1; round <= 3; round += 1) {
+    const turnRes = await fetch(`${baseUrl}/api/sarvam/voice-agent/turn`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'turn',
+        turnIndex: round,
+        maxTurns: 3,
+        sampleTurnIdx: round - 1,
+        history: convHistory,
+        scenario: {
+          title: 'Salary & Rate Negotiation',
+          category: 'Salary & Rate Negotiation',
+          prompt: 'Explain why you deserve 24 LPA base instead of 20 LPA.',
+        },
+        languageCode: 'en-IN',
+      }),
+    });
+    assert.equal(turnRes.status, 200);
+    const turnData = await turnRes.json();
+    assert.equal(turnData.turnIndex, round);
+    assert.ok(turnData.userTranscript.length > 10);
+    assert.ok(turnData.agentReply.length > 10);
+    assert.ok(turnData.turnScore >= 30 && turnData.turnScore <= 100);
+    if (round < 3) {
+      assert.equal(turnData.shouldEnd, false);
+      assert.equal(turnData.verdict, null);
+    } else {
+      assert.equal(turnData.shouldEnd, true);
+      assert.ok(turnData.verdict && turnData.verdict.overallScore >= 30);
+      assert.ok(turnData.verdict.prism && typeof turnData.verdict.prism.clarityScore === 'number');
+    }
+    convHistory.push({ role: 'user', text: turnData.userTranscript });
+    convHistory.push({ role: 'agent', text: turnData.agentReply });
+  }
+
+  let agentSdkSawHistory = false;
+  const mockLiveTurn = await runVoiceAgentTurn({
+    apiKey: 'mock_key',
+    action: 'turn',
+    turnIndex: 3,
+    maxTurns: 3,
+    audioBase64: loudWav.toString('base64'),
+    durationSec: 10,
+    languageCode: 'en-IN',
+    keyterms: ['Redis', '24 LPA'],
+    speaker: 'simran_en_customer',
+    ttsModel: 'bulbul:v4-flash',
+    dictId: 'p_1234abcd',
+    history: [
+      { role: 'agent', text: 'Why 24 LPA base?' },
+      { role: 'user', text: 'Cut p99 Redis latency 40%.' },
+      { role: 'agent', text: 'What tradeoff did you take?' },
+    ],
+    scenario: {
+      title: 'Salary & Rate Negotiation',
+      category: 'Salary & Rate Negotiation',
+      prompt: 'Justify 24 LPA base.',
+    },
+    clientOverride: {
+      speechToText: {
+        transcribe: async (req) => ({
+          transcript: 'Tradeoff was extra Redis memory for 24 LPA target.',
+          words: [{ text: 'Redis', start: 1.1, end: 1.5 }],
+        }),
+      },
+      chat: {
+        completions: async (req) => {
+          assert.equal(req.model, 'sarvam-105b-conversations');
+          assert.ok(req.messages.length >= 4);
+          agentSdkSawHistory = true;
+          return {
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    agentReply: 'Clear tradeoff backed by Redis numbers. Negotiation round complete.',
+                    coachingTip: 'Crisp closing framing.',
+                    turnScore: 89,
+                    directnessScore: 4.8,
+                    shouldEnd: true,
+                    verdict: {
+                      overallScore: 88,
+                      pressureHandling: 'Composure maintained across 3 counterpart turns',
+                      strongestPoint: 'Redis latency & memory tradeoff',
+                      nextDrillFocus: 'Keep leading with outcome metrics',
+                    },
+                  }),
+                },
+              },
+            ],
+          };
+        },
+      },
+      decisions: {
+        create: async () => ({
+          answers: {
+            directness: { score: 3.7, confidence: 0.9 },
+            structure: { score: 3.6, confidence: 0.88 },
+            filler_control: { score: 3.9, confidence: 0.92 },
+            pressure_recovery: { noul: 0.9 },
+          },
+          request_id: 'prism_agent_1',
+        }),
+      },
+      textToSpeech: {
+        convert: async (req) => {
+          assert.equal(req.dict_id, 'p_1234abcd');
+          return { audios: [loudWav.toString('base64')] };
+        },
+      },
+    },
+  });
+  assert.equal(agentSdkSawHistory, true);
+  assert.equal(mockLiveTurn.shouldEnd, true);
+  assert.equal(mockLiveTurn.sttModel, 'saaras:v4');
+  assert.equal(mockLiveTurn.verdict.overallScore, 88);
+  assert.ok(mockLiveTurn.verdict.prism.clarityScore >= 80);
+  assert.ok(mockLiveTurn.verdict.prism.directness.score >= 4);
+  assert.ok(mockLiveTurn.verdict.prism.structure.score >= 4);
+
+  let streamConnected = false;
+  const mockStreamStt = await transcribeSpeechStreamingSarvam({
+    apiKey: 'mock_key',
+    wavBuffer: loudWav,
+    languageCode: 'codemix',
+    keyterms: ['Sarvam', 'Redis'],
+    clientOverride: {
+      speechToTextStreaming: {
+        connect: async (args) => {
+          assert.equal(args.model, 'saaras:v4');
+          assert.ok(args.keyterms.includes('Sarvam'));
+          streamConnected = true;
+          const handlers = {};
+          return {
+            on: (ev, cb) => {
+              handlers[ev] = cb;
+            },
+            waitForOpen: async () => {},
+            transcribe: () => {},
+            flush: () => {
+              handlers.message?.({
+                type: 'data',
+                transcript: 'Sarvam Voice Agent streaming test ok',
+                words: [{ text: 'Sarvam', start: 0.2, end: 0.6 }],
+              });
+            },
+            close: () => {},
+          };
+        },
+      },
+    },
+  });
+  assert.equal(streamConnected, true);
+  assert.equal(mockStreamStt.fallback, false);
+  assert.equal(mockStreamStt.model, 'saaras:v4-streaming');
+  assert.ok(mockStreamStt.transcript.includes('Sarvam Voice Agent'));
 
   console.log('ALL FLUENCY MIRROR V2 BACKEND SMOKE TESTS PASSED', {
     productsCount: health.products.length,

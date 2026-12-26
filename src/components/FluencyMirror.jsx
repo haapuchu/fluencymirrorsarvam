@@ -116,6 +116,7 @@ export function FluencyMirror({
   onRunSampleRespeak,
   onReturnFromDefense,
   onPracticeFollowUp,
+  onOpenVoiceAgent,
   onBackToSetup,
   onRetrySameAttempt,
   onOpenSettings,
@@ -2001,17 +2002,28 @@ export function FluencyMirror({
                 </p>
               </div>
             </div>
-            {onOpenSettings && (
-              <button
-                type="button"
-                onClick={onOpenSettings}
-                className="text-[11px] font-medium text-zinc-600 hover:text-zinc-950 px-2.5 py-1 rounded-md bg-zinc-100 hover:bg-zinc-200/70 transition-colors shrink-0"
-              >
-                {settings?.pronunciationDictId
-                  ? `Jargon Dict: ${settings.pronunciationDictId}`
-                  : `Jargon Rules (${Object.keys(settings?.pronunciationRules || {}).length})`}
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {onOpenVoiceAgent && (
+                <button
+                  type="button"
+                  onClick={onOpenVoiceAgent}
+                  className="btn btn-primary btn-sm"
+                >
+                  Start 3-Turn Voice Agent -&gt;
+                </button>
+              )}
+              {onOpenSettings && (
+                <button
+                  type="button"
+                  onClick={onOpenSettings}
+                  className="text-[11px] font-medium text-zinc-600 hover:text-zinc-950 px-2.5 py-1 rounded-md bg-zinc-100 hover:bg-zinc-200/70 transition-colors shrink-0"
+                >
+                  {settings?.pronunciationDictId
+                    ? `Jargon Dict: ${settings.pronunciationDictId}`
+                    : `Jargon Rules (${Object.keys(settings?.pronunciationRules || {}).length})`}
+                </button>
+              )}
+            </div>
           </div>
 
           {probeState.notice && <p className="text-xs text-zinc-500">{probeState.notice}</p>}

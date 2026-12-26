@@ -6,6 +6,7 @@ import { ApiKeyPanel } from './components/ApiKeyPanel.jsx';
 import { ScenarioSetup } from './components/ScenarioSetup.jsx';
 import { BlindCapture } from './components/BlindCapture.jsx';
 import { FluencyMirror } from './components/FluencyMirror.jsx';
+import { VoiceAgentSparring } from './components/VoiceAgentSparring.jsx';
 import { RespeakComparison } from './components/RespeakComparison.jsx';
 import { CrutchMemoryBar } from './components/CrutchMemoryBar.jsx';
 import { OnboardingGuide } from './components/OnboardingGuide.jsx';
@@ -156,6 +157,8 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
   const [attempt2Transcripts, setAttempt2Transcripts] = useState({ raw: '', clean: '' });
   const [defenseState, setDefenseState] = useState(null);
   const [inDefenseMode, setInDefenseMode] = useState(false);
+  const [inVoiceAgentMode, setInVoiceAgentMode] = useState(false);
+  const [voiceAgentOriginStep, setVoiceAgentOriginStep] = useState('mirror');
   const [sampleMedia, setSampleMedia] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [errorBanner, setErrorBanner] = useState('');
@@ -852,6 +855,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
       await voice.stopRecording();
     }
     setInDefenseMode(false);
+    setInVoiceAgentMode(false);
     setSampleMedia(null);
     setStep('setup');
     if (!pathname.startsWith('/app') || search) {
@@ -877,9 +881,11 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
       ? 'Progress'
       : pathname.startsWith('/share')
         ? 'Share Card'
-        : inDefenseMode
-          ? '20s Live Defense'
-          : step === 'capture'
+        : inVoiceAgentMode
+          ? 'Live Voice Agent'
+          : inDefenseMode
+            ? '20s Live Defense'
+            : step === 'capture'
             ? `Blind Capture · Attempt ${attemptNumber}`
             : step === 'mirror'
               ? `Attempt ${attemptNumber} Mirror`
@@ -1159,7 +1165,21 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
               </div>
             )}
 
-            {!analyzing && step === 'setup' && (
+            {!analyzing && inVoiceAgentMode && (
+              <VoiceAgentSparring
+                scenario={selectedScenario}
+                settings={settings}
+                dictionaryContext={dictionaryContext}
+                originStep={voiceAgentOriginStep}
+                onBack={() => {
+                  setInVoiceAgentMode(false);
+                  setStep(voiceAgentOriginStep);
+                }}
+                onOpenSettings={() => setShowKeyPanel(true)}
+              />
+            )}
+
+            {!analyzing && !inVoiceAgentMode && step === 'setup' && (
               <ScenarioSetup
                 scenarios={scenarios}
                 selectedScenario={selectedScenario}
@@ -1201,10 +1221,15 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
                 analyzing={analyzing}
                 onStartSpeaking={() => beginCapture(1)}
                 onRunSampleDemo={() => handleRunSampleForScenario(selectedScenario)}
+                onStartVoiceAgent={() => {
+                  setInDefenseMode(false);
+                  setVoiceAgentOriginStep('setup');
+                  setInVoiceAgentMode(true);
+                }}
               />
             )}
 
-            {!analyzing && step === 'capture' && (
+            {!analyzing && !inVoiceAgentMode && step === 'capture' && (
               <BlindCapture
                 scenario={inDefenseMode && defenseState?.scenario ? defenseState.scenario : selectedScenario}
                 attemptNumber={inDefenseMode ? 'Defense' : attemptNumber}
@@ -1243,7 +1268,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
               />
             )}
 
-            {!analyzing && step === 'mirror' && activeAnalysis && (
+            {!analyzing && !inVoiceAgentMode && step === 'mirror' && activeAnalysis && (
               <div>
                 {inDefenseMode ? (
                   <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50/75 px-4 py-3 flex flex-wrap items-center justify-between gap-3 fade-in">
@@ -1295,6 +1320,11 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
                       : null
                   }
                   onReturnFromDefense={() => setInDefenseMode(false)}
+                  onOpenVoiceAgent={() => {
+                    setInDefenseMode(false);
+                    setVoiceAgentOriginStep('mirror');
+                    setInVoiceAgentMode(true);
+                  }}
                   onPracticeFollowUp={(probe) => {
                     const defenseScenario = {
                       ...(selectedScenario || {}),

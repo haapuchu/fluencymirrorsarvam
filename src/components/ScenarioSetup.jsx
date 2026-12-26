@@ -50,6 +50,7 @@ export function ScenarioSetup({
   analyzing,
   onStartSpeaking,
   onRunSampleDemo,
+  onStartVoiceAgent,
 }) {
   const [composerOpen, setComposerOpen] = useState(false);
   const [customPrompt, setCustomPrompt] = useState('');
@@ -597,6 +598,21 @@ export function ScenarioSetup({
                 {analyzing ? 'Analyzing Sample…' : 'Try Sample Answer'}
               </button>
             </div>
+
+            {onStartVoiceAgent && (
+              <button
+                type="button"
+                onClick={onStartVoiceAgent}
+                disabled={!selectedScenario || analyzing}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 text-white hover:bg-zinc-900 transition-colors flex flex-wrap items-center justify-between gap-2 text-xs font-medium"
+              >
+                <span className="flex items-center gap-2">
+                  <SarvamLogomark tone="light" size={12} />
+                  <span>Or spar 3 live rounds directly with Sarvam Voice Agent</span>
+                </span>
+                <span className="text-emerald-300 font-semibold shrink-0">Start Voice Agent -&gt;</span>
+              </button>
+            )}
           </div>
         </div>
       </section>

@@ -1356,4 +1356,187 @@ export async function critiqueWithTokenFactorySarvam({
   }
 }
 
+/**
+ * 10. Saaras v4 Streaming WebSocket Speech-to-Text helper (for live Voice Agent turns)
+ */
+export async function transcribeSpeechStreamingSarvam({
+  apiKey,
+  wavBuffer,
+  languageCode = 'codemix',
+  keyterms = [],
+  clientOverride = null,
+}) {
+  const client = clientOverride || createSarvamClient(apiKey);
+  if (!client || !client.speechToTextStreaming?.connect) {
+    return {
+      fallback: true,
+      model: 'local-fallback',
+      transcript: '',
+      words: [],
+    };
+  }
+
+  const normalizedLang = normalizeSttLanguage(languageCode);
+  const terms = sanitizeKeyterms(keyterms);
+  const streamMode = languageCode === 'codemix' || languageCode === 'hi-IN' ? 'codemix' : 'verbatim';
+
+  let socket = null;
+  try {
+    socket = await client.speechToTextStreaming.connect({
+      'language-code': normalizedLang,
+      model: 'saaras:v4',
+      mode: streamMode,
+      input_audio_codec: 'wav',
+      sample_rate: '16000',
+      ...(terms.length ? { keyterms: JSON.stringify(terms) } : {}),
+      vad_signals: 'true',
+      flush_signal: 'true',
+    });
+
+    const parts = [];
+    const words = [];
+
+    const donePromise = new Promise((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (!settled) {
+          settled = true;
+          resolve();
+        }
+      };
+
+      const timer = setTimeout(finish, 8000);
+      socket.on('message', (msg) => {
+        const transcript = msg?.data?.transcript ?? msg?.transcript ?? '';
+        if (transcript && String(transcript).trim()) {
+          parts.push(String(transcript).trim());
+        }
+        const msgWords = msg?.data?.words ?? msg?.words ?? [];
+        if (Array.isArray(msgWords)) {
+          for (const w of msgWords) {
+            if (!w) continue;
+            const text = String(w.text ?? w.word ?? '').trim();
+            if (text) {
+              words.push({
+                text,
+                start: typeof w.start === 'number' ? Number(w.start.toFixed(2)) : null,
+                end: typeof w.end === 'number' ? Number(w.end.toFixed(2)) : null,
+              });
+            }
+          }
+        }
+        if (msg?.type === 'data' && transcript) {
+          clearTimeout(timer);
+          setTimeout(finish, 180);
+        }
+      });
+      socket.on('error', () => {
+        clearTimeout(timer);
+        finish();
+      });
+      socket.on('close', () => {
+        clearTimeout(timer);
+        finish();
+      });
+    });
+
+    if (typeof socket.waitForOpen === 'function') {
+      await socket.waitForOpen();
+    }
+
+    const buf = Buffer.isBuffer(wavBuffer) ? wavBuffer : Buffer.from(wavBuffer || '');
+    const sliceSize = 16000;
+    for (let offset = 0; offset < buf.length; offset += sliceSize) {
+      const chunk = buf.subarray(offset, offset + sliceSize);
+      if (chunk.length > 0) {
+        socket.transcribe({
+          audio: chunk.toString('base64'),
+          sample_rate: 16000,
+          encoding: 'audio/wav',
+        });
+      }
+    }
+    if (typeof socket.flush === 'function') {
+      socket.flush();
+    }
+
+    await donePromise;
+    return {
+      fallback: false,
+      model: 'saaras:v4-streaming',
+      mode: streamMode,
+      languageCode: normalizedLang,
+      transcript: parts.join(' ').trim(),
+      words,
+    };
+  } catch (err) {
+    return {
+      fallback: true,
+      model: 'saaras:v4-streaming-fallback',
+      transcript: '',
+      words: [],
+      notice: String(err?.message || 'Streaming STT unavailable'),
+    };
+  } finally {
+    try {
+      socket?.close?.();
+    } catch {
+      // ignore close errors
+    }
+  }
+}
+
+/**
+ * 11. Stateful Multi-Turn Chat Helper for Live Voice Agent Sparring (sarvam-105b-conversations)
+ */
+export async function chatMultiTurnSarvam({
+  apiKey,
+  model = 'sarvam-105b-conversations',
+  systemPrompt,
+  messages = [],
+  temperature = 0.35,
+  maxTokens = 900,
+  jsonMode = true,
+  clientOverride = null,
+}) {
+  const client = clientOverride || createSarvamClient(apiKey);
+  if (!client) throw new Error('SARVAM_API_KEY missing');
+
+  const normalized = [];
+  for (const item of Array.isArray(messages) ? messages : []) {
+    const content = String(item?.content || '').trim();
+    if (!content) continue;
+    const role = item?.role === 'assistant' ? 'assistant' : 'user';
+    if (normalized.length === 0 && role === 'assistant') {
+      normalized.push({
+        role: 'user',
+        content: 'Start the live sparring call with your counterpart opening question.',
+      });
+    }
+    const prev = normalized[normalized.length - 1];
+    if (prev && prev.role === role) {
+      prev.content = `${prev.content}\n${content}`;
+    } else {
+      normalized.push({ role, content });
+    }
+  }
+
+  if (normalized.length === 0) {
+    normalized.push({ role: 'user', content: 'Ready for the first counterpart question.' });
+  }
+
+  const payload = {
+    model,
+    temperature,
+    max_tokens: maxTokens,
+    ...(model === 'sarvam-105b' ? { reasoning_effort: null } : {}),
+    ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
+    messages: [{ role: 'system', content: systemPrompt }, ...normalized],
+  };
+
+  const res = await client.chat.completions(payload);
+  const message = res?.choices?.[0]?.message;
+  return message?.content ?? message?.reasoning_content ?? '';
+}
+
 export { extractLocalResumeContext };
