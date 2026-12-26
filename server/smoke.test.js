@@ -15,7 +15,7 @@ import {
   transcribeSpeechStreamingSarvam,
   translateTextSarvam,
 } from './lib/sarvam.js';
-import { runVoiceAgentTurn } from './lib/voiceAgent.js';
+import { resolveVoiceAgentSpeaker, runVoiceAgentTurn } from './lib/voiceAgent.js';
 import { buildSyntheticSilenceWav, splitWavIntoChunks } from './lib/wavHelper.js';
 
 const app = createApp();
@@ -749,6 +749,87 @@ try {
       })),
     /not allowed/i
   );
+
+  // 17. Bilingual Voice Agent speaker resolution + localized prompts (zero-key Hindi & mocked Tamil)
+  assert.equal(
+    resolveVoiceAgentSpeaker('ta-IN', 'simran_en_customer', 'Campus Placement'),
+    'gokul_ta_narration'
+  );
+  assert.equal(
+    resolveVoiceAgentSpeaker('codemix', 'simran_en_customer', 'Multilingual / Code-Mixed Confidence'),
+    'ishita_enhi_customer_expressive'
+  );
+  assert.equal(
+    resolveVoiceAgentSpeaker('en-IN', 'dev_en_conversational', 'Campus Placement'),
+    'dev_en_conversational'
+  );
+
+  const hiZeroKeyStart = await runVoiceAgentTurn({
+    apiKey: '',
+    action: 'start',
+    languageCode: 'hi-IN',
+    speaker: 'simran_en_customer',
+    scenario: {
+      title: 'Hindi Negotiation',
+      category: 'Salary & Rate Negotiation',
+      prompt: 'Negotiate 24 LPA base.',
+    },
+  });
+  assert.equal(hiZeroKeyStart.ok, true);
+  assert.equal(hiZeroKeyStart.resolvedSpeaker, 'shubh_enhi_companion');
+  assert.match(hiZeroKeyStart.agentReply, /[\u0900-\u097F]/);
+
+  let tamilPromptSeen = false;
+  let tamilSpeakerUsed = '';
+  const taMockTurn = await runVoiceAgentTurn({
+    apiKey: 'mock_key',
+    action: 'turn',
+    turnIndex: 1,
+    maxTurns: 3,
+    languageCode: 'ta-IN',
+    speaker: 'simran_en_customer',
+    ttsModel: 'bulbul:v4-flash',
+    userText: 'Latency dropped from 320ms to 75ms in production.',
+    scenario: {
+      title: 'Tamil Standup Update',
+      category: 'US Client Standup',
+      prompt: 'Summarize weekly latency win.',
+    },
+    clientOverride: {
+      chat: {
+        completions: async (req) => {
+          const sys = req.messages?.[0]?.content || '';
+          tamilPromptSeen = /spoken Tamil/i.test(sys);
+          return {
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    agentReply: '75ms latency nallathu, aana peak load risk enna?',
+                    coachingTip: 'Peak load mitigation details add pannunga.',
+                    turnScore: 84,
+                    directnessScore: 4.5,
+                    shouldEnd: false,
+                    verdict: null,
+                  }),
+                },
+              },
+            ],
+          };
+        },
+      },
+      textToSpeech: {
+        convert: async (req) => {
+          tamilSpeakerUsed = req.speaker;
+          assert.equal(req.target_language_code, 'ta-IN');
+          return { audios: [loudWav.toString('base64')] };
+        },
+      },
+    },
+  });
+  assert.equal(tamilPromptSeen, true);
+  assert.equal(tamilSpeakerUsed, 'gokul_ta_narration');
+  assert.equal(taMockTurn.resolvedSpeaker, 'gokul_ta_narration');
 
   console.log('ALL FLUENCY MIRROR V2 BACKEND SMOKE TESTS PASSED', {
     productsCount: health.products.length,

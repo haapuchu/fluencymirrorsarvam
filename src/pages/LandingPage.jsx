@@ -602,15 +602,15 @@ export function LandingPage({ onNavigateApp }) {
               </div>
               <div>
                 <p className="fm-step-num">02 · Blind Capture (45s)</p>
-                <p className="fm-step-copy">Speak with live words hidden while AudioWorklet tracks &gt;1.2s silence freezes.</p>
+                <p className="fm-step-copy">Speak with live words hidden as the 60fps AudioWorklet orb tracks &gt;1.2s silence freezes.</p>
               </div>
               <div>
                 <p className="fm-step-num">03 · Hear Your Crisp Self</p>
                 <p className="fm-step-copy">Replay 3s stumble windows and hear your own cloned voice nail the tightened 30s script.</p>
               </div>
               <div>
-                <p className="fm-step-num">04 · Attempt 2 Prism Delta</p>
-                <p className="fm-step-copy">Re-speak from 3 Anchor Beats with live Bulbul v4 probes and calibrated Prism scoring.</p>
+                <p className="fm-step-num">04 · Re-Speak &amp; Voice Agent</p>
+                <p className="fm-step-copy">Re-speak from 3 Anchor Beats or spar a 3-round live Voice Agent with spoken interruptions and Prism deltas.</p>
               </div>
             </div>
 
@@ -818,23 +818,24 @@ export function LandingPage({ onNavigateApp }) {
                 </div>
               </article>
 
-              <article className="card card--wide m-nolift span-4">
+              <article className="card card--row m-nolift span-6">
                 <div>
                   <div className="fm-card-head">
                     <span className="fm-card-badge" aria-hidden="true">
                       <img className="ic ic-20" src="/assets/icons/bulbul.svg" alt="" width="20" height="20" loading="lazy" />
                     </span>
-                    <h3>Expressive &ldquo;Cut Me Off&rdquo; Coaching</h3>
+                    <h3>3-Round Voice Agents + &ldquo;Cut Me Off&rdquo;</h3>
                   </div>
-                  <p>Audibly interrupts after 15s of preamble or a 2.4s stall, and speaks follow-up counterpart probes aloud.</p>
+                  <p>Spars live across 3 regional or English voice rounds, interrupts preambles at 15s, and matches regional speakers automatically.</p>
                 </div>
                 <div className="fm-card-meta">
+                  <span className="fm-card-pill fm-card-pill--accent">Voice Agents</span>
                   <span className="fm-card-pill">Sarvam&apos;s Latest TTS (Beta)</span>
                   <span className="fm-card-pill">13 v4 Personas</span>
                 </div>
               </article>
 
-              <article className="card card--wide m-nolift span-4">
+              <article className="card card--row m-nolift span-6">
                 <div>
                   <div className="fm-card-head">
                     <span className="fm-card-badge" aria-hidden="true">
@@ -842,7 +843,7 @@ export function LandingPage({ onNavigateApp }) {
                     </span>
                     <h3>Sarvam 105B, Token Factory &amp; Prism</h3>
                   </div>
-                  <p>Generates Anchor Beats, Gemma/Qwen second opinions via Token Factory, and calibrated Prism rubric scores.</p>
+                  <p>Generates 3 Anchor Beats, Gemma/Qwen second opinions via Token Factory, and calibrated Prism rubric scores.</p>
                 </div>
                 <div className="fm-card-meta">
                   <span className="fm-card-pill">sarvam-105b</span>
@@ -851,19 +852,37 @@ export function LandingPage({ onNavigateApp }) {
                 </div>
               </article>
 
-              <article className="card card--wide m-nolift span-4">
+              <article className="card card--row m-nolift span-6">
+                <div>
+                  <div className="fm-card-head">
+                    <span className="fm-card-badge" aria-hidden="true">
+                      <img className="ic ic-20" src="/assets/icons/ui-mic.svg" alt="" width="20" height="20" loading="lazy" />
+                    </span>
+                    <h3>60fps MirrorOrb &amp; Whisper 3.2x Capture</h3>
+                  </div>
+                  <p>Streams 16 kHz AudioWorklet PCM into a reactive WebGL aperture that pulses with voice energy and amber-alerts on &gt;1.2s freezes.</p>
+                </div>
+                <div className="fm-card-meta">
+                  <span className="fm-card-pill">MirrorOrb WebGL</span>
+                  <span className="fm-card-pill">AudioWorklet 16 kHz</span>
+                  <span className="fm-card-pill">Whisper 3.2x</span>
+                </div>
+              </article>
+
+              <article className="card card--row m-nolift span-6">
                 <div>
                   <div className="fm-card-head">
                     <span className="fm-card-badge" aria-hidden="true">
                       <img className="ic ic-20" src="/assets/icons/doc-ai.svg" alt="" width="20" height="20" loading="lazy" />
                     </span>
-                    <h3>Document AI, Dictate &amp; Whisper 3.2x</h3>
+                    <h3>Document AI, Dictate &amp; Jargon Dict</h3>
                   </div>
-                  <p>Extracts 50 PDF/note keyterms and runs Sarvam Dictate clean bullet notes alongside quiet dorm capture.</p>
+                  <p>Extracts 50 PDF/note keyterms via Sarvam Vision, runs Sarvam Dictate bullet cleanup, and enforces Pronunciation Dictionaries.</p>
                 </div>
                 <div className="fm-card-meta">
                   <span className="fm-card-pill">Sarvam Vision</span>
                   <span className="fm-card-pill">dictate-v1</span>
+                  <span className="fm-card-pill">Pronunciation Dict</span>
                 </div>
               </article>
             </div>

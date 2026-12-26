@@ -7,6 +7,7 @@ import {
 import {
   chatMultiTurnSarvam,
   isAuthOrQuotaError,
+  pickRegionalSpeaker,
   scoreWithSarvamPrism,
   synthesizeSpeechSarvam,
   transcribeSpeechSarvam,
@@ -120,6 +121,79 @@ export function getVoiceAgentPersona(category = 'Campus Placement', scenario = {
   };
 }
 
+const VOICE_AGENT_LANGUAGE_DIRECTIVES = {
+  'en-IN': 'Reply in crisp, natural Indian English suitable for direct executive communication.',
+  codemix:
+    'Match natural Indian English with light, conversational Hinglish where helpful, keeping technical metrics and JSON keys in English.',
+  'hi-IN':
+    'Reply in natural conversational Hindi (Devanagari script, keeping English technical units like p99, ms, LPA, SLA cleanly intact). Keep any JSON keys in English, and write spoken fields in Hindi.',
+  'ta-IN':
+    'Reply in natural spoken Tamil (using idiomatic English technical nouns only where normal in conversation). Keep any JSON keys in English, and write spoken fields in Tamil.',
+  'te-IN':
+    'Reply in natural spoken Telugu (using idiomatic English technical nouns only where normal in conversation). Keep any JSON keys in English, and write spoken fields in Telugu.',
+  'kn-IN':
+    'Reply in natural spoken Kannada (using idiomatic English technical nouns only where normal in conversation). Keep any JSON keys in English, and write spoken fields in Kannada.',
+  'bn-IN':
+    'Reply in natural spoken Bengali (using idiomatic English technical nouns only where normal in conversation). Keep any JSON keys in English, and write spoken fields in Bengali.',
+  'mr-IN':
+    'Reply in natural spoken Marathi (using idiomatic English technical nouns only where normal in conversation). Keep any JSON keys in English, and write spoken fields in Marathi.',
+  'gu-IN':
+    'Reply in natural spoken Gujarati (using idiomatic English technical nouns only where normal in conversation). Keep any JSON keys in English, and write spoken fields in Gujarati.',
+  'ml-IN':
+    'Reply in natural spoken Malayalam (using idiomatic English technical nouns only where normal in conversation). Keep any JSON keys in English, and write spoken fields in Malayalam.',
+  'pa-IN':
+    'Reply in natural spoken Punjabi (using idiomatic English technical nouns only where normal in conversation). Keep any JSON keys in English, and write spoken fields in Punjabi.',
+  'od-IN':
+    'Reply in natural spoken Odia (using idiomatic English technical nouns only where normal in conversation). Keep any JSON keys in English, and write spoken fields in Odia.',
+};
+
+export function getVoiceAgentLanguageDirective(languageCode = 'en-IN') {
+  const raw = String(languageCode || 'en-IN').trim();
+  return VOICE_AGENT_LANGUAGE_DIRECTIVES[raw] || VOICE_AGENT_LANGUAGE_DIRECTIVES['en-IN'];
+}
+
+export function resolveVoiceAgentSpeaker(
+  languageCode = 'en-IN',
+  requestedSpeaker = 'simran_en_customer',
+  category = ''
+) {
+  const req = String(requestedSpeaker || '').trim();
+  const lang = String(languageCode || 'en-IN').trim();
+  if (!req || req === 'simran_en_customer') {
+    if (lang && lang !== 'en-IN' && lang !== 'codemix') {
+      return pickRegionalSpeaker(lang, 'simran_en_customer');
+    }
+    if (lang === 'codemix' && /multilingual|code-mix/i.test(category)) {
+      return 'ishita_enhi_customer_expressive';
+    }
+  }
+  return req || pickRegionalSpeaker(lang, 'simran_en_customer');
+}
+
+const HI_LOCALIZED_OPENERS = {
+  'Salary & Rate Negotiation':
+    'हमने शुरुआती सैलरी बैंड पहले ही साझा किया है। अभी इसे बढ़ाने की ठोस वजह क्या है, और आपका सटीक लक्ष्य कितना है?',
+  '60-Second Pitch / Explain Your Idea':
+    'भूमिका छोड़कर सीधे बताइए — आप किस असली समस्या को हल करते हैं, ग्राहक क्यों पैसे देते हैं, और प्रमाण क्या है?',
+  'Tough Everyday Conversation':
+    'मैं आपकी बात समझ रहा हूँ, लेकिन यह अभी ज़रूरी क्यों है और आपकी सटीक समय-सीमा या मांग क्या है?',
+  'Multilingual / Code-Mixed Confidence':
+    'सीधे मुद्दे पर आइए — इस सप्ताह क्या बदला है और आज मुझसे किस बात पर साफ़ फैसला चाहिए?',
+  'US Client Standup':
+    'रिलीज़ की सटीक स्थिति क्या है, अभी स्टेजिंग में क्या रुकावट है, और यह प्रोडक्शन में कब जाएगा?',
+  'HR Behavioral':
+    'साफ़ बताइए उस असहमति में आपका व्यक्तिगत निर्णय क्या था और उससे कौन सा नंबर बेहतर हुआ?',
+  'Campus Placement':
+    'सीधे उस प्रोजेक्ट के बॉटलनेक पर आइए — लोड में कौन सा नंबर टूटा और आपके समाधान से कितना सुधार हुआ?',
+};
+
+function getLocalizedDeterministicOpener(languageCode = 'en-IN', persona, category = '') {
+  if (String(languageCode).trim() === 'hi-IN') {
+    return HI_LOCALIZED_OPENERS[category] || HI_LOCALIZED_OPENERS['Campus Placement'];
+  }
+  return persona.openingQuestion;
+}
+
 function normalizeScore100(raw, fallback = 75) {
   const num = Number(raw);
   if (!Number.isFinite(num) || num <= 0) return Math.round(fallback);
@@ -156,6 +230,7 @@ function buildDeterministicTurnResponse({
   lowSubstance,
   keyterms = [],
   keytermHits = [],
+  languageCode = 'en-IN',
 }) {
   const detail = extractConcreteDetail(userTranscript);
   const isFinal = turnIndex >= maxTurns;
@@ -175,36 +250,66 @@ function buildDeterministicTurnResponse({
 
   let agentReply = '';
   let coachingTip = '';
+  const isHindi = String(languageCode || '').trim() === 'hi-IN';
 
   if (lowSubstance) {
     agentReply = isFinal
-      ? 'We ran out of time and still do not have a clear takeaway or number. Run another drill leading with one concrete fact.'
-      : 'That was too brief to judge. Give me your specific outcome, number, or boundary in the first sentence.';
-    coachingTip = 'Answer directly in sentence 1 with 1 concrete fact or number.';
+      ? isHindi
+        ? 'समय पूरा हो गया और अभी तक कोई स्पष्ट परिणाम या सटीक नंबर सामने नहीं आया। एक ठोस तथ्य से दोबारा अभ्यास करें।'
+        : 'We ran out of time and still do not have a clear takeaway or number. Run another drill leading with one concrete fact.'
+      : isHindi
+        ? 'यह उत्तर बहुत संक्षिप्त है। पहले वाक्य में अपना सटीक परिणाम, नंबर या सीमा बताइए।'
+        : 'That was too brief to judge. Give me your specific outcome, number, or boundary in the first sentence.';
+    coachingTip = isHindi
+      ? 'पहले वाक्य में सीधे 1 ठोस तथ्य या नंबर बोलें।'
+      : 'Answer directly in sentence 1 with 1 concrete fact or number.';
   } else if (isFinal) {
     agentReply = detail
-      ? `Clear closing with ${detail} on the table. You held your frame under questioning—sparring complete.`
-      : 'Clear finish—you closed without rambling. Review your 3-round delta scorecard below.';
-    coachingTip =
-      stats.crutchCount > 0
+      ? isHindi
+        ? `अच्छा समापन — आपने ${detail} को स्पष्ट रखा और दबाव में अपनी बात मजबूती से पूरी की।`
+        : `Clear closing with ${detail} on the table. You held your frame under questioning—sparring complete.`
+      : isHindi
+        ? 'सटीक समापन — बिना भटके बात पूरी की। नीचे अपना 3-राउंड स्कोरकार्ड देखें।'
+        : 'Clear finish—you closed without rambling. Review your 3-round delta scorecard below.';
+    coachingTip = isHindi
+      ? stats.crutchCount > 0
+        ? `अंतिम सुधार: अगली बार बचे हुए ${stats.crutchCount} फिलर शब्दों की जगह छोटा पॉज़ लें।`
+        : 'तीनों राउंड में बिना किसी फिलर के मजबूत और साफ़ प्रदर्शन।'
+      : stats.crutchCount > 0
         ? `Trimmed late hesitation—cut the ${stats.crutchCount} remaining filler word${stats.crutchCount > 1 ? 's' : ''} next run.`
         : 'Strong pressure recovery across all 3 rounds with zero fillers.';
   } else if (turnIndex === 1) {
     agentReply = detail
-      ? `${detail} is concrete. What is the single biggest risk, tradeoff, or counter-objection there, and how do you handle it?`
-      : 'I hear the direction, but what exact number, proof, or fallback backs that up if things go sideways?';
-    coachingTip =
-      stats.timeToPointSec > 5
+      ? isHindi
+        ? `${detail} ठोस बात है। लेकिन इसमें सबसे बड़ा जोखिम या ट्रेडऑफ़ क्या है और आप उसे कैसे संभालेंगे?`
+        : `${detail} is concrete. What is the single biggest risk, tradeoff, or counter-objection there, and how do you handle it?`
+      : isHindi
+        ? 'दिशा ठीक है, लेकिन इसके पीछे आपका सटीक नंबर, प्रमाण या बैकअप प्लान क्या है?'
+        : 'I hear the direction, but what exact number, proof, or fallback backs that up if things go sideways?';
+    coachingTip = isHindi
+      ? stats.timeToPointSec > 5
+        ? `मुख्य बात ${stats.timeToPointSec} सेकंड बाद आई — अगली बार 4 सेकंड के अंदर प्रमाण दें।`
+        : keyterms.length && !keytermHits.length
+          ? `अच्छी शुरुआत — राउंड 2 में लोड किए गए शब्द "${keyterms[0]}" का प्रयोग करें।`
+          : 'अच्छी शुरुआत — राउंड 2 में ट्रेडऑफ़ और प्रमाण पर टिके रहें।'
+      : stats.timeToPointSec > 5
         ? `Lead faster (${stats.timeToPointSec}s preamble)—hit the proof metric within 4s next turn.`
         : keyterms.length && !keytermHits.length
           ? `Good opener—weave in 1 loaded term like "${keyterms[0]}" in Round 2.`
           : 'Good opening frame—keep Round 2 anchored to tradeoffs and proof.';
   } else {
     agentReply = detail
-      ? `Understood on ${detail}. Give me your exact final ask, timeline, or fallback decision in one crisp closing statement.`
-      : 'Okay—so what exact next step or commitment are you asking me to agree to right now? Wrap it in one clear sentence.';
-    coachingTip =
-      stats.crutchCount > 1
+      ? isHindi
+        ? `${detail} स्पष्ट है। अब एक सटीक वाक्य में अपनी अंतिम समय-सीमा, मांग या निर्णय बताइए।`
+        : `Understood on ${detail}. Give me your exact final ask, timeline, or fallback decision in one crisp closing statement.`
+      : isHindi
+        ? 'ठीक है — अब ठीक-ठीक बताइए कि आज आप मुझसे किस बात पर अंतिम सहमति चाहते हैं?'
+        : 'Okay—so what exact next step or commitment are you asking me to agree to right now? Wrap it in one clear sentence.';
+    coachingTip = isHindi
+      ? stats.crutchCount > 1
+        ? `राउंड 2 संतुलित था; समापन में "${stats.events[0]?.word || 'फिलर'}" के बजाय शांत विराम रखें।`
+        : 'राउंड 2 स्पष्ट रहा — राउंड 3 में एक निर्णायक अंतिम वाक्य के साथ खत्म करें।'
+      : stats.crutchCount > 1
         ? `Round 2 covered the tradeoff; pause silently instead of "${stats.events[0]?.word || 'fillers'}" on your close.`
         : 'Clean Round 2 defense—land a decisive 1-sentence close on Round 3.';
   }
@@ -272,10 +377,12 @@ export async function runVoiceAgentTurn({
   const persona = getVoiceAgentPersona(category, scenario);
   const safeMaxTurns = Math.max(2, Math.min(4, Number(maxTurns) || 3));
   const safeTurnIndex = Math.max(0, Math.min(safeMaxTurns, Number(turnIndex) || 1));
+  const effectiveSpeaker = resolveVoiceAgentSpeaker(languageCode, speaker, category);
+  const languageDirective = getVoiceAgentLanguageDirective(languageCode);
 
   // Turn 0: Start interactive sparring call with spoken persona opener
   if (action === 'start' || safeTurnIndex === 0) {
-    let agentReply = persona.openingQuestion;
+    let agentReply = getLocalizedDeterministicOpener(languageCode, persona, category);
     let llmModel = 'sarvam-105b-conversations (local-fallback)';
     let llmFallback = true;
 
@@ -284,20 +391,20 @@ export async function runVoiceAgentTurn({
         const reply = await chatMultiTurnSarvam({
           apiKey,
           model: 'sarvam-105b-conversations',
-          systemPrompt: `You are ${persona.roleTitle} (${persona.tone}) opening a fast 3-round live voice sparring call. Speak 1 sharp sentence under 26 words demanding a direct answer. No quotes, no markdown.`,
+          systemPrompt: `You are ${persona.roleTitle} (${persona.tone || 'direct, attentive'}) opening a fast 3-round live voice sparring call. ${languageDirective} Speak 1 sharp sentence under 26 words demanding a direct answer. No quotes, no markdown.`,
           messages: [
             {
               role: 'user',
-              content: `Scenario (${category}): "${prompt}". Loaded keyterms: ${JSON.stringify(keyterms.slice(0, 8))}. Ask your opening live counterpart question now.`,
+              content: `Scenario (${category}): "${prompt}". Language mode: ${languageCode}. Loaded keyterms: ${JSON.stringify(keyterms.slice(0, 8))}. Ask your opening live counterpart question now.`,
             },
           ],
           temperature: 0.35,
-          maxTokens: 120,
+          maxTokens: 160,
           jsonMode: false,
           clientOverride,
         });
         const cleaned = String(reply || '').replace(/^["']|["']$/g, '').trim();
-        if (cleaned.length >= 12 && cleaned.length <= 220) {
+        if (cleaned.length >= 8 && cleaned.length <= 240) {
           agentReply = cleaned;
           llmModel = 'sarvam-105b-conversations';
           llmFallback = false;
@@ -312,7 +419,7 @@ export async function runVoiceAgentTurn({
       text: agentReply,
       languageCode,
       model: ttsModel,
-      speaker,
+      speaker: effectiveSpeaker,
       pace: 1.05,
       dictId,
       clientOverride,
@@ -326,7 +433,12 @@ export async function runVoiceAgentTurn({
       shouldEnd: false,
       agentPersona: persona.roleTitle,
       agentReply,
-      coachingTip: 'State your direct answer + 1 concrete metric inside the first 5 seconds.',
+      coachingTip:
+        String(languageCode).trim() === 'hi-IN'
+          ? 'पहले 5 सेकंड में सीधे मुख्य उत्तर और 1 ठोस नंबर या तथ्य बोलें।'
+          : 'State your direct answer + 1 concrete metric inside the first 5 seconds.',
+      resolvedSpeaker: effectiveSpeaker,
+      languageCode,
       llmModel,
       fallbackUsed: Boolean(llmFallback || audio.browserSpeechOnly),
       ...audio,
@@ -420,6 +532,7 @@ export async function runVoiceAgentTurn({
     lowSubstance: substance.lowSubstance,
     keyterms,
     keytermHits: coverage.hitTerms,
+    languageCode,
   });
 
   let turnOutput = deterministic;
@@ -431,8 +544,9 @@ export async function runVoiceAgentTurn({
         content: String(m?.text || m?.content || '').trim(),
       }));
 
-      const systemPrompt = `You are ${persona.roleTitle} (${persona.tone}) inside Fluency Mirror's 3-round Live Voice Agent Sparring call.
+      const systemPrompt = `You are ${persona.roleTitle} (${persona.tone || 'direct, attentive'}) inside Fluency Mirror's 3-round Live Voice Agent Sparring call.
 Scenario: ${category} | Prompt: "${prompt}"
+Language mode: ${languageCode} | ${languageDirective}
 Speaker keyterms loaded: ${JSON.stringify(keyterms.slice(0, 12))}
 
 STRICT RULES:
@@ -526,7 +640,7 @@ Exact JSON schema:
     text: turnOutput.agentReply,
     languageCode,
     model: ttsModel,
-    speaker,
+    speaker: effectiveSpeaker,
     pace: 1.06,
     dictId,
     clientOverride,
@@ -549,6 +663,8 @@ Exact JSON schema:
     turnScore: turnOutput.turnScore,
     directnessScore: turnOutput.directnessScore,
     verdict: turnOutput.verdict,
+    resolvedSpeaker: effectiveSpeaker,
+    languageCode,
     sttModel,
     llmModel: turnOutput.llmModel,
     fallbackUsed: Boolean(turnOutput.fallbackUsed || audio.browserSpeechOnly),

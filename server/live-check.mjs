@@ -90,7 +90,7 @@ await check('bulbul:v4-pro TTS', async () => {
   const tts = await synthesizeSpeechSarvam({
     apiKey,
     model: 'bulbul:v4-pro',
-    speaker: 'aparna_en_companion',
+    speaker: 'simran_en_customer',
     languageCode: 'en-IN',
     text: '<happy>Great opening! Hold onto that exact metric in sentence two.',
   });
@@ -154,6 +154,32 @@ await check('sarvam-doc-ai (Document AI on demo PDF)', async () => {
   });
   if (!doc.ok) throw new Error(doc.error || 'Doc AI fell back');
   return { pagesProcessed: doc.pagesProcessed, textLen: doc.text.length, preview: doc.text.slice(0, 80) };
+});
+
+await check('voice-agents (bilingual turn + speaker routing)', async () => {
+  const { runVoiceAgentTurn } = await import('./lib/voiceAgent.js');
+  const turn = await runVoiceAgentTurn({
+    apiKey,
+    action: 'turn',
+    turnIndex: 1,
+    maxTurns: 3,
+    scenario: {
+      title: 'US Client Release Escalation',
+      category: 'US Client Standup',
+      prompt: 'Give a 30s status update on API latency.',
+    },
+    userText: 'We reduced checkout API p99 latency from 340ms to 78ms after adding Redis caching.',
+    languageCode: 'hi-IN',
+    speaker: 'simran_en_customer',
+  });
+  if (!turn.ok || !turn.agentReply) throw new Error('Voice agent turn failed');
+  return {
+    resolvedSpeaker: turn.resolvedSpeaker,
+    llmModel: turn.llmModel,
+    ttsModel: turn.model,
+    hasAudio: Boolean(turn.audioBase64),
+    replyPreview: turn.agentReply.slice(0, 80),
+  };
 });
 
 const failed = Object.values(results).filter((r) => !r.ok).length;

@@ -7,6 +7,7 @@ import {
 } from '../audio/wavUtils.js';
 import { startMediaElementEnvelope, startSyntheticSpeechEnvelope } from '../audio/audioEnvelope.js';
 import { getSarvamHeaders } from '../lib/storage.js';
+import { LANGUAGES } from '../data/scenarios.js';
 import { MirrorOrb } from './MirrorOrb.jsx';
 import { SarvamAttribution, SarvamLogomark } from './SarvamBrand.jsx';
 import { LabelSlideButton, PersonaAuraBadge, RollingCounter } from './StudioPrimitives.jsx';
@@ -609,6 +610,11 @@ export function VoiceAgentSparring({
           <span className="badge badge-neutral font-mono">sarvam-105b-conversations</span>
           <span className="badge badge-neutral font-mono">{formatTtsBadgeLabel(settings?.ttsModel)}</span>
           <span className="badge badge-neutral font-mono">sarvam-prism</span>
+          <span className="badge bg-slate-100 border border-slate-200 text-zinc-700">
+            {LANGUAGES.find((l) => l.code === settings?.languageCode)?.label ||
+              settings?.languageCode ||
+              'EN + Hinglish'}
+          </span>
           {dictionaryContext.length > 0 && (
             <span className="badge bg-blue-50 border border-blue-200 text-blue-800">
               {dictionaryContext.length} Keyterms Armed
