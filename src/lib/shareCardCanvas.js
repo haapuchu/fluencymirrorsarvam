@@ -1,6 +1,168 @@
 import { computeEarnedTier } from './storage.js';
 
 const imageCache = new Map();
+let cachedGrainDark = null;
+let cachedGrainLight = null;
+
+function getGrainTile(isDark) {
+  if (typeof document === 'undefined') return null;
+  if (isDark && cachedGrainDark) return cachedGrainDark;
+  if (!isDark && cachedGrainLight) return cachedGrainLight;
+
+  const size = 160;
+  const tile = document.createElement('canvas');
+  tile.width = size;
+  tile.height = size;
+  const tctx = tile.getContext('2d');
+  const img = tctx.createImageData(size, size);
+  const data = img.data;
+  // Deterministic LCG so exports stay identical across re-renders
+  let seed = isDark ? 1337 : 4201;
+  for (let i = 0; i < data.length; i += 4) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const v = (seed >>> 24) & 255;
+    const tone = isDark ? 255 : 30;
+    data[i] = tone;
+    data[i + 1] = tone;
+    data[i + 2] = tone;
+    data[i + 3] = Math.round((v / 255) * (isDark ? 9 : 11));
+  }
+  tctx.putImageData(img, 0, 0);
+  if (isDark) cachedGrainDark = tile;
+  else cachedGrainLight = tile;
+  return tile;
+}
+
+function formatEditorialDate(dateInput) {
+  const d = dateInput ? new Date(dateInput) : new Date();
+  if (Number.isNaN(d.getTime())) return '';
+  const day = String(d.getDate()).padStart(2, '0');
+  const month = d.toLocaleString('en-US', { month: 'short' }).toUpperCase();
+  const year = d.getFullYear();
+  return `${day} ${month} ${year}`;
+}
+
+function extractFlaggedWordSet(events = []) {
+  const set = new Set();
+  if (!Array.isArray(events)) return set;
+  for (const ev of events) {
+    if (!ev || ev.kind === 'freeze') continue;
+    const raw = String(ev.word || '').toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/gi, '').trim();
+    if (raw) set.add(raw);
+  }
+  return set;
+}
+
+function drawAnnotatedSerifLines(ctx, { text, x, y, maxWidth, maxLines, lineHeight, baseColor, highlightColor, flaggedWords }) {
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return 0;
+
+  const lines = [];
+  let lineTokens = [];
+  let lineText = '';
+
+  const pushWrapped = (rawWord) => {
+    const clean = rawWord.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/gi, '');
+    const isHit = Boolean(clean && flaggedWords && flaggedWords.has(clean));
+    return { text: rawWord, isHit };
+  };
+
+  for (let i = 0; i < words.length; i += 1) {
+    const candidate = lineText ? `${lineText} ${words[i]}` : words[i];
+    if (ctx.measureText(candidate).width <= maxWidth || lineTokens.length === 0) {
+      lineTokens.push(pushWrapped(words[i]));
+      lineText = candidate;
+    } else {
+      lines.push(lineTokens);
+      if (lines.length === maxLines - 1) {
+        const restTokens = words.slice(i).map(pushWrapped);
+        let assembled = restTokens.map((t) => t.text).join(' ');
+        if (ctx.measureText(assembled).width > maxWidth) {
+          let kept = [...restTokens];
+          while (kept.length > 1) {
+            kept.pop();
+            const probe = `${kept.map((t) => t.text).join(' ')}…`;
+            if (ctx.measureText(probe).width <= maxWidth) {
+              kept[kept.length - 1] = {
+                ...kept[kept.length - 1],
+                text: `${kept[kept.length - 1].text}…`,
+              };
+              lines.push(kept);
+              kept = null;
+              break;
+            }
+          }
+          if (kept) lines.push([{ text: `${restTokens[0].text}…`, isHit: restTokens[0].isHit }]);
+        } else {
+          lines.push(restTokens);
+        }
+        lineTokens = [];
+        break;
+      }
+      lineTokens = [pushWrapped(words[i])];
+      lineText = words[i];
+    }
+  }
+  if (lineTokens.length > 0 && lines.length < maxLines) {
+    lines.push(lineTokens);
+  }
+
+  const spaceW = ctx.measureText(' ').width;
+  lines.forEach((tokens, lineIdx) => {
+    let cx = x;
+    const ly = y + lineIdx * lineHeight;
+    tokens.forEach((tok, tokIdx) => {
+      const display = tokIdx === 0 && lineIdx === 0
+        ? `“${tok.text}`
+        : tokIdx === tokens.length - 1 && lineIdx === lines.length - 1 && !tok.text.endsWith('…')
+          ? `${tok.text}”`
+          : tok.text;
+      const w = ctx.measureText(display).width;
+      ctx.fillStyle = tok.isHit ? highlightColor : baseColor;
+      ctx.fillText(display, cx, ly);
+      if (tok.isHit) {
+        const core = tok.text.replace(/^“|”$|…$/g, '');
+        const coreW = ctx.measureText(core).width;
+        const leadW = display.startsWith('“') ? ctx.measureText('“').width : 0;
+        drawSharpRect(ctx, cx + leadW, ly + lineHeight * 0.78, coreW, 1, highlightColor);
+      }
+      cx += w + spaceW;
+    });
+  });
+
+  return lines.length;
+}
+
+function drawPreambleRuler(ctx, { x, y, w, dur1, ttp1, dur2, ttp2, palette, fontMono, compact = false }) {
+  const maxDur = Math.max(12, dur1 || 0, dur2 || 0, ttp1 || 0, ttp2 || 0);
+  const ratio = ttp1 > 0 && ttp2 > 0 ? ttp1 / ttp2 : 0;
+  const speedTag = ratio >= 1.5 ? `${ratio.toFixed(1)}× faster to point` : ttp1 > ttp2 ? `-${(ttp1 - ttp2).toFixed(1)}s preamble` : 'opening pace';
+  const labelSize = compact ? 9.5 : 10.5;
+  const barH = compact ? 6 : 8;
+
+  ctx.font = `500 ${labelSize}px ${fontMono}`;
+  ctx.fillStyle = palette.faint;
+  ctx.textBaseline = 'top';
+  drawTrackedText(ctx, 'TIME BEFORE POINT', x, y, 1.3);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = palette.accentCrisp;
+  ctx.fillText(speedTag, x + w, y);
+  ctx.textAlign = 'left';
+
+  const row1Y = y + (compact ? 17 : 20);
+  const totalW1 = Math.max(14, (Math.max(ttp1, dur1 || ttp1) / maxDur) * w);
+  const preW1 = Math.max(4, Math.min(totalW1, (ttp1 / maxDur) * w));
+  drawSharpRect(ctx, x, row1Y, totalW1, barH, palette.barTrack);
+  if (ttp1 > 0) drawSharpRect(ctx, x, row1Y, preW1, barH, palette.accentWarm);
+
+  const row2Y = row1Y + barH + (compact ? 6 : 8);
+  const totalW2 = Math.max(14, (Math.max(ttp2, dur2 || ttp2) / maxDur) * w);
+  const preW2 = Math.max(4, Math.min(totalW2, (ttp2 / maxDur) * w));
+  drawSharpRect(ctx, x, row2Y, totalW2, barH, palette.barTrack);
+  if (ttp2 > 0) drawSharpRect(ctx, x, row2Y, preW2, barH, palette.accentCrisp);
+
+  return row2Y + barH;
+}
 
 function loadSameOriginImage(src) {
   if (!src) return Promise.resolve(null);
@@ -269,7 +431,7 @@ function getEditorialPalette(theme) {
 export async function renderShareCardToCanvas(
   canvas,
   card,
-  { format = 'landscape', theme = 'obsidian', speakerHandle = '' } = {}
+  { format = 'landscape', theme = 'obsidian', speakerHandle = '', heroStat = 'prism' } = {}
 ) {
   if (!canvas || !card) return;
   if (typeof document !== 'undefined' && document.fonts) {
@@ -332,6 +494,18 @@ export async function renderShareCardToCanvas(
       ctx.fillStyle = gPaper;
       ctx.fillRect(0, 0, W, H);
     }
+
+    // Subtle analog film / cotton-paper grain (skipped on transparent overlay)
+    const grainTile = getGrainTile(p.isDark);
+    if (grainTile) {
+      const pattern = ctx.createPattern(grainTile, 'repeat');
+      if (pattern) {
+        ctx.save();
+        ctx.fillStyle = pattern;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+    }
   } else {
     // Keep text readable over photos without muddying hairlines or waveform ticks.
     ctx.shadowColor = 'rgba(0, 0, 0, 0.52)';
@@ -353,7 +527,40 @@ export async function renderShareCardToCanvas(
   const f2 = Number(a2.freezeCount || 0);
   const tier = computeEarnedTier(card);
   const streakDays = Math.max(1, Number(card.streakDays || 1));
+  const repNumber = Math.max(1, Number(card.repNumber || streakDays || 1));
+  const repLabel = `REP #${String(repNumber).padStart(3, '0')}`;
+  const dateLabel = formatEditorialDate(card.createdAt);
   const keytermsCov = a2.keytermCoverage || a1.keytermCoverage || null;
+  const flaggedWords = extractFlaggedWordSet(a1.events);
+  const speedRatio = ttp1 > 0 && ttp2 > 0 ? (ttp1 / ttp2).toFixed(1) : null;
+  const cpmDiff = Number((cpm2 - cpm1).toFixed(1));
+  const heroMetric =
+    heroStat === 'time'
+      ? {
+          eyebrow: `${repLabel}${dateLabel ? `  ·  ${dateLabel}` : ''}`,
+          main: ttpSaved > 0 ? `-${ttpSaved.toFixed(1)}` : `${ttp2.toFixed(1)}`,
+          unit: 's',
+          sub:
+            speedRatio && Number(speedRatio) >= 1.5
+              ? `Time to Point  ${ttp1}s → ${ttp2}s  (${speedRatio}× faster)`
+              : `Time to Point  ${ttp1}s → ${ttp2}s`,
+          subColor: p.accentCrisp,
+        }
+      : heroStat === 'fillers'
+        ? {
+            eyebrow: `${repLabel}${dateLabel ? `  ·  ${dateLabel}` : ''}`,
+            main: cpm2.toFixed(1),
+            unit: '/min',
+            sub: `Crutches/min  ${cpm1.toFixed(1)} → ${cpm2.toFixed(1)}  (${cpmDiff > 0 ? '+' : ''}${cpmDiff}/min)`,
+            subColor: cpmDiff <= 0 ? p.accentCrisp : p.accentWarm,
+          }
+        : {
+            eyebrow: `${repLabel}${dateLabel ? `  ·  ${dateLabel}` : ''}`,
+            main: String(p2),
+            unit: '/100',
+            sub: `Sarvam Prism  ${p1} → ${p2}  (${prismDelta >= 0 ? '+' : ''}${prismDelta} pts)`,
+            subColor: prismDelta >= 0 ? p.accentCrisp : p.accentWarm,
+          };
   const rawHandle = String(speakerHandle || '').trim();
   const cleanHandle = rawHandle.replace(/^@+/, '').trim();
   const displayHandle = cleanHandle.length >= 2 ? `@${cleanHandle}` : '';
@@ -483,31 +690,26 @@ export async function renderShareCardToCanvas(
     ctx.font = `500 10.5px ${FONT_MONO}`;
     ctx.fillStyle = p.muted;
     ctx.textBaseline = 'top';
-    drawTrackedText(ctx, `${tier.tierCode}  ·  ${tier.tierLabel}`, padX, ly, 1.8);
+    drawTrackedText(ctx, heroMetric.eyebrow, padX, ly, 1.6);
     ly += 22;
 
-    // Monumental Hero Score (`91 /100`)
-    ctx.font = `600 96px ${FONT_SANS}`;
+    // Monumental Hero Stat (`91 /100`, `-13.1 s`, or `0.0 /min`)
+    ctx.font = `600 92px ${FONT_SANS}`;
     ctx.fillStyle = p.ink;
-    const scoreStr = String(p2);
-    ctx.fillText(scoreStr, padX - 3, ly - 4);
-    const scoreW = ctx.measureText(scoreStr).width;
+    ctx.fillText(heroMetric.main, padX - 3, ly - 2);
+    const scoreW = ctx.measureText(heroMetric.main).width;
 
-    ctx.font = `400 24px ${FONT_MONO}`;
+    ctx.font = `400 23px ${FONT_MONO}`;
     ctx.fillStyle = p.faint;
-    ctx.fillText('/100', padX + scoreW + 4, ly + 56);
+    ctx.fillText(heroMetric.unit, padX + scoreW + 5, ly + 56);
 
-    // Clean Lift Subhead next to/below score
-    ly += 102;
+    // Clean Delta Line below hero stat
+    ly += 98;
     ctx.font = `500 12.5px ${FONT_MONO}`;
-    ctx.fillStyle = p.accentCrisp;
-    ctx.fillText(
-      `Sarvam Prism  ${p1} → ${p2}  (${prismDelta >= 0 ? '+' : ''}${prismDelta} pts)`,
-      padX,
-      ly
-    );
+    ctx.fillStyle = heroMetric.subColor;
+    ctx.fillText(heroMetric.sub, padX, ly);
 
-    ly += 28;
+    ly += 26;
     drawHairlineH(ctx, padX, padX + leftW, ly, p.hairline);
     ly += 20;
 
@@ -526,10 +728,18 @@ export async function renderShareCardToCanvas(
 
       if (rawQuoteText) {
         ctx.font = `italic 400 16px ${FONT_SERIF}`;
-        ctx.fillStyle = p.muted;
-        const beforeLines = truncateToLines(ctx, `“${rawQuoteText}”`, leftW, 2);
-        beforeLines.forEach((line, i) => ctx.fillText(line, padX, ly + i * 21));
-        ly += beforeLines.length * 21 + 14;
+        const linesDrawn = drawAnnotatedSerifLines(ctx, {
+          text: rawQuoteText,
+          x: padX,
+          y: ly,
+          maxWidth: leftW,
+          maxLines: 2,
+          lineHeight: 21,
+          baseColor: p.muted,
+          highlightColor: p.accentWarm,
+          flaggedWords,
+        });
+        ly += linesDrawn * 21 + 14;
       }
 
       if (cleanQuoteText) {
@@ -602,12 +812,12 @@ export async function renderShareCardToCanvas(
       x: rxStart,
       y: ry,
       w: rightColW,
-      h: 46,
+      h: 40,
       bars: buildPrecisionSpectrum(card, 1, 138),
       palette: p,
       attemptNum: 1,
     });
-    ry += 60;
+    ry += 52;
 
     // Attempt 2 label + micro-spectrum
     ctx.font = `500 10.5px ${FONT_MONO}`;
@@ -617,21 +827,35 @@ export async function renderShareCardToCanvas(
     ctx.fillStyle = p.ink;
     ctx.fillText(`${ttp2}s to point · ${cpm2}/min · ${f2} freezes`, rightEdge, ry);
     ctx.textAlign = 'left';
-    ry += 18;
+    ry += 17;
 
     drawPrecisionWaveform(ctx, {
       x: rxStart,
       y: ry,
       w: rightColW,
-      h: 46,
+      h: 40,
       bars: buildPrecisionSpectrum(card, 2, 138),
       palette: p,
       attemptNum: 2,
     });
-    ry += 64;
+    ry += 52;
+
+    ry = drawPreambleRuler(ctx, {
+      x: rxStart,
+      y: ry,
+      w: rightColW,
+      dur1: Number(a1.durationSec || 38),
+      ttp1,
+      dur2: Number(a2.durationSec || 27),
+      ttp2,
+      palette: p,
+      fontMono: FONT_MONO,
+      compact: true,
+    });
+    ry += 18;
 
     drawHairlineH(ctx, rxStart, rightEdge, ry, p.hairline);
-    ry += 22;
+    ry += 20;
 
     // 3 Hairline Typographic Stat Columns (Zero box borders)
     const statCols = [
@@ -655,25 +879,25 @@ export async function renderShareCardToCanvas(
     statCols.forEach((st, idx) => {
       const sx = rxStart + idx * sColW;
       const sxPad = idx === 0 ? 0 : 18;
-      if (idx > 0) drawHairlineV(ctx, sx, ry + 2, ry + 86, p.hairline);
+      if (idx > 0) drawHairlineV(ctx, sx, ry + 2, ry + 80, p.hairline);
 
       ctx.font = `500 10px ${FONT_MONO}`;
       ctx.fillStyle = p.faint;
       drawTrackedText(ctx, st.label, sx + sxPad, ry, 1.4);
 
-      ctx.font = `600 40px ${FONT_SANS}`;
+      ctx.font = `600 38px ${FONT_SANS}`;
       ctx.fillStyle = p.ink;
       ctx.fillText(st.hero, sx + sxPad, ry + 18);
 
-      ctx.font = `400 11.5px ${FONT_MONO}`;
+      ctx.font = `400 11px ${FONT_MONO}`;
       ctx.fillStyle = p.muted;
-      ctx.fillText(st.sub, sx + sxPad, ry + 68);
+      ctx.fillText(st.sub, sx + sxPad, ry + 64);
     });
 
-    ry += 102;
+    ry += 94;
     if (dims.length > 0) {
       drawHairlineH(ctx, rxStart, rightEdge, ry, p.hairline);
-      ry += 20;
+      ry += 18;
 
       // Minimal Hairline Rubric Lines (real measured scores only)
       const rGap = 18;
@@ -807,34 +1031,29 @@ export async function renderShareCardToCanvas(
   titleLines.forEach((line, i) => ctx.fillText(line, padX, py + i * 60));
   py += titleLines.length * 60 + 20;
 
-  // Monumental Hero Row: Left huge score (`91 /100`), Right vertical rule + earned breakdown
-  const heroSplitX = padX + 340;
-  ctx.font = `600 116px ${FONT_SANS}`;
+  // Monumental Hero Row: Left huge selected hero stat, Right vertical rule + rep/tier breakdown
+  const heroSplitX = padX + 365;
+  ctx.font = `600 108px ${FONT_SANS}`;
   ctx.fillStyle = p.ink;
-  const sStr = String(p2);
-  ctx.fillText(sStr, padX - 4, py - 8);
-  const sW = ctx.measureText(sStr).width;
-  ctx.font = `400 28px ${FONT_MONO}`;
+  ctx.fillText(heroMetric.main, padX - 4, py - 4);
+  const sW = ctx.measureText(heroMetric.main).width;
+  ctx.font = `400 26px ${FONT_MONO}`;
   ctx.fillStyle = p.faint;
-  ctx.fillText('/100', padX + sW + 6, py + 66);
+  ctx.fillText(heroMetric.unit, padX + sW + 6, py + 62);
 
-  drawHairlineV(ctx, heroSplitX, py + 8, py + 114, p.hairline);
-  const metaX = heroSplitX + 32;
-  ctx.font = `600 12px ${FONT_MONO}`;
+  drawHairlineV(ctx, heroSplitX, py + 6, py + 108, p.hairline);
+  const metaX = heroSplitX + 30;
+  ctx.font = `600 11.5px ${FONT_MONO}`;
   ctx.fillStyle = p.accentCrisp;
-  drawTrackedText(ctx, `${tier.tierCode}  ·  ${tier.tierLabel}`, metaX, py + 12, 1.8);
+  drawTrackedText(ctx, `${heroMetric.eyebrow}`, metaX, py + 10, 1.6);
 
   ctx.font = `400 24px ${FONT_SERIF}`;
   ctx.fillStyle = p.ink;
-  ctx.fillText(tier.headline, metaX, py + 42);
+  ctx.fillText(tier.headline, metaX, py + 38);
 
-  ctx.font = `500 14px ${FONT_MONO}`;
-  ctx.fillStyle = p.muted;
-  ctx.fillText(
-    `Sarvam Prism  ${p1} → ${p2} (${prismDelta >= 0 ? '+' : ''}${prismDelta} pts)`,
-    metaX,
-    py + 82
-  );
+  ctx.font = `500 13.5px ${FONT_MONO}`;
+  ctx.fillStyle = heroMetric.subColor;
+  ctx.fillText(heroMetric.sub, metaX, py + 76);
 
   if (keytermsCov?.total > 0) {
     ctx.font = `400 12px ${FONT_MONO}`;
@@ -842,13 +1061,13 @@ export async function renderShareCardToCanvas(
     ctx.fillText(
       `Document AI Keyterms: ${keytermsCov.hitCount}/${keytermsCov.total} spoken (${keytermsCov.hitRatePct}%)`,
       metaX,
-      py + 106
+      py + 100
     );
   }
 
-  py += 144;
+  py += 130;
   drawHairlineH(ctx, padX, rightEdge, py, p.hairline);
-  py += 30;
+  py += 24;
 
   // Precision Waveform Section
   ctx.font = `500 11.5px ${FONT_MONO}`;
@@ -858,7 +1077,7 @@ export async function renderShareCardToCanvas(
   ctx.fillStyle = p.faint;
   ctx.fillText(`90-SECOND LOOP (${a1.durationSec || 38}s → ${a2.durationSec || 27}s)`, rightEdge, py);
   ctx.textAlign = 'left';
-  py += 34;
+  py += 28;
 
   ctx.font = `500 11.5px ${FONT_MONO}`;
   ctx.fillStyle = p.accentWarm;
@@ -867,18 +1086,18 @@ export async function renderShareCardToCanvas(
   ctx.fillStyle = p.muted;
   ctx.fillText(`${ttp1}s to point  ·  ${cpm1}/min  ·  ${f1} freezes`, rightEdge, py);
   ctx.textAlign = 'left';
-  py += 22;
+  py += 20;
 
   drawPrecisionWaveform(ctx, {
     x: padX,
     y: py,
     w: innerW,
-    h: 58,
+    h: 48,
     bars: buildPrecisionSpectrum(card, 1, 178),
     palette: p,
     attemptNum: 1,
   });
-  py += 80;
+  py += 64;
 
   ctx.font = `500 11.5px ${FONT_MONO}`;
   ctx.fillStyle = p.accentCrisp;
@@ -887,21 +1106,35 @@ export async function renderShareCardToCanvas(
   ctx.fillStyle = p.ink;
   ctx.fillText(`${ttp2}s to point  ·  ${cpm2}/min  ·  ${f2} freezes`, rightEdge, py);
   ctx.textAlign = 'left';
-  py += 22;
+  py += 20;
 
   drawPrecisionWaveform(ctx, {
     x: padX,
     y: py,
     w: innerW,
-    h: 58,
+    h: 48,
     bars: buildPrecisionSpectrum(card, 2, 178),
     palette: p,
     attemptNum: 2,
   });
-  py += 84;
+  py += 66;
+
+  py = drawPreambleRuler(ctx, {
+    x: padX,
+    y: py,
+    w: innerW,
+    dur1: Number(a1.durationSec || 38),
+    ttp1,
+    dur2: Number(a2.durationSec || 27),
+    ttp2,
+    palette: p,
+    fontMono: FONT_MONO,
+    compact: false,
+  });
+  py += 22;
 
   drawHairlineH(ctx, padX, rightEdge, py, p.hairline);
-  py += 30;
+  py += 24;
 
   // 3 Architectural Stat Columns
   const pCols = [
@@ -925,25 +1158,25 @@ export async function renderShareCardToCanvas(
   pCols.forEach((st, idx) => {
     const sx = padX + idx * pColW;
     const xPad = idx === 0 ? 0 : 28;
-    if (idx > 0) drawHairlineV(ctx, sx, py + 4, py + 104, p.hairline);
+    if (idx > 0) drawHairlineV(ctx, sx, py + 4, py + 94, p.hairline);
 
     ctx.font = `500 11px ${FONT_MONO}`;
     ctx.fillStyle = p.faint;
     drawTrackedText(ctx, st.label, sx + xPad, py, 1.6);
 
-    ctx.font = `600 50px ${FONT_SANS}`;
+    ctx.font = `600 46px ${FONT_SANS}`;
     ctx.fillStyle = p.ink;
-    ctx.fillText(st.hero, sx + xPad, py + 22);
+    ctx.fillText(st.hero, sx + xPad, py + 20);
 
-    ctx.font = `400 13px ${FONT_MONO}`;
+    ctx.font = `400 12.5px ${FONT_MONO}`;
     ctx.fillStyle = p.muted;
-    ctx.fillText(st.sub, sx + xPad, py + 84);
+    ctx.fillText(st.sub, sx + xPad, py + 76);
   });
 
-  py += 136;
+  py += 116;
   if (dims.length > 0) {
     drawHairlineH(ctx, padX, rightEdge, py, p.hairline);
-    py += 32;
+    py += 24;
 
     // 2×2 Rubric Micro-Lines (real measured scores only)
     const pGap = 44;
@@ -952,7 +1185,7 @@ export async function renderShareCardToCanvas(
       const col = idx % 2;
       const row = Math.floor(idx / 2);
       const dx = padX + col * (prW + pGap);
-      const dy = py + row * 52;
+      const dy = py + row * 48;
 
       ctx.font = `500 11px ${FONT_MONO}`;
       ctx.fillStyle = p.faint;
@@ -970,7 +1203,7 @@ export async function renderShareCardToCanvas(
       ctx.fillText(scoreText, dx + prW, dy);
       ctx.textAlign = 'left';
 
-      const trackY = dy + 23;
+      const trackY = dy + 22;
       drawSharpRect(ctx, dx, trackY, prW, 3, p.barTrack);
 
       const fillW = Math.max(4, Math.min(prW, (d.v2 / 5) * prW));
@@ -982,13 +1215,13 @@ export async function renderShareCardToCanvas(
       }
     });
 
-    py += Math.ceil(dims.length / 2) * 52 + 16;
+    py += Math.ceil(dims.length / 2) * 48 + 12;
   }
 
   // Spoken Quote Transformation OR Anchor Beats (never draw empty quotes)
   if (rawQuoteText || cleanQuoteText) {
     drawHairlineH(ctx, padX, rightEdge, py, p.hairline);
-    py += 32;
+    py += 24;
 
     ctx.font = `500 10.5px ${FONT_MONO}`;
     ctx.fillStyle = p.faint;
@@ -999,24 +1232,32 @@ export async function renderShareCardToCanvas(
           ? 'ATTEMPT 2 DELIVERED ANSWER'
           : 'ATTEMPT 1 BLIND CAPTURE';
     drawTrackedText(ctx, pQuoteLabel, padX, py, 1.6);
-    py += 26;
+    py += 24;
 
     if (rawQuoteText) {
       ctx.font = `italic 400 19px ${FONT_SERIF}`;
-      ctx.fillStyle = p.muted;
-      const rawLines = truncateToLines(ctx, `“${rawQuoteText}”`, innerW, 2);
-      rawLines.forEach((line, i) => ctx.fillText(line, padX, py + i * 26));
-      py += rawLines.length * 26 + 20;
+      const rawLinesCount = drawAnnotatedSerifLines(ctx, {
+        text: rawQuoteText,
+        x: padX,
+        y: py,
+        maxWidth: innerW,
+        maxLines: 2,
+        lineHeight: 25,
+        baseColor: p.muted,
+        highlightColor: p.accentWarm,
+        flaggedWords,
+      });
+      py += rawLinesCount * 25 + 16;
     }
 
     if (cleanQuoteText) {
-      ctx.font = `400 26.5px ${FONT_SERIF}`;
-      const cleanLines = truncateToLines(ctx, `“${cleanQuoteText}”`, innerW - 24, 4);
-      const blockH = Math.max(52, cleanLines.length * 34 - 4);
+      ctx.font = `400 25.5px ${FONT_SERIF}`;
+      const cleanLines = truncateToLines(ctx, `“${cleanQuoteText}”`, innerW - 24, 3);
+      const blockH = Math.max(48, cleanLines.length * 32 - 4);
       drawSharpRect(ctx, padX, py + 4, 3, blockH, p.accentCrisp);
 
       ctx.fillStyle = p.ink;
-      cleanLines.forEach((line, i) => ctx.fillText(line, padX + 22, py + i * 33));
+      cleanLines.forEach((line, i) => ctx.fillText(line, padX + 22, py + i * 31));
     }
   } else if (anchorBeatsList.length > 0) {
     drawHairlineH(ctx, padX, rightEdge, py, p.hairline);

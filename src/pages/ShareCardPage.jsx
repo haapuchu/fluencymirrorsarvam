@@ -17,6 +17,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
   const [copiedMode, setCopiedMode] = useState('');
   const [format, setFormat] = useState('landscape'); // 'landscape' | 'portrait'
   const [theme, setTheme] = useState('obsidian'); // 'obsidian' | 'ivory' | 'transparent'
+  const [heroStat, setHeroStat] = useState('prism'); // 'prism' | 'time' | 'fillers'
   const [speakerHandle, setSpeakerHandle] = useState(() => loadSpeakerHandle());
   const [exportStatus, setExportStatus] = useState('');
   const [renderingCanvas, setRenderingCanvas] = useState(false);
@@ -53,6 +54,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
     return {
       ...card,
       streakDays: Math.max(Number(card.streakDays || 0), Number(liveStreak.currentStreak || 0), 1),
+      repNumber: Math.max(1, Number(card.repNumber || liveStreak.totalSessions || 1)),
     };
   }, [card]);
 
@@ -64,6 +66,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
       format,
       theme,
       speakerHandle,
+      heroStat,
     })
       .catch(() => {})
       .finally(() => {
@@ -72,7 +75,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
     return () => {
       cancelled = true;
     };
-  }, [effectiveCard, format, theme, speakerHandle]);
+  }, [effectiveCard, format, theme, speakerHandle, heroStat]);
 
   if (loading) {
     return (
@@ -139,7 +142,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
   const handleDownloadPng = async () => {
     try {
       setExportStatus('Rendering PNG…');
-      const blob = await renderShareCardToBlob(effectiveCard, { format, theme, speakerHandle });
+      const blob = await renderShareCardToBlob(effectiveCard, { format, theme, speakerHandle, heroStat });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       const slug = String(effectiveCard.scenarioTitle || 'delta')
@@ -165,7 +168,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
         return;
       }
       setExportStatus('Copying PNG…');
-      const blob = await renderShareCardToBlob(effectiveCard, { format, theme, speakerHandle });
+      const blob = await renderShareCardToBlob(effectiveCard, { format, theme, speakerHandle, heroStat });
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
       setExportStatus('Copied 2× PNG — paste directly into X or LinkedIn');
       setTimeout(() => setExportStatus(''), 3500);
@@ -304,6 +307,32 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                 >
                   Clear Overlay
                 </button>
+              </div>
+            </div>
+
+            <div>
+              <span className="block text-[10.5px] font-mono uppercase tracking-wider text-zinc-500 mb-1.5">
+                Hero Stat
+              </span>
+              <div className="inline-flex rounded-lg bg-zinc-100 p-0.5 border border-zinc-200">
+                {[
+                  { key: 'prism', label: 'Prism' },
+                  { key: 'time', label: 'Time Saved' },
+                  { key: 'fillers', label: 'Fillers' },
+                ].map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setHeroStat(opt.key)}
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+                      heroStat === opt.key
+                        ? 'bg-white text-zinc-950 shadow-sm'
+                        : 'text-zinc-600 hover:text-zinc-900'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
               </div>
             </div>
 
