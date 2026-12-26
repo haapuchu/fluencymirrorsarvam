@@ -30,7 +30,7 @@ function formatBytes(bytes = 0) {
 
 function formatSourceLabel(source) {
   if (source === 'sarvam-vision') return 'Sarvam Document AI (Vision)';
-  if (source === 'local-pdf-fallback') return 'Local PDF Parser (Zero-Key)';
+  if (source === 'local-pdf-fallback') return 'Document Parser (Local)';
   return 'Text & URL Context';
 }
 

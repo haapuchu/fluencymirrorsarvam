@@ -207,7 +207,7 @@ export function ApiKeyPanel({
     }
     return {
       cancelled: previewRunIdRef.current !== runId,
-      model: 'Browser Speech (zero-key fallback)',
+      model: 'Browser Speech (local preview)',
       localFallback: true,
     };
   };
@@ -328,8 +328,8 @@ export function ApiKeyPanel({
       {!hasActiveKey ? (
         <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-amber-50/75 border border-amber-200/90 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
           <div className="text-amber-950 leading-relaxed">
-            <span className="font-semibold">Zero-key local mode active.</span>{' '}
-            Deterministic scoring works immediately—paste your Indus API key below to enable live Sarvam models.
+            <span className="font-semibold">Connect your Sarvam Indus key.</span>{' '}
+            Paste your key below to configure live models, voices, and Document AI limits.
           </div>
           <a
             href="https://indus.sarvam.ai/key-management"

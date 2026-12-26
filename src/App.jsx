@@ -10,6 +10,7 @@ import { RespeakComparison } from './components/RespeakComparison.jsx';
 import { CrutchMemoryBar } from './components/CrutchMemoryBar.jsx';
 import { OnboardingGuide } from './components/OnboardingGuide.jsx';
 import { QuickTourModal } from './components/QuickTourModal.jsx';
+import { AudioAnalysisProgress } from './components/AudioAnalysisProgress.jsx';
 import { SarvamAttribution, SarvamLogomark, SarvamMotif } from './components/SarvamBrand.jsx';
 
 const LandingPage = lazy(() => import('./pages/LandingPage.jsx').then((m) => ({ default: m.LandingPage })));
@@ -210,6 +211,14 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
   const [voiceAgentOriginStep, setVoiceAgentOriginStep] = useState('mirror');
   const [sampleMedia, setSampleMedia] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
+  const [analysisStage, setAnalysisStage] = useState('stt');
+  const [analysisMeta, setAnalysisMeta] = useState({
+    startedAtMs: 0,
+    audioDurationSec: 0,
+    attemptLabel: 'Attempt 1',
+    isSample: false,
+  });
+  const prismStageTimerRef = useRef(null);
   const [errorBanner, setErrorBanner] = useState('');
   const [isWarmupMode, setIsWarmupMode] = useState(false);
   const activeSessionIdRef = useRef('');
@@ -258,6 +267,22 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
     }) => {
       setAnalyzing(true);
       setErrorBanner('');
+      const stageStart = Date.now();
+      setAnalysisMeta((prev) => ({
+        startedAtMs: !isSample && prev.startedAtMs > 0 ? prev.startedAtMs : stageStart,
+        audioDurationSec: Number(durationSec) || prev.audioDurationSec || 0,
+        attemptLabel: isDefense
+          ? '20s Defense'
+          : attempt === 2
+            ? 'Attempt 2'
+            : 'Attempt 1',
+        isSample: Boolean(isSample),
+      }));
+      setAnalysisStage('llm');
+      if (prismStageTimerRef.current) clearTimeout(prismStageTimerRef.current);
+      prismStageTimerRef.current = setTimeout(() => {
+        setAnalysisStage((cur) => (cur === 'llm' ? 'prism' : cur));
+      }, 1300);
       try {
         const res = await fetch('/api/analyze', {
           method: 'POST',
@@ -393,11 +418,26 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
             },
           });
         }
+        if (prismStageTimerRef.current) {
+          clearTimeout(prismStageTimerRef.current);
+          prismStageTimerRef.current = null;
+        }
+        setAnalysisStage('complete');
+        await new Promise((r) => setTimeout(r, 220));
         setStep('mirror');
       } catch (err) {
+        if (prismStageTimerRef.current) {
+          clearTimeout(prismStageTimerRef.current);
+          prismStageTimerRef.current = null;
+        }
         setErrorBanner(err.message || 'Could not run fluency analysis.');
       } finally {
+        if (prismStageTimerRef.current) {
+          clearTimeout(prismStageTimerRef.current);
+          prismStageTimerRef.current = null;
+        }
         setAnalyzing(false);
+        setAnalysisMeta((prev) => ({ ...prev, startedAtMs: 0 }));
       }
     },
     [
@@ -564,8 +604,18 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
   }, [pathname, search]);
 
   const handleStopAndAnalyze = useCallback(async () => {
+    setAnalysisMeta({
+      startedAtMs: Date.now(),
+      audioDurationSec: Number(voice.elapsedSec) || 0,
+      attemptLabel: inDefenseMode ? '20s Defense' : attemptNumber === 2 ? 'Attempt 2' : 'Attempt 1',
+      isSample: false,
+    });
+    setAnalysisStage('stt');
     const capture = await voice.stopRecording();
-    if (!capture) return;
+    if (!capture) {
+      setAnalysisMeta((prev) => ({ ...prev, startedAtMs: 0 }));
+      return;
+    }
     if (inDefenseMode && defenseState?.scenario) {
       await runAnalysis({
         prompt: defenseState.scenario.prompt,
@@ -1056,12 +1106,12 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
               >
                 <SarvamLogomark tone="dark" size={12} />
                 <span className={`status-dot ${hasSarvamKey ? 'active' : 'fallback'}`} />
-                <span>{hasSarvamKey ? 'Sarvam Live' : 'Zero-Key Mode'}</span>
+                <span>{hasSarvamKey ? 'Sarvam Live' : 'Settings'}</span>
               </button>
             </div>
           </div>
 
-          <nav className="order-3 w-full border-t border-slate-200/70 py-1.5 flex items-center justify-between sm:order-none sm:w-auto sm:border-t-0 sm:py-0 sm:justify-start sm:gap-1 sm:mr-auto text-xs font-medium">
+          <nav className="order-3 w-full border-t border-slate-200/70 py-1.5 flex items-center justify-between sm:order-none sm:w-auto sm:border-t-0 sm:py-0 sm:justify-start sm:gap-1 sm:ml-3 sm:mr-auto text-xs font-medium">
             {[
               { path: '/app', label: 'Studio' },
               { path: '/scenarios', label: 'Scenarios' },
@@ -1107,7 +1157,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
             >
               <SarvamLogomark tone="dark" size={13} />
               <span className={`status-dot ${hasSarvamKey ? 'active' : 'fallback'}`} />
-              <span>{hasSarvamKey ? 'Sarvam Live' : 'Zero-Key Mode'}</span>
+              <span>{hasSarvamKey ? 'Sarvam Live' : 'Engine Settings'}</span>
             </button>
           </div>
         </div>
@@ -1289,18 +1339,19 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
 
             {errorBanner && <div className="alert alert-error mb-5">{errorBanner}</div>}
 
-            {analyzing && (
-              <div className="max-w-2xl mx-auto card p-6 sm:p-8 text-center space-y-2">
-                <div className="text-base font-semibold text-zinc-900">
-                  Analyzing with Saaras v4, Sarvam 105B &amp; Sarvam Prism…
-                </div>
-                <p className="text-xs text-zinc-500">
-                  Mapping crutches, silence freezes, Anchor Beats, and calibrated rubric scores.
-                </p>
-              </div>
+            {(analyzing || (step === 'capture' && voice.status === 'finalizing')) && (
+              <AudioAnalysisProgress
+                stage={analyzing ? analysisStage : 'stt'}
+                attemptLabel={analysisMeta.attemptLabel}
+                audioDurationSec={analysisMeta.audioDurationSec || Number(voice.elapsedSec) || 0}
+                languageCode={settings.languageCode}
+                keytermsCount={dictionaryContext.length}
+                startedAtMs={analysisMeta.startedAtMs}
+                isSample={analysisMeta.isSample}
+              />
             )}
 
-            {!analyzing && inVoiceAgentMode && (
+            {!analyzing && !(step === 'capture' && voice.status === 'finalizing') && inVoiceAgentMode && (
               <Suspense fallback={<RouteLoadingCard label="Connecting Live Voice Agent…" />}>
                 <VoiceAgentSparring
                   scenario={selectedScenario}
@@ -1367,7 +1418,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
               />
             )}
 
-            {!analyzing && !inVoiceAgentMode && step === 'capture' && (
+            {!analyzing && !(step === 'capture' && voice.status === 'finalizing') && !inVoiceAgentMode && step === 'capture' && (
               <BlindCapture
                 scenario={inDefenseMode && defenseState?.scenario ? defenseState.scenario : selectedScenario}
                 attemptNumber={inDefenseMode ? 'Defense' : attemptNumber}

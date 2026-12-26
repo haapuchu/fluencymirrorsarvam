@@ -396,7 +396,7 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                       />
                     </div>
                     <span className="t-card">Launch Practice Studio</span>
-                    <span className="t-small muted">1-Click Zero-Key Sample Diagnostic</span>
+                    <span className="t-small muted">1-Click Sample Diagnostic</span>
                   </a>
                 </div>
               </div>
@@ -737,7 +737,7 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
             <div className="section-head fm-features-top">
               <h2 id="features-h">
                 Built end-to-end on Sarvam AI.{' '}
-                <span className="muted">Zero-key deterministic local fallback works everywhere with one click.</span>
+                <span className="muted">One unified stack for speech, voice cloning, live sparring, and calibrated scoring.</span>
               </h2>
               <div className="fm-brand-pill">
                 <SarvamAttribution tone="dark" prefix="Core Stack · Powered by" size={13} />
@@ -983,11 +983,11 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
               </div>
               <h2 id="close-h">Hear your clearest self in 90 seconds</h2>
               <p className="fm-close-sub">
-                Test zero-key deterministic diagnostics right away or connect your Indus API key for live Saaras v4, Instant Voice Cloning, Bulbul v4, Sarvam 105B, Prism, and Document AI.
+                Start a 1-click sample diagnostic right away or practice live with Saaras v4, Instant Voice Cloning, Bulbul v4, Sarvam 105B, Prism, and Document AI.
               </p>
               <ul className="fm-close-pills" aria-label="Highlights">
                 <li>1-Click Sample Diagnostics</li>
-                <li>Zero-Key Fallback Ready</li>
+                <li>12 Indian Languages</li>
                 <li>Single Docker Container</li>
               </ul>
             </div>

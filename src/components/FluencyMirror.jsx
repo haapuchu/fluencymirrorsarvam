@@ -529,7 +529,7 @@ export function FluencyMirror({
           model: 'bulbul:v4-flash',
           notice:
             data.notice ||
-            'Zero-key mode: playing pre-rendered Sarvam speech sample (add your Indus key in Settings to run live Voice Cloning).',
+            'Playing pre-rendered Sarvam speech sample (configure your Indus key in Settings for live Voice Cloning).',
         });
         return { url: scenario.sampleCrispAudioUrl, browserOnly: false };
       }
@@ -538,7 +538,7 @@ export function FluencyMirror({
         audioUrl: '',
         cloned: false,
         model: 'browser-speech',
-        notice: data.notice || 'Zero-key local speech playing your tightened 30s version.',
+        notice: data.notice || 'Local speech playing your tightened 30s version.',
       });
       return { url: '', browserOnly: true };
     } catch (err) {
@@ -690,7 +690,7 @@ export function FluencyMirror({
           loadingIdx: -1,
           activeIdx: idx,
           playing: false,
-          notice: data.notice || 'Zero-key browser voice speaking follow-up probe.',
+          notice: data.notice || 'Browser voice speaking follow-up probe.',
         });
         speakBrowser(qText);
       }
