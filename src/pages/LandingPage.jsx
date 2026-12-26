@@ -62,7 +62,7 @@ function ArrowGlyph() {
   );
 }
 
-export function LandingPage({ onNavigateApp }) {
+export function LandingPage({ onNavigateApp, onOpenTour }) {
   const [activeHeroEvent, setActiveHeroEvent] = useState(null);
   const [teaserMode, setTeaserMode] = useState('before'); // before | crisp
   const [playingTeaser, setPlayingTeaser] = useState(false);
@@ -408,6 +408,18 @@ export function LandingPage({ onNavigateApp }) {
           </nav>
 
           <div className="nav__actions">
+            <button
+              type="button"
+              className="nav__link"
+              style={{ background: 'transparent', border: 0, cursor: 'pointer', font: 'inherit' }}
+              onClick={() => {
+                document.querySelector('.nav.is-open')?.classList.remove('is-open');
+                document.body.classList.remove('nav-locked');
+                onOpenTour?.();
+              }}
+            >
+              Quick Tour
+            </button>
             <a className="btn btn--primary" href="/app" onClick={handleNav('/app')}>
               Try Fluency Mirror
               <ArrowGlyph />

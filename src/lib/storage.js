@@ -13,6 +13,7 @@ const KEYS = {
   ROLE_PROFILE: 'fm_role_profile_v2',
   CRUTCH_MEMORY: 'fm_crutch_memory_v2',
   ONBOARDING: 'fm_onboarding_dismissed_v2',
+  SITE_TOUR_SEEN: 'fm_site_tour_seen_v1',
   SESSIONS: 'fm_sessions_v2',
   SHARES: 'fm_shares_v2',
   SPEAKER_HANDLE: 'fm_speaker_handle_v2',
@@ -121,6 +122,16 @@ export function loadOnboardingDismissed() {
 export function saveOnboardingDismissed(val) {
   if (typeof window === 'undefined') return;
   window.localStorage.setItem(KEYS.ONBOARDING, val ? 'true' : 'false');
+}
+
+export function loadSiteTourSeen() {
+  if (typeof window === 'undefined') return false;
+  return window.localStorage.getItem(KEYS.SITE_TOUR_SEEN) === 'true';
+}
+
+export function saveSiteTourSeen(val) {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(KEYS.SITE_TOUR_SEEN, val ? 'true' : 'false');
 }
 
 export function loadSpeakerHandle() {

@@ -9,6 +9,7 @@ import { FluencyMirror } from './components/FluencyMirror.jsx';
 import { RespeakComparison } from './components/RespeakComparison.jsx';
 import { CrutchMemoryBar } from './components/CrutchMemoryBar.jsx';
 import { OnboardingGuide } from './components/OnboardingGuide.jsx';
+import { QuickTourModal } from './components/QuickTourModal.jsx';
 import { SarvamAttribution, SarvamLogomark, SarvamMotif } from './components/SarvamBrand.jsx';
 
 const LandingPage = lazy(() => import('./pages/LandingPage.jsx').then((m) => ({ default: m.LandingPage })));
@@ -66,6 +67,8 @@ export default function App() {
     pathname: window.location.pathname || '/',
     search: window.location.search || '',
   }));
+  const [showQuickTour, setShowQuickTour] = useState(false);
+  const [openSettingsTick, setOpenSettingsTick] = useState(0);
 
   const isWorkspaceRoute =
     loc.pathname.startsWith('/app') ||
@@ -103,24 +106,53 @@ export default function App() {
     }
   }, []);
 
+  const handleOpenTourSettings = useCallback(() => {
+    if (!isWorkspaceRoute) {
+      navigateTo('/app?settings=1');
+      return;
+    }
+    setOpenSettingsTick((n) => n + 1);
+  }, [isWorkspaceRoute, navigateTo]);
+
   if (!isWorkspaceRoute) {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
-        <LandingPage onNavigateApp={(p = '/app') => navigateTo(p)} />
-      </Suspense>
+      <>
+        <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
+          <LandingPage
+            onNavigateApp={(p = '/app') => navigateTo(p)}
+            onOpenTour={() => setShowQuickTour(true)}
+          />
+        </Suspense>
+        <QuickTourModal
+          isOpen={showQuickTour}
+          onClose={() => setShowQuickTour(false)}
+          onNavigate={navigateTo}
+          onOpenSettings={handleOpenTourSettings}
+        />
+      </>
     );
   }
 
   return (
-    <ProductWorkspace
-      pathname={loc.pathname}
-      search={loc.search}
-      onNavigate={navigateTo}
-    />
+    <>
+      <ProductWorkspace
+        pathname={loc.pathname}
+        search={loc.search}
+        onNavigate={navigateTo}
+        onOpenTour={() => setShowQuickTour(true)}
+        openSettingsTick={openSettingsTick}
+      />
+      <QuickTourModal
+        isOpen={showQuickTour}
+        onClose={() => setShowQuickTour(false)}
+        onNavigate={navigateTo}
+        onOpenSettings={handleOpenTourSettings}
+      />
+    </>
   );
 }
 
-function ProductWorkspace({ pathname, search, onNavigate }) {
+function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettingsTick = 0 }) {
   const [settings, setSettings] = useState(() => loadSettings());
   const [crutchMemory, setCrutchMemory] = useState(() => loadCrutchMemory());
 
@@ -194,6 +226,12 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (openSettingsTick > 0) {
+      setShowKeyPanel(true);
+    }
+  }, [openSettingsTick]);
 
   const handleUpdateSettings = (next) => {
     setSettings(next);
@@ -488,6 +526,11 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
     const scId = params.get('scenario');
     const isSample = params.get('sample') === '1';
     const isWarmup = params.get('warmup') === '1';
+    const wantSettings = params.get('settings') === '1';
+
+    if (wantSettings) {
+      setShowKeyPanel(true);
+    }
 
     let target = null;
     if (scId) {
@@ -1049,10 +1092,11 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
           <div className="hidden sm:flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={handleToggleHowItWorks}
+              onClick={() => onOpenTour?.()}
               className="btn btn-ghost btn-sm bg-white"
+              title="Open 30-second interactive site walkthrough"
             >
-              Guide
+              Quick Tour
             </button>
 
             <button
@@ -1117,7 +1161,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
               }`}
             >
               <span className="font-semibold" aria-hidden="true">?</span>
-              <span>How it works</span>
+              <span>Page Guide</span>
             </button>
           </div>
 
@@ -1135,6 +1179,9 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
 
         <OnboardingGuide
           isOpen={isGuideVisible}
+          pathname={pathname}
+          onNavigate={onNavigate}
+          onOpenTour={onOpenTour}
           onDismiss={() => {
             setGuideOpenOverride(false);
             setShowGuide(false);
