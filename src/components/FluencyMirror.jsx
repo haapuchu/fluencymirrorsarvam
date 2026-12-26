@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { base64ToBlobUrl } from '../audio/wavUtils.js';
-import { getSarvamHeaders } from '../lib/storage.js';
+import { getSarvamHeaders, buildSessionNotesMarkdown } from '../lib/storage.js';
 import { LANGUAGES, TOKEN_FACTORY_MODELS } from '../data/scenarios.js';
 import { SarvamAttribution, SarvamLogomark } from './SarvamBrand.jsx';
 import { LabelSlideButton, RollingCounter } from './StudioPrimitives.jsx';
@@ -121,6 +121,7 @@ export function FluencyMirror({
   onBackToSetup,
   onRetrySameAttempt,
   onOpenSettings,
+  onDictateNotesReady,
 }) {
   const audioRef = useRef(null);
   const stumbleTimerRef = useRef(null);
@@ -195,6 +196,7 @@ export function FluencyMirror({
     notice: '',
     error: '',
   });
+  const [dictateCopied, setDictateCopied] = useState(false);
   const [tokenFactoryModel, setTokenFactoryModel] = useState('gemma4');
   const [secondOpinionState, setSecondOpinionState] = useState({
     loading: false,
@@ -872,6 +874,12 @@ export function FluencyMirror({
         notice: data.notice || '',
         error: '',
       });
+      if (data.notesText) {
+        onDictateNotesReady?.({
+          notesText: data.notesText,
+          model: data.model || 'dictate-v1',
+        });
+      }
     } catch (err) {
       setDictateState({
         loading: false,
@@ -1907,7 +1915,37 @@ export function FluencyMirror({
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2 fade-in">
               <div className="flex items-center justify-between gap-2 text-[11px]">
                 <span className="badge bg-zinc-900 text-white">{dictateState.model || 'dictate-v1'}</span>
-                <span className="text-zinc-500">Structured Output</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-zinc-500">Structured Output</span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const md = buildSessionNotesMarkdown({
+                        scenarioTitle: scenario?.title || scenario?.category,
+                        category: scenario?.category || 'Daily Clarity',
+                        attempt1: {
+                          timeToPointSec: analysis?.timeToPointSec,
+                          crutchesPerMin: analysis?.crutchesPerMin,
+                          prismScore: analysis?.prism?.clarityScore,
+                        },
+                        dictateNotes: dictateState.notesText,
+                        dictateModel: dictateState.model || 'dictate-v1',
+                        tightenedScript: analysis?.tightenedScript || '',
+                        anchorBeats: analysis?.anchorBeats || [],
+                      });
+                      try {
+                        await navigator.clipboard.writeText(md);
+                        setDictateCopied(true);
+                        setTimeout(() => setDictateCopied(false), 2000);
+                      } catch {
+                        // ignore clipboard errors
+                      }
+                    }}
+                    className="px-2 py-0.5 rounded bg-white border border-zinc-200 text-zinc-700 hover:border-zinc-900 font-medium"
+                  >
+                    {dictateCopied ? 'Copied .md' : 'Copy Notes (.md)'}
+                  </button>
+                </div>
               </div>
               <pre className="text-xs text-zinc-800 whitespace-pre-wrap font-sans leading-relaxed m-0">
                 {dictateState.notesText}

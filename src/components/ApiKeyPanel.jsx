@@ -1,8 +1,13 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { base64ToBlobUrl } from '../audio/wavUtils.js';
 import { LANGUAGES, V4_SPEAKERS } from '../data/scenarios.js';
 import { getSarvamHeaders } from '../lib/storage.js';
 import { SarvamAttribution, SarvamLogomark } from './SarvamBrand.jsx';
+
+function formatTtsModelLabel(modelId = '') {
+  if (modelId === 'bulbul:v4-pro') return "Sarvam's latest TTS model";
+  return modelId || 'bulbul:v4-flash';
+}
 
 export function ApiKeyPanel({
   isOpen,
@@ -10,15 +15,56 @@ export function ApiKeyPanel({
   settings,
   onChange,
   envKeys,
+  dictionaryContext = [],
   focusTarget = 'sarvam-key',
 }) {
   const [showKey, setShowKey] = useState(false);
   const [dictOpen, setDictOpen] = useState(false);
   const [newTerm, setNewTerm] = useState('');
   const [newSpoken, setNewSpoken] = useState('');
+  const [previewPhrase, setPreviewPhrase] = useState('');
   const [dictSyncState, setDictSyncState] = useState({ loading: false, notice: '', error: '' });
-  const [dictTestLoading, setDictTestLoading] = useState(false);
+  const [dictTestState, setDictTestState] = useState({ loading: false, mode: '', status: '', error: '' });
   const testAudioRef = useRef(null);
+  const testAudioUrlRef = useRef('');
+  const previewRunIdRef = useRef(0);
+
+  const stopPreviewPlayback = () => {
+    previewRunIdRef.current += 1;
+    if (testAudioRef.current) {
+      try {
+        testAudioRef.current.pause();
+        testAudioRef.current.removeAttribute('src');
+        testAudioRef.current.load();
+      } catch {
+        // ignore audio reset error
+      }
+    }
+    if (testAudioUrlRef.current) {
+      URL.revokeObjectURL(testAudioUrlRef.current);
+      testAudioUrlRef.current = '';
+    }
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    setDictTestState({ loading: false, mode: '', status: '', error: '' });
+  };
+
+  useEffect(() => {
+    if (!isOpen) {
+      stopPreviewPlayback();
+    }
+    return () => {
+      previewRunIdRef.current += 1;
+      if (testAudioUrlRef.current) {
+        URL.revokeObjectURL(testAudioUrlRef.current);
+        testAudioUrlRef.current = '';
+      }
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -31,6 +77,14 @@ export function ApiKeyPanel({
   const ruleEntries = Object.entries(rules);
   const activeDictId = settings?.pronunciationDictId || '';
   const isLiveDictId = /^p_[a-f0-9]+$/i.test(activeDictId);
+  const docTermsPreview = Array.isArray(dictionaryContext)
+    ? dictionaryContext.filter(Boolean).slice(0, 6)
+    : [];
+  const defaultPreviewTerms =
+    ruleEntries.slice(0, 3).map(([k]) => k).join(', ') ||
+    docTermsPreview.slice(0, 3).join(', ') ||
+    'Sarvam, Saaras, 24 LPA';
+  const defaultPreviewPhrase = `Quick pronunciation check using ${defaultPreviewTerms}.`;
 
   const handleAddRule = () => {
     const term = newTerm.trim().slice(0, 48);
@@ -94,37 +148,155 @@ export function ApiKeyPanel({
     }
   };
 
-  const handleTestDictVoice = async () => {
-    const sampleTerms = ruleEntries.slice(0, 3).map(([k]) => k).join(', ') || 'Sarvam, Saaras, 24 LPA';
-    const text = `Quick pronunciation check using ${sampleTerms}.`;
-    setDictTestLoading(true);
-    try {
-      const res = await fetch('/api/sarvam/tts', {
-        method: 'POST',
-        headers: getSarvamHeaders(settings),
-        body: JSON.stringify({
-          text,
-          languageCode: settings?.languageCode || 'en-IN',
-          model: settings?.ttsModel || 'bulbul:v4-pro',
-          speaker: settings?.speaker || 'simran_en_customer',
-          dictId: activeDictId,
-          pace: 1.0,
-        }),
-      });
-      const data = await res.json();
-      if (data.audioBase64 && testAudioRef.current) {
-        const url = base64ToBlobUrl(data.audioBase64, data.mimeType || 'audio/wav');
-        testAudioRef.current.src = url;
-        testAudioRef.current.onended = () => URL.revokeObjectURL(url);
-        await testAudioRef.current.play().catch(() => {});
-      } else if (window.speechSynthesis) {
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+  const playTtsPreviewOnce = async ({ text, dictId = '', runId }) => {
+    const res = await fetch('/api/sarvam/tts', {
+      method: 'POST',
+      headers: getSarvamHeaders(settings),
+      body: JSON.stringify({
+        text,
+        languageCode: settings?.languageCode || 'en-IN',
+        model: settings?.ttsModel || 'bulbul:v4-pro',
+        speaker: settings?.speaker || 'simran_en_customer',
+        dictId,
+        pace: 1.0,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'TTS preview failed.');
+    if (previewRunIdRef.current !== runId) return { cancelled: true, model: '' };
+
+    if (data.audioBase64 && testAudioRef.current) {
+      if (testAudioUrlRef.current) {
+        URL.revokeObjectURL(testAudioUrlRef.current);
+        testAudioUrlRef.current = '';
       }
-    } catch {
-      // ignore preview error
-    } finally {
-      setDictTestLoading(false);
+      const url = base64ToBlobUrl(data.audioBase64, data.mimeType || 'audio/wav');
+      testAudioUrlRef.current = url;
+      const el = testAudioRef.current;
+      el.src = url;
+      await new Promise((resolve) => {
+        const done = () => {
+          el.onended = null;
+          el.onerror = null;
+          if (testAudioUrlRef.current === url) {
+            URL.revokeObjectURL(url);
+            testAudioUrlRef.current = '';
+          }
+          resolve();
+        };
+        el.onended = done;
+        el.onerror = done;
+        el.play().catch(done);
+      });
+      return {
+        cancelled: previewRunIdRef.current !== runId,
+        model: formatTtsModelLabel(data.model || settings?.ttsModel),
+        localFallback: false,
+      };
+    }
+
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      await new Promise((resolve) => {
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = settings?.languageCode === 'hi-IN' ? 'hi-IN' : 'en-IN';
+        utter.onend = resolve;
+        utter.onerror = resolve;
+        window.speechSynthesis.speak(utter);
+      });
+    }
+    return {
+      cancelled: previewRunIdRef.current !== runId,
+      model: 'Browser Speech (zero-key fallback)',
+      localFallback: true,
+    };
+  };
+
+  const applyLocalPhonetics = (inputText) => {
+    let out = String(inputText || '');
+    for (const [term, spoken] of ruleEntries) {
+      if (!term || !spoken) continue;
+      const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      out = out.replace(new RegExp(`\\b${escaped}\\b`, 'gi'), spoken);
+    }
+    return out;
+  };
+
+  const handlePreviewVoice = async (mode = 'dict', customText = '') => {
+    const phrase = (customText || previewPhrase || defaultPreviewPhrase).trim().slice(0, 220);
+    if (!phrase) return;
+
+    stopPreviewPlayback();
+    const runId = previewRunIdRef.current;
+    setDictTestState({
+      loading: true,
+      mode,
+      status:
+        mode === 'ab'
+          ? 'Playing baseline (no dictionary)...'
+          : mode === 'baseline'
+            ? 'Playing baseline (no dictionary)...'
+            : `Playing ${mode === 'term' ? `"${phrase}"` : 'phrase'} with pronunciation rules...`,
+      error: '',
+    });
+
+    try {
+      if (mode === 'ab') {
+        const baseRes = await playTtsPreviewOnce({ text: phrase, dictId: '', runId });
+        if (baseRes.cancelled) return;
+        await new Promise((r) => setTimeout(r, 350));
+        if (previewRunIdRef.current !== runId) return;
+
+        const useClientHint = !isLiveDictId && ruleEntries.length > 0;
+        const dictText = useClientHint ? applyLocalPhonetics(phrase) : phrase;
+        setDictTestState({
+          loading: true,
+          mode: 'ab',
+          status: isLiveDictId
+            ? `Now playing with dict_id (${activeDictId})...`
+            : 'Now playing with local phonetic preview (sync for live dict_id)...',
+          error: '',
+        });
+        const dictRes = await playTtsPreviewOnce({
+          text: dictText,
+          dictId: isLiveDictId ? activeDictId : '',
+          runId,
+        });
+        if (dictRes.cancelled) return;
+        setDictTestState({
+          loading: false,
+          mode: '',
+          status: `A/B complete via ${dictRes.model}${isLiveDictId ? ` (${activeDictId})` : ' · Sync to apply live dict_id'}.`,
+          error: '',
+        });
+        return;
+      }
+
+      const useDict = mode === 'dict' || mode === 'term';
+      const useClientHint = useDict && !isLiveDictId && ruleEntries.length > 0;
+      const effectiveText = useClientHint ? applyLocalPhonetics(phrase) : phrase;
+      const res = await playTtsPreviewOnce({
+        text: effectiveText,
+        dictId: useDict && isLiveDictId ? activeDictId : '',
+        runId,
+      });
+      if (res.cancelled) return;
+      setDictTestState({
+        loading: false,
+        mode: '',
+        status: useDict
+          ? `Played via ${res.model}${isLiveDictId ? ` with dict_id ${activeDictId}` : ' (local phonetic preview)'}.`
+          : `Played baseline (no dictionary) via ${res.model}.`,
+        error: '',
+      });
+    } catch (err) {
+      if (previewRunIdRef.current !== runId) return;
+      setDictTestState({
+        loading: false,
+        mode: '',
+        status: '',
+        error: err?.message || 'Unable to preview pronunciation.',
+      });
     }
   };
 
@@ -306,6 +478,16 @@ export function ApiKeyPanel({
             />
             <span>Hostel Whisper Mode (3.2x gain)</span>
           </label>
+
+          <label className="inline-flex items-center gap-2 cursor-pointer text-zinc-700 font-medium">
+            <input
+              type="checkbox"
+              checked={settings.streamingStt !== false}
+              onChange={(e) => onChange({ ...settings, streamingStt: e.target.checked })}
+              className="accent-emerald-600"
+            />
+            <span>Voice Agent WebSocket STT (saaras:v4-streaming)</span>
+          </label>
         </div>
 
         {hasBrowserKey && (
@@ -363,7 +545,14 @@ export function ApiKeyPanel({
                     key={term}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-zinc-200 text-[11px] text-zinc-800"
                   >
-                    <strong className="font-semibold text-zinc-950">{term}</strong>
+                    <button
+                      type="button"
+                      title={`Preview "${term}" aloud`}
+                      onClick={() => handlePreviewVoice('term', `${term}`)}
+                      className="inline-flex items-center gap-1 font-semibold text-zinc-950 hover:text-blue-700"
+                    >
+                      <span>{term}</span>
+                    </button>
                     <span className="text-zinc-400">-&gt;</span>
                     <span className="font-mono text-blue-700">{spoken}</span>
                     <button
@@ -375,6 +564,22 @@ export function ApiKeyPanel({
                       ×
                     </button>
                   </span>
+                ))}
+              </div>
+            )}
+
+            {docTermsPreview.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                <span className="text-[10.5px] font-medium text-zinc-500">Loaded PDF/Resume terms:</span>
+                {docTermsPreview.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    onClick={() => handlePreviewVoice('term', `In production, we rely on ${term}.`)}
+                    className="px-2 py-0.5 rounded-full bg-blue-50/70 border border-blue-200/80 text-[10.5px] font-medium text-blue-800 hover:bg-blue-100"
+                  >
+                    Hear {term}
+                  </button>
                 ))}
               </div>
             )}
@@ -422,30 +627,80 @@ export function ApiKeyPanel({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={dictSyncState.loading || ruleEntries.length === 0}
-                  onClick={handleSyncDict}
-                  className="btn btn-primary btn-sm"
-                >
-                  {dictSyncState.loading ? 'Syncing…' : 'Sync Pronunciation Dictionary'}
-                </button>
-                <button
-                  type="button"
-                  disabled={dictTestLoading}
-                  onClick={handleTestDictVoice}
-                  className="btn btn-ghost btn-sm bg-white border border-zinc-200"
-                >
-                  {dictTestLoading ? 'Playing…' : 'Test Voice'}
-                </button>
+            <div className="pt-1 space-y-2 border-t border-zinc-200/70">
+              <div>
+                <label htmlFor="fm-dict-preview-phrase" className="block text-[10.5px] font-medium text-zinc-600 mb-1">
+                  1-Click Audio Preview Phrase (Off vs On Comparison)
+                </label>
+                <input
+                  id="fm-dict-preview-phrase"
+                  name="dictPreviewPhrase"
+                  type="text"
+                  maxLength={220}
+                  value={previewPhrase}
+                  onChange={(e) => setPreviewPhrase(e.target.value)}
+                  placeholder={defaultPreviewPhrase}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-900"
+                />
               </div>
-              {dictSyncState.notice && (
-                <span className="text-[11px] font-medium text-emerald-700">{dictSyncState.notice}</span>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={dictSyncState.loading || ruleEntries.length === 0}
+                    onClick={handleSyncDict}
+                    className="btn btn-primary btn-sm"
+                  >
+                    {dictSyncState.loading ? 'Syncing…' : 'Sync Pronunciation Dictionary'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={dictTestState.loading}
+                    onClick={() => handlePreviewVoice('ab')}
+                    className="btn btn-ghost btn-sm bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100"
+                  >
+                    {dictTestState.loading && dictTestState.mode === 'ab' ? 'Comparing…' : 'Compare A/B: Off -> On'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={dictTestState.loading}
+                    onClick={() => handlePreviewVoice('baseline')}
+                    className="btn btn-ghost btn-sm bg-white border border-zinc-200"
+                  >
+                    Baseline
+                  </button>
+                  <button
+                    type="button"
+                    disabled={dictTestState.loading}
+                    onClick={() => handlePreviewVoice('dict')}
+                    className="btn btn-ghost btn-sm bg-white border border-zinc-200"
+                  >
+                    With Dict
+                  </button>
+                  {dictTestState.loading && (
+                    <button
+                      type="button"
+                      onClick={stopPreviewPlayback}
+                      className="text-[11px] font-medium text-rose-700 hover:text-rose-900 px-1.5 py-0.5"
+                    >
+                      Stop
+                    </button>
+                  )}
+                </div>
+                {dictSyncState.notice && (
+                  <span className="text-[11px] font-medium text-emerald-700">{dictSyncState.notice}</span>
+                )}
+                {dictSyncState.error && (
+                  <span className="text-[11px] font-medium text-rose-700">{dictSyncState.error}</span>
+                )}
+              </div>
+
+              {dictTestState.status && (
+                <div className="text-[11px] text-zinc-600 font-medium">{dictTestState.status}</div>
               )}
-              {dictSyncState.error && (
-                <span className="text-[11px] font-medium text-rose-700">{dictSyncState.error}</span>
+              {dictTestState.error && (
+                <div className="text-[11px] text-rose-700 font-medium">{dictTestState.error}</div>
               )}
             </div>
           </div>

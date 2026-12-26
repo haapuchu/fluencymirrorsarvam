@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  buildSessionNotesMarkdown,
   computeDailyStreak,
   computeEarnedTier,
   loadShareCard,
@@ -211,6 +212,13 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
           </button>
           <button type="button" onClick={() => handleCopyText(shortPost, 'short')} className="btn btn-ghost btn-sm bg-white border border-zinc-200">
             {copiedMode === 'short' ? 'Copied X Caption' : 'Copy X Caption'}
+          </button>
+          <button
+            type="button"
+            onClick={() => handleCopyText(buildSessionNotesMarkdown(effectiveCard), 'md')}
+            className="btn btn-ghost btn-sm bg-white border border-zinc-200"
+          >
+            {copiedMode === 'md' ? 'Copied .md' : 'Copy Notes (.md)'}
           </button>
           <button type="button" onClick={() => onNavigate('/app')} className="btn btn-ghost btn-sm text-zinc-600">
             New Drill -&gt;

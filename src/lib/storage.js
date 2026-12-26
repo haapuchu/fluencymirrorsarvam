@@ -26,6 +26,7 @@ export const DEFAULT_SETTINGS = {
   languageCode: 'codemix',
   cutMeOff: true,
   whisperMode: true,
+  streamingStt: true,
   pronunciationRules: {
     Sarvam: 'Sahr-vuhm',
     Saaras: 'Sah-rus',
@@ -186,6 +187,10 @@ export function recordPracticeSession(session) {
     category: session.category || 'Daily Clarity',
     languageCode: session.languageCode || 'codemix',
     shareId: session.shareId || null,
+    anchorBeats: Array.isArray(session.anchorBeats) ? session.anchorBeats.slice(0, 6) : [],
+    tightenedScript: String(session.tightenedScript || ''),
+    dictateNotes: String(session.dictateNotes || ''),
+    dictateModel: String(session.dictateModel || ''),
     attempt1: session.attempt1,
     attempt2: session.attempt2 || null,
   };
@@ -213,6 +218,77 @@ export function attachShareIdToSession(sessionId, shareId) {
   window.localStorage.setItem(KEYS.SESSIONS, JSON.stringify(updated));
   if (changed) idbPutRecord(STORE_SESSIONS, changed).catch(() => {});
   return updated;
+}
+
+export function updateSessionNotes(sessionId, patch = {}) {
+  if (typeof window === 'undefined' || !sessionId) return loadSessions();
+  const existing = loadSessions();
+  let changed = null;
+  const updated = existing.map((s) => {
+    if (s.id === sessionId) {
+      changed = { ...s, ...patch };
+      return changed;
+    }
+    return s;
+  });
+  if (changed) {
+    safeSetLocalItem(KEYS.SESSIONS, JSON.stringify(updated));
+    idbPutRecord(STORE_SESSIONS, changed).catch(() => {});
+  }
+  return updated;
+}
+
+export function buildSessionNotesMarkdown(record = {}) {
+  const title = record.scenarioTitle || record.category || 'Fluency Mirror Drill';
+  const category = record.category || 'Daily Clarity';
+  const day =
+    record.dayKey ||
+    (record.createdAt ? String(record.createdAt).slice(0, 10) : localDateKey(new Date()));
+  const a1 = record.attempt1 || {};
+  const a2 = record.attempt2 || null;
+
+  const lines = [`# ${title}`, '', `- **Category:** ${category}`, `- **Date:** ${day}`];
+
+  if (a2) {
+    lines.push(
+      `- **Time-to-Point:** ${a1.timeToPointSec ?? '-'}s -> ${a2.timeToPointSec ?? '-'}s`
+    );
+    lines.push(
+      `- **Crutches/min:** ${a1.crutchesPerMin ?? '-'} -> ${a2.crutchesPerMin ?? '-'}`
+    );
+    lines.push(
+      `- **Sarvam Prism Clarity:** ${a1.prismScore ?? '-'}/100 -> ${a2.prismScore ?? '-'}/100`
+    );
+  } else {
+    lines.push(`- **Time-to-Point:** ${a1.timeToPointSec ?? '-'}s`);
+    lines.push(`- **Crutches/min:** ${a1.crutchesPerMin ?? '-'}`);
+    lines.push(`- **Sarvam Prism Clarity:** ${a1.prismScore ?? '-'}/100`);
+  }
+
+  const dictateNotes = String(record.dictateNotes || '').trim();
+  const tightenedScript = String(
+    record.tightenedScript || a2?.cleanedTranscript || a1?.cleanedTranscript || ''
+  ).trim();
+  const anchorBeats = Array.isArray(record.anchorBeats)
+    ? record.anchorBeats.map((b) => String(b || '').trim()).filter(Boolean)
+    : [];
+
+  if (dictateNotes) {
+    const modelTag = record.dictateModel ? ` (${record.dictateModel})` : '';
+    lines.push('', `## Clean Bullet Notes · Sarvam Dictate${modelTag}`, '', dictateNotes);
+  } else if (tightenedScript) {
+    lines.push('', '## Crisp Script (Tightened)', '', tightenedScript);
+  }
+
+  if (anchorBeats.length > 0) {
+    lines.push('', '## 3 Anchor Beats', '');
+    anchorBeats.slice(0, 3).forEach((beat, idx) => {
+      lines.push(`${idx + 1}. ${beat}`);
+    });
+  }
+
+  lines.push('', '---', '*Exported from Fluency Mirror · Powered by Sarvam AI*');
+  return lines.join('\n');
 }
 
 export function clearSessions() {

@@ -45,6 +45,7 @@ import {
   saveRoleProfile,
   saveSettings,
   saveShareCard,
+  updateSessionNotes,
 } from './lib/storage.js';
 
 const DEMO_JOB_TEXT = `Full Stack & Voice AI Engineer
@@ -170,6 +171,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
   const [attempt2Analysis, setAttempt2Analysis] = useState(null);
   const [attempt1Transcripts, setAttempt1Transcripts] = useState({ raw: '', clean: '' });
   const [attempt2Transcripts, setAttempt2Transcripts] = useState({ raw: '', clean: '' });
+  const [dictateNotesState, setDictateNotesState] = useState({ notesText: '', model: '' });
   const [defenseState, setDefenseState] = useState(null);
   const [inDefenseMode, setInDefenseMode] = useState(false);
   const [inVoiceAgentMode, setInVoiceAgentMode] = useState(false);
@@ -179,6 +181,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
   const [errorBanner, setErrorBanner] = useState('');
   const [isWarmupMode, setIsWarmupMode] = useState(false);
   const activeSessionIdRef = useRef('');
+  const activeShareIdRef = useRef('');
 
   const voice = useVoiceSession();
 
@@ -261,6 +264,8 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
         if (attempt === 1) {
           setAttempt1Analysis(data);
           setAttempt1Transcripts({ raw: rawTranscript, clean: cleanedTranscript });
+          setDictateNotesState({ notesText: '', model: '' });
+          activeShareIdRef.current = '';
           if (!isSample) {
             const nextSessId = `sess_${Date.now().toString(36)}`;
             activeSessionIdRef.current = nextSessId;
@@ -270,6 +275,8 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
               scenarioTitle: selectedScenario?.title || category,
               category,
               languageCode: settings.languageCode,
+              anchorBeats: data.anchorBeats || [],
+              tightenedScript: data.tightenedScript || '',
               attempt1: {
                 timeToPointSec: data.timeToPointSec,
                 crutchesPerMin: data.crutchesPerMin,
@@ -285,12 +292,55 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
           setAttempt2Transcripts({ raw: rawTranscript, clean: cleanedTranscript });
           const sessId = activeSessionIdRef.current || `sess_${Date.now().toString(36)}`;
           activeSessionIdRef.current = sessId;
+          const beats = attempt1Analysis?.anchorBeats || data.anchorBeats || [];
+          const script = attempt1Analysis?.tightenedScript || data.tightenedScript || '';
+          const streakInfo = computeDailyStreak();
+          const autoShareId = saveShareCard({
+            id: activeShareIdRef.current || undefined,
+            scenarioTitle: selectedScenario?.title || category,
+            category: category || 'Daily Clarity',
+            languageCode: settings.languageCode,
+            streakDays: Math.max(1, streakInfo.currentStreak || 1),
+            attempt1: {
+              durationSec: attempt1Analysis?.durationSec || 0,
+              timeToPointSec: attempt1Analysis?.timeToPointSec || 0,
+              crutchesPerMin: attempt1Analysis?.crutchesPerMin || 0,
+              freezeCount: attempt1Analysis?.freezeCount || 0,
+              wordsPerMin: attempt1Analysis?.wordsPerMin || 0,
+              prismScore: attempt1Analysis?.prism?.clarityScore || 0,
+              prism: attempt1Analysis?.prism || null,
+              events: (attempt1Analysis?.events || []).slice(0, 14),
+              keytermCoverage: attempt1Analysis?.keytermCoverage || null,
+              rawTranscript: attempt1Transcripts.raw || selectedScenario?.sampleRaw || '',
+            },
+            attempt2: {
+              durationSec: data.durationSec || 0,
+              timeToPointSec: data.timeToPointSec || 0,
+              crutchesPerMin: data.crutchesPerMin || 0,
+              freezeCount: data.freezeCount || 0,
+              wordsPerMin: data.wordsPerMin || 0,
+              prismScore: data.prism?.clarityScore || 0,
+              prism: data.prism || null,
+              keytermCoverage: data.keytermCoverage || null,
+              cleanedTranscript: cleanedTranscript || rawTranscript || '',
+            },
+            anchorBeats: beats,
+            tightenedScript: script,
+            dictateNotes: dictateNotesState.notesText || '',
+            dictateModel: dictateNotesState.model || '',
+          });
+          activeShareIdRef.current = autoShareId;
           recordPracticeSession({
             id: sessId,
             scenarioId: selectedScenario?.id,
             scenarioTitle: selectedScenario?.title || category,
             category,
             languageCode: settings.languageCode,
+            shareId: autoShareId,
+            anchorBeats: beats,
+            tightenedScript: script,
+            dictateNotes: dictateNotesState.notesText || '',
+            dictateModel: dictateNotesState.model || '',
             attempt1: {
               timeToPointSec: attempt1Analysis?.timeToPointSec || 0,
               crutchesPerMin: attempt1Analysis?.crutchesPerMin || 0,
@@ -312,7 +362,18 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
         setAnalyzing(false);
       }
     },
-    [attempt1Analysis, dictionaryContext, jobText, jobUrl, resumeText, selectedScenario, settings]
+    [
+      attempt1Analysis,
+      attempt1Transcripts.raw,
+      dictateNotesState.model,
+      dictateNotesState.notesText,
+      dictionaryContext,
+      jobText,
+      jobUrl,
+      resumeText,
+      selectedScenario,
+      settings,
+    ]
   );
 
   const handleRunSampleForScenario = useCallback(
@@ -791,6 +852,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
   const handleCreateShareCard = () => {
     const streakInfo = computeDailyStreak();
     const id = saveShareCard({
+      id: activeShareIdRef.current || undefined,
       scenarioTitle: selectedScenario?.title || selectedScenario?.category,
       category: selectedScenario?.category || 'Daily Clarity',
       languageCode: settings.languageCode,
@@ -825,7 +887,11 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
           '',
       },
       anchorBeats: attempt1Analysis?.anchorBeats || [],
+      tightenedScript: attempt1Analysis?.tightenedScript || '',
+      dictateNotes: dictateNotesState.notesText || '',
+      dictateModel: dictateNotesState.model || '',
     });
+    activeShareIdRef.current = id;
     if (activeSessionIdRef.current) {
       attachShareIdToSession(activeSessionIdRef.current, id);
     }
@@ -1089,6 +1155,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
           settings={settings}
           onChange={handleUpdateSettings}
           envKeys={envKeys}
+          dictionaryContext={dictionaryContext}
         />
 
         {pathname.startsWith('/dashboard') ? (
@@ -1198,6 +1265,7 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
                     setStep(voiceAgentOriginStep);
                   }}
                   onOpenSettings={() => setShowKeyPanel(true)}
+                  onUpdateSettings={handleUpdateSettings}
                 />
               </Suspense>
             )}
@@ -1380,6 +1448,15 @@ function ProductWorkspace({ pathname, search, onNavigate }) {
                     setStep('setup');
                   }}
                   onOpenSettings={() => setShowKeyPanel(true)}
+                  onDictateNotesReady={({ notesText, model }) => {
+                    setDictateNotesState({ notesText, model });
+                    if (activeSessionIdRef.current) {
+                      updateSessionNotes(activeSessionIdRef.current, {
+                        dictateNotes: notesText,
+                        dictateModel: model,
+                      });
+                    }
+                  }}
                 />
               </div>
             )}

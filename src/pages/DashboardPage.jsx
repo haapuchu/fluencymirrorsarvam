@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { SarvamAttribution, SarvamLogomark } from '../components/SarvamBrand.jsx';
 import { RollingCounter } from '../components/StudioPrimitives.jsx';
 import {
+  attachShareIdToSession,
   buildLast7DayActivity,
+  buildSessionNotesMarkdown,
   clearCrutchMemory,
   clearSessions,
   computeDailyStreak,
@@ -11,6 +13,7 @@ import {
   loadSessions,
   recordCrutchesToMemory,
   recordPracticeSession,
+  saveShareCard,
 } from '../lib/storage.js';
 
 function MiniTrendChart({
@@ -148,6 +151,7 @@ export function DashboardPage({ onNavigate }) {
   const [sessions, setSessions] = useState(() => loadSessions());
   const [memory, setMemory] = useState(() => loadCrutchMemory());
   const [idbActive, setIdbActive] = useState(false);
+  const [copiedSessionId, setCopiedSessionId] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -208,6 +212,13 @@ export function DashboardPage({ onNavigate }) {
         c2: 3.1,
         p1: 52,
         p2: 76,
+        tightenedScript:
+          'I cut search API p99 latency from 310ms to 78ms by caching session lookups in Redis and batching Postgres aggregations under 800 concurrent requests.',
+        anchorBeats: [
+          'Lead: State the 310ms to 78ms p99 latency drop immediately.',
+          'Mechanism: Name Redis session caching and batched Postgres reads.',
+          'Tradeoff: Note 30s eventual staleness mitigated with write-through invalidation.',
+        ],
       },
       {
         daysAgo: 1,
@@ -220,6 +231,13 @@ export function DashboardPage({ onNavigate }) {
         c2: 1.8,
         p1: 60,
         p2: 84,
+        tightenedScript:
+          'Fluency Mirror trains spoken clarity in 90 seconds a day using Sarvam AI speech diagnostics, cutting preamble latency by over half with voice-cloned playback.',
+        anchorBeats: [
+          'Problem: Professionals ramble and lose listeners in the first 10 seconds.',
+          'Solution: 90-second Blind Capture + Voice Cloning mirror powered by Sarvam AI.',
+          'Proof: Measured Attempt 1 to Attempt 2 Sarvam Prism delta scores.',
+        ],
       },
       {
         daysAgo: 0,
@@ -233,6 +251,13 @@ export function DashboardPage({ onNavigate }) {
         p1: 66,
         p2: 91,
         shareId: 'demo',
+        tightenedScript:
+          'Thank you for the offer. Based on three years cutting checkout API latency by 40 percent, I am targeting 24 LPA base and ready to sign this week once we align there.',
+        anchorBeats: [
+          'Lead: Thank the team and state your target 24 LPA base in sentence one.',
+          'Proof: Cite reducing checkout API latency by 40 percent in production.',
+          'Impact: Commit clearly to signing this week once base aligns.',
+        ],
       },
     ];
     for (const s of samples) {
@@ -242,6 +267,8 @@ export function DashboardPage({ onNavigate }) {
         scenarioTitle: s.title,
         category: s.cat,
         shareId: s.shareId || null,
+        tightenedScript: s.tightenedScript,
+        anchorBeats: s.anchorBeats,
         attempt1: { timeToPointSec: s.t1, crutchesPerMin: s.c1, freezeCount: 2, prismScore: s.p1 },
         attempt2: { timeToPointSec: s.t2, crutchesPerMin: s.c2, freezeCount: 0, prismScore: s.p2 },
       });
@@ -255,6 +282,51 @@ export function DashboardPage({ onNavigate }) {
     ]);
     setSessions(loadSessions());
     setMemory(nextMem);
+  };
+
+  const handleOpenShareCard = (session) => {
+    if (!session) return;
+    if (session.shareId) {
+      onNavigate(`/share/${session.shareId}`);
+      return;
+    }
+    const id = saveShareCard({
+      scenarioTitle: session.scenarioTitle || session.category,
+      category: session.category || 'Daily Clarity',
+      languageCode: session.languageCode || 'codemix',
+      streakDays: Math.max(1, streak.currentStreak || 1),
+      attempt1: {
+        timeToPointSec: session.attempt1?.timeToPointSec || 0,
+        crutchesPerMin: session.attempt1?.crutchesPerMin || 0,
+        freezeCount: session.attempt1?.freezeCount || 0,
+        prismScore: session.attempt1?.prismScore || 0,
+      },
+      attempt2: {
+        timeToPointSec: session.attempt2?.timeToPointSec ?? session.attempt1?.timeToPointSec ?? 0,
+        crutchesPerMin: session.attempt2?.crutchesPerMin ?? session.attempt1?.crutchesPerMin ?? 0,
+        freezeCount: session.attempt2?.freezeCount ?? session.attempt1?.freezeCount ?? 0,
+        prismScore: session.attempt2?.prismScore ?? session.attempt1?.prismScore ?? 0,
+        cleanedTranscript: session.tightenedScript || '',
+      },
+      anchorBeats: session.anchorBeats || [],
+      tightenedScript: session.tightenedScript || '',
+      dictateNotes: session.dictateNotes || '',
+      dictateModel: session.dictateModel || '',
+    });
+    const updated = attachShareIdToSession(session.id, id);
+    setSessions(updated);
+    onNavigate(`/share/${id}`);
+  };
+
+  const handleCopySessionMarkdown = async (session) => {
+    const md = buildSessionNotesMarkdown(session);
+    try {
+      await navigator.clipboard.writeText(md);
+      setCopiedSessionId(session.id);
+      setTimeout(() => setCopiedSessionId(''), 2000);
+    } catch {
+      setCopiedSessionId('');
+    }
   };
 
   const handleExportProgress = () => {
@@ -476,8 +548,17 @@ export function DashboardPage({ onNavigate }) {
               {sessions.slice(0, 8).map((s) => (
                 <div key={s.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="min-w-0">
-                    <div className="font-semibold text-zinc-900 truncate">{s.scenarioTitle}</div>
-                    <div className="text-zinc-500">{s.dayKey} · {s.category}</div>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenShareCard(s)}
+                      className="font-semibold text-zinc-900 hover:text-blue-700 hover:underline text-left truncate max-w-full block"
+                    >
+                      {s.scenarioTitle}
+                    </button>
+                    <div className="text-zinc-500">
+                      {s.dayKey} · {s.category}
+                      {s.dictateNotes ? ' · Dictate saved' : ''}
+                    </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="badge badge-neutral">
@@ -486,15 +567,20 @@ export function DashboardPage({ onNavigate }) {
                     <span className="badge badge-success">
                       Prism: {s.attempt1?.prismScore} -&gt; {s.attempt2?.prismScore ?? s.attempt1?.prismScore}
                     </span>
-                    {s.shareId && (
-                      <button
-                        type="button"
-                        onClick={() => onNavigate(`/share/${s.shareId}`)}
-                        className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 px-1.5 py-0.5 rounded hover:bg-blue-50"
-                      >
-                        Share Card
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleOpenShareCard(s)}
+                      className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 px-1.5 py-0.5 rounded hover:bg-blue-50"
+                    >
+                      {s.shareId ? 'Share Card' : 'Open Card'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopySessionMarkdown(s)}
+                      className="text-[11px] font-medium text-emerald-700 hover:text-emerald-900 px-1.5 py-0.5 rounded hover:bg-emerald-50"
+                    >
+                      {copiedSessionId === s.id ? 'Copied .md' : 'Copy .md'}
+                    </button>
                     {s.scenarioId && (
                       <button
                         type="button"

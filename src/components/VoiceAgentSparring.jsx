@@ -31,8 +31,15 @@ export function VoiceAgentSparring({
   originStep = 'mirror',
   onBack,
   onOpenSettings,
+  onUpdateSettings,
 }) {
   const maxTurns = 3;
+  const [localStreamingStt, setLocalStreamingStt] = useState(
+    () => settings?.streamingStt !== false
+  );
+  const streamingSttEnabled = onUpdateSettings
+    ? settings?.streamingStt !== false
+    : localStreamingStt;
   const [personaTitle, setPersonaTitle] = useState('Live Counterpart');
   const [turnIndex, setTurnIndex] = useState(0);
   const [history, setHistory] = useState([]);
@@ -308,6 +315,7 @@ export function VoiceAgentSparring({
             sampleTurnIdx,
             languageCode: settings?.languageCode || 'codemix',
             keyterms: dictionaryContext.slice(0, 30),
+            useStreamingStt: Boolean(streamingSttEnabled),
             ttsModel: settings?.ttsModel || 'bulbul:v4-pro',
             speaker: settings?.speaker || 'simran_en_customer',
             dictId: settings?.pronunciationDictId || '',
@@ -362,7 +370,7 @@ export function VoiceAgentSparring({
         setSubmitting(false);
       }
     },
-    [dictionaryContext, history, playMessageAudio, scenario, settings, turnIndex]
+    [dictionaryContext, history, playMessageAudio, scenario, settings, streamingSttEnabled, turnIndex]
   );
 
   const handleStartMicTurn = async () => {
@@ -606,7 +614,25 @@ export function VoiceAgentSparring({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500">
-          <span className="badge badge-neutral font-mono">saaras:v4</span>
+          <button
+            type="button"
+            aria-pressed={streamingSttEnabled}
+            title="Toggle WebSocket streaming STT (saaras:v4-streaming) vs REST upload (saaras:v4)"
+            onClick={() => {
+              const nextVal = !streamingSttEnabled;
+              setLocalStreamingStt(nextVal);
+              if (onUpdateSettings) {
+                onUpdateSettings({ ...settings, streamingStt: nextVal });
+              }
+            }}
+            className={`badge font-mono cursor-pointer transition-colors ${
+              streamingSttEnabled
+                ? 'bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                : 'badge-neutral hover:border-zinc-400'
+            }`}
+          >
+            {streamingSttEnabled ? 'saaras:v4-streaming · WS ON' : 'saaras:v4 · REST'}
+          </button>
           <span className="badge badge-neutral font-mono">sarvam-105b-conversations</span>
           <span className="badge badge-neutral font-mono">{formatTtsBadgeLabel(settings?.ttsModel)}</span>
           <span className="badge badge-neutral font-mono">sarvam-prism</span>
