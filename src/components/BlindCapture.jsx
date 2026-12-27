@@ -193,7 +193,7 @@ export function BlindCapture({
                 : 'Live Coach Prompt'}
             </span>
           </div>
-          <span className="font-medium text-sm text-zinc-900">
+          <span className="text-[19px] text-zinc-950 fm-quote-serif">
             &ldquo;{interruptionEvent?.text || liveNudge}&rdquo;
           </span>
         </div>

@@ -1387,8 +1387,8 @@ export function FluencyMirror({
                   )}
                 </div>
 
-                <p className="mt-2 text-xs text-zinc-800 leading-relaxed line-clamp-2">
-                  {analysis.tightenedScript}
+                <p className="mt-2 text-[17px] text-zinc-900 fm-quote-serif line-clamp-2">
+                  &ldquo;{analysis.tightenedScript}&rdquo;
                 </p>
                 <div className="mt-2 pt-2 border-t border-emerald-200/60 flex items-center justify-between gap-2 text-[11px] text-emerald-800">
                   <SarvamAttribution
@@ -1755,11 +1755,13 @@ export function FluencyMirror({
 
             {showFullScript && (
               <div className="p-3 bg-blue-50/40 rounded-lg text-xs text-zinc-800 leading-relaxed border border-blue-200/70 fade-in">
-                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-blue-700 mb-1">
+                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-blue-700 mb-1.5">
                   <span>Tightened 30s Target</span>
                   <span className="tabular-nums">{scriptWords} words</span>
                 </div>
-                {analysis.tightenedScript}
+                <p className="text-[18px] text-zinc-900 fm-quote-serif">
+                  &ldquo;{analysis.tightenedScript}&rdquo;
+                </p>
               </div>
             )}
           </div>
@@ -2012,7 +2014,7 @@ export function FluencyMirror({
               <div className="grid gap-1.5">
                 <p className="text-zinc-800"><strong className="text-emerald-800">Strength:</strong> {secondOpinionState.result.strength}</p>
                 <p className="text-zinc-800"><strong className="text-amber-800">Sharpen:</strong> {secondOpinionState.result.weakness}</p>
-                <p className="p-2 rounded-lg bg-white border border-blue-100 text-zinc-900 font-medium">
+                <p className="px-3 py-2.5 rounded-lg bg-white border border-blue-100 border-l-2 border-l-blue-500 text-zinc-950 text-[19px] sm:text-[20px] fm-quote-serif">
                   &ldquo;{secondOpinionState.result.openerRewrite}&rdquo;
                 </p>
               </div>
@@ -2136,11 +2138,15 @@ export function FluencyMirror({
             <div className="mt-3.5 sm:mt-4 pt-3.5 sm:pt-4 border-t border-zinc-100 grid grid-cols-1 gap-4 sm:grid-cols-2 fade-in">
               <div>
                 <div className="text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-1.5">Raw Verbatim (Saaras v4)</div>
-                <p className="text-sm text-zinc-700 whitespace-pre-wrap break-words leading-relaxed">{rawTrimmed || '-'}</p>
+                <p className={`whitespace-pre-wrap break-words ${rawTrimmed ? 'text-[18px] text-zinc-800 fm-quote-serif' : 'text-sm text-zinc-600'}`}>
+                  {rawTrimmed ? `“${rawTrimmed}”` : '-'}
+                </p>
               </div>
               <div>
                 <div className="text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-1.5">Cleaned / Code-Mix Output</div>
-                <p className="text-sm text-zinc-700 whitespace-pre-wrap break-words leading-relaxed">{cleanTrimmed || '-'}</p>
+                <p className={`whitespace-pre-wrap break-words ${cleanTrimmed ? 'text-[18px] text-zinc-900 fm-quote-serif' : 'text-sm text-zinc-600'}`}>
+                  {cleanTrimmed ? `“${cleanTrimmed}”` : '-'}
+                </p>
               </div>
             </div>
           )}

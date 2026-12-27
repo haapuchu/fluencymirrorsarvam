@@ -569,7 +569,16 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                                 </div>
                               ))
                             ) : (
-                              <div className="p-2.5 text-xs leading-relaxed text-[var(--u-ink)]">
+                              <div
+                                style={{
+                                  padding: '11px 12px',
+                                  fontFamily: '"Instrument Serif", Georgia, "Times New Roman", serif',
+                                  fontStyle: 'italic',
+                                  fontSize: '18px',
+                                  lineHeight: 1.35,
+                                  color: 'var(--u-ink)',
+                                }}
+                              >
                                 &ldquo;Thank you for extending the offer. Based on three years cutting checkout API latency by 38%, I am targeting 24 LPA base and ready to sign this week.&rdquo;
                               </div>
                             )}

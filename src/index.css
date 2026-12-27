@@ -447,6 +447,14 @@
 }
 .text-balance { text-wrap: balance; }
 
+.fm-app .fm-quote-serif {
+  font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.38;
+}
+
 :where(.fm-sarvam-attr) {
   display: inline-flex;
   align-items: center;
