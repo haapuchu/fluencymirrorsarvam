@@ -635,7 +635,7 @@ export function FluencyMirror({
       active: true,
       preparing: false,
       phase: 'raw',
-      notice: `Phase A · Raw attempt (switching at ${switchAt}s -> Cloned Self)`,
+      notice: `Phase A · Raw attempt (switching at ${switchAt}s → Cloned Self)`,
     });
 
     if (audioRef.current) {
@@ -987,14 +987,14 @@ export function FluencyMirror({
 
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto sm:shrink-0">
           <button type="button" onClick={onBackToSetup} className="btn btn-ghost btn-sm justify-center min-h-[38px] sm:min-h-0">
-            &lt;- Back to Drills
+            ← Back to Drills
           </button>
           <button type="button" onClick={onRetrySameAttempt} className="btn btn-ghost btn-sm justify-center min-h-[38px] sm:min-h-0">
             Re-record
           </button>
           {defenseMode && onReturnFromDefense && (
             <button type="button" onClick={onReturnFromDefense} className="btn btn-primary btn-sm col-span-2 sm:col-span-1 w-full sm:w-auto justify-center min-h-[40px] sm:min-h-0">
-              &lt;- Back to Drill Mirror
+              ← Back to Drill Mirror
             </button>
           )}
           {!defenseMode && attemptNumber === 1 && onRunSampleRespeak && (
@@ -1004,7 +1004,7 @@ export function FluencyMirror({
           )}
           {!defenseMode && attemptNumber === 1 && (
             <button type="button" onClick={onStartRespeak} className="btn btn-primary btn-sm col-span-2 sm:col-span-1 w-full sm:w-auto justify-center min-h-[40px] sm:min-h-0">
-              Practice Tightened Version -&gt;
+              Practice Tightened Version →
             </button>
           )}
         </div>
@@ -1311,7 +1311,7 @@ export function FluencyMirror({
                         ? 'Preparing A/B…'
                         : abState.active
                           ? `Stop A/B (${abState.phase === 'raw' ? 'Raw' : 'Crisp'})`
-                          : 'Compare: Raw -> Cloned'}
+                          : 'Compare: Raw → Cloned'}
                     </button>
                   )}
                   <button
@@ -1351,41 +1351,63 @@ export function FluencyMirror({
                 </div>
               )}
 
-              {/* Proportionally scaled green waveform aligned beneath Track 1 */}
+              {/* Proportionally scaled green waveform aligned edge-to-edge beneath Track 1 */}
               <div className={`w-full rounded-xl bg-emerald-50/40 border p-2 sm:p-2.5 transition-all ${
                 abState.phase === 'crisp' ? 'border-emerald-500 ring-2 ring-emerald-500/20' : 'border-emerald-200/80'
               }`}>
-                <div
-                  role={cloneState.audioUrl ? 'slider' : undefined}
-                  tabIndex={cloneState.audioUrl ? 0 : undefined}
-                  aria-label="Tightened crisp self playback timeline"
-                  onClick={handleCrispTrackClick}
-                  style={{ width: `${crispWidthPct}%` }}
-                  className={`relative h-11 rounded-lg bg-white border border-emerald-200 px-2.5 py-1.5 flex items-center justify-between gap-[2px] ${
-                    cloneState.audioUrl ? 'cursor-pointer' : ''
-                  }`}
-                >
-                  {crispBars.map((amp, idx) => {
-                    const pct = ((idx + 0.5) / crispBars.length) * 100;
-                    const played = cloneState.audioUrl && pct <= crispProgressPct;
-                    return (
-                      <span
-                        key={idx}
-                        style={{ height: `${Math.round(amp * 100)}%` }}
-                        className={`flex-1 max-w-[4px] rounded-full transition-colors ${
-                          played ? 'bg-emerald-600' : 'bg-emerald-400/75'
+                {(() => {
+                  const showSavedTail = timeSavedSec > 0 && crispWidthPct <= 88;
+                  return (
+                    <div className="w-full flex items-center gap-2">
+                      <div
+                        role={cloneState.audioUrl ? 'slider' : undefined}
+                        tabIndex={cloneState.audioUrl ? 0 : undefined}
+                        aria-label="Tightened crisp self playback timeline"
+                        onClick={handleCrispTrackClick}
+                        style={{ width: showSavedTail ? `${crispWidthPct}%` : '100%' }}
+                        className={`relative shrink-0 h-11 rounded-lg bg-white border border-emerald-200 px-2.5 py-1.5 flex items-center justify-between gap-[2px] ${
+                          cloneState.audioUrl ? 'cursor-pointer' : ''
                         }`}
-                      />
-                    );
-                  })}
+                      >
+                        {crispBars.map((amp, idx) => {
+                          const pct = ((idx + 0.5) / crispBars.length) * 100;
+                          const played = cloneState.audioUrl && pct <= crispProgressPct;
+                          return (
+                            <span
+                              key={idx}
+                              style={{ height: `${Math.round(amp * 100)}%` }}
+                              className={`flex-1 max-w-[4px] rounded-full transition-colors ${
+                                played ? 'bg-emerald-600' : 'bg-emerald-400/75'
+                              }`}
+                            />
+                          );
+                        })}
 
-                  {cloneState.audioUrl && (
-                    <div
-                      style={{ left: `${crispProgressPct}%` }}
-                      className="absolute inset-y-1 w-[2px] -translate-x-1/2 bg-emerald-950 pointer-events-none"
-                    />
-                  )}
-                </div>
+                        {cloneState.audioUrl && (
+                          <div
+                            style={{ left: `${crispProgressPct}%` }}
+                            className="absolute inset-y-1 w-[2px] -translate-x-1/2 bg-emerald-950 pointer-events-none"
+                          />
+                        )}
+                      </div>
+
+                      {showSavedTail && (
+                        <div
+                          aria-label={`${timeSavedSec} seconds cut from Track 1`}
+                          style={{
+                            backgroundImage:
+                              'repeating-linear-gradient(-45deg, rgba(16,185,129,0.06), rgba(16,185,129,0.06) 6px, transparent 6px, transparent 12px)',
+                          }}
+                          className="flex-1 min-w-0 h-11 rounded-lg border border-dashed border-emerald-300/90 flex items-center justify-center px-2"
+                        >
+                          <span className="text-[11px] font-medium tabular-nums text-emerald-800 whitespace-nowrap truncate">
+                            −{timeSavedSec}s saved
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 <p className="mt-2 text-[17px] text-slate-900 fm-quote-serif line-clamp-2">
                   &ldquo;{analysis.tightenedScript}&rdquo;
@@ -1524,7 +1546,7 @@ export function FluencyMirror({
                           {translationState.result.model}
                         </span>
                         <span className="text-slate-600 font-mono">
-                          {translationState.result.sourceLanguageCode} -&gt; {translationState.result.targetLanguageCode}
+                          {translationState.result.sourceLanguageCode} → {translationState.result.targetLanguageCode}
                         </span>
                         {translationState.model && (
                           <span className="badge badge-success">
@@ -1705,7 +1727,7 @@ export function FluencyMirror({
                         </span>
                         <span className="text-xs font-medium text-slate-900 truncate">
                           {ev.word}
-                          {ev.suggestion && <span className="text-slate-500 font-normal"> -&gt; {ev.suggestion}</span>}
+                          {ev.suggestion && <span className="text-slate-500 font-normal"> → {ev.suggestion}</span>}
                         </span>
                       </div>
                       <span className="text-[11px] font-medium text-blue-600 shrink-0">Replay 3s</span>
@@ -2112,7 +2134,7 @@ export function FluencyMirror({
                       className="btn btn-ghost btn-sm w-full justify-between bg-white border border-slate-200 hover:border-slate-900 hover:text-slate-900"
                     >
                       <span>20s Live Defense</span>
-                      <span>-&gt;</span>
+                      <span>→</span>
                     </button>
                   )}
                 </div>
@@ -2163,7 +2185,7 @@ export function FluencyMirror({
               </button>
               {onReturnFromDefense && (
                 <button type="button" onClick={onReturnFromDefense} className="btn btn-primary btn-sm">
-                  &lt;- Return to Original Drill Mirror
+                  ← Return to Original Drill Mirror
                 </button>
               )}
             </div>
@@ -2182,7 +2204,7 @@ export function FluencyMirror({
                 onClick={onBackToSetup}
                 className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-slate-800 text-slate-200 text-xs sm:text-sm font-medium hover:bg-slate-700 hover:text-white transition-colors"
               >
-                &lt;- Back to Drills
+                ← Back to Drills
               </button>
               {onRunSampleRespeak && (
                 <button
@@ -2212,7 +2234,7 @@ export function FluencyMirror({
                 Re-record Attempt 2
               </button>
               <button type="button" onClick={onBackToSetup} className="btn btn-primary btn-sm">
-                &lt;- Back to Practice Drills
+                ← Back to Practice Drills
               </button>
             </div>
           </div>

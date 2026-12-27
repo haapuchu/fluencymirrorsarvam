@@ -1447,7 +1447,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
                     onClick={() => beginCapture(1)}
                     className="btn btn-primary btn-sm"
                   >
-                    Begin 30s Warm-Up Now -&gt;
+                    Begin 30s Warm-Up Now →
                   </button>
                 </div>
               </div>
@@ -1596,7 +1596,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
                       onClick={() => setInDefenseMode(false)}
                       className="btn btn-primary btn-sm shrink-0"
                     >
-                      &lt;- Return to Original Drill Mirror
+                      ← Return to Original Drill Mirror
                     </button>
                   </div>
                 ) : (

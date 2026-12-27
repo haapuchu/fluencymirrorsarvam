@@ -221,7 +221,7 @@ export function BlindCapture({
           disabled={analyzing || status === 'finalizing'}
           className="btn btn-ghost"
         >
-          {isDefense ? 'Cancel -> Back to Mirror' : 'Cancel'}
+          {isDefense ? 'Cancel → Back to Mirror' : 'Cancel'}
         </button>
       </div>
     </div>

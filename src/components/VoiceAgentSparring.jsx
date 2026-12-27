@@ -608,7 +608,7 @@ export function VoiceAgentSparring({
               }}
               className="btn btn-ghost btn-sm bg-white border border-slate-200 hover:border-slate-900"
             >
-              &lt;- Return to {originStep === 'setup' ? 'Practice Drills' : 'Diagnostic Mirror'}
+              ← Return to {originStep === 'setup' ? 'Practice Drills' : 'Diagnostic Mirror'}
             </button>
           </div>
         </div>
@@ -790,7 +790,7 @@ export function VoiceAgentSparring({
                   onClick={handleStopAndSendMicTurn}
                   className="btn btn-primary btn-lg w-full sm:flex-1 justify-center"
                 >
-                  Stop &amp; Send Turn -&gt;
+                  Stop &amp; Send Turn →
                 </button>
                 <button
                   type="button"
@@ -831,7 +831,7 @@ export function VoiceAgentSparring({
               disabled={!textDraft.trim() || starting || submitting || recording}
               className="btn btn-ghost btn-sm bg-white border border-slate-200 hover:border-slate-900 shrink-0"
             >
-              Send Text Turn -&gt;
+              Send Text Turn →
             </button>
           </form>
         </div>

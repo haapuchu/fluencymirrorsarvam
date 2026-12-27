@@ -392,7 +392,7 @@ export function DashboardPage({ onNavigate }) {
                 </button>
               )}
               <button type="button" onClick={() => onNavigate('/app?warmup=1')} className="btn btn-primary btn-sm">
-                Start 60-Second Daily Warm-Up -&gt;
+                Start 60-Second Daily Warm-Up →
               </button>
               <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200 text-[11px]">
                 <SarvamAttribution tone="dark" prefix="Scored by" size={11} prefixClassName="text-[11px] text-slate-600" />
@@ -576,10 +576,10 @@ export function DashboardPage({ onNavigate }) {
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="badge badge-neutral">
-                      TTP: {s.attempt1?.timeToPointSec}s -&gt; {s.attempt2?.timeToPointSec ?? s.attempt1?.timeToPointSec}s
+                      TTP: {s.attempt1?.timeToPointSec}s → {s.attempt2?.timeToPointSec ?? s.attempt1?.timeToPointSec}s
                     </span>
                     <span className="badge badge-success">
-                      Prism: {s.attempt1?.prismScore} -&gt; {s.attempt2?.prismScore ?? s.attempt1?.prismScore}
+                      Prism: {s.attempt1?.prismScore} → {s.attempt2?.prismScore ?? s.attempt1?.prismScore}
                     </span>
                     <button
                       type="button"
@@ -601,7 +601,7 @@ export function DashboardPage({ onNavigate }) {
                         onClick={() => onNavigate(`/app?scenario=${encodeURIComponent(s.scenarioId)}`)}
                         className="text-[11px] font-medium text-slate-600 hover:text-slate-950 px-1.5 py-0.5 rounded hover:bg-slate-100"
                       >
-                        Re-drill -&gt;
+                        Re-drill →
                       </button>
                     )}
                   </div>

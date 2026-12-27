@@ -535,7 +535,7 @@ export function ApiKeyPanel({
             onClick={() => setDictOpen((v) => !v)}
             className="text-blue-700 hover:text-blue-900 font-semibold"
           >
-            {dictOpen ? 'Hide Jargon Rules' : 'Customize Jargon & Sync ->'}
+            {dictOpen ? 'Hide Jargon Rules' : 'Customize Jargon & Sync →'}
           </button>
         </div>
 
@@ -560,7 +560,7 @@ export function ApiKeyPanel({
                     >
                       <span>{term}</span>
                     </button>
-                    <span className="text-slate-500">-&gt;</span>
+                    <span className="text-slate-500">→</span>
                     <span className="font-mono text-blue-700">{spoken}</span>
                     <button
                       type="button"
@@ -667,7 +667,7 @@ export function ApiKeyPanel({
                     onClick={() => handlePreviewVoice('ab')}
                     className="btn btn-ghost btn-sm bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100"
                   >
-                    {dictTestState.loading && dictTestState.mode === 'ab' ? 'Comparing…' : 'Compare A/B: Off -> On'}
+                    {dictTestState.loading && dictTestState.mode === 'ab' ? 'Comparing…' : 'Compare A/B: Off → On'}
                   </button>
                   <button
                     type="button"

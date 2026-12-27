@@ -253,7 +253,7 @@ export function LabelSlideButton({
           aria-hidden="true"
           className={`inline-block transition-transform duration-200 ${disabled ? '' : arrowDir}`}
         >
-          {arrow}
+          {arrow === '->' ? '→' : arrow === '<-' ? '←' : arrow}
         </span>
       )}
     </button>

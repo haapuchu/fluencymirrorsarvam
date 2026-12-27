@@ -204,9 +204,9 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
     `Trained spoken clarity in 90 seconds on Fluency Mirror (Powered by @SarvamAI):`,
     `${tier.tierCode} · ${tier.tierLabel} (${effectiveCard.streakDays}-day streak)`,
     `Scenario: ${effectiveCard.scenarioTitle}`,
-    `Time-to-Point: ${a1.timeToPointSec}s -> ${a2.timeToPointSec}s (${ttpDelta}s)`,
-    `Crutches/min: ${a1.crutchesPerMin} -> ${a2.crutchesPerMin} (${cpmDelta})`,
-    `Sarvam Prism Clarity: ${a1.prismScore}/100 -> ${a2.prismScore}/100 (${prismDelta >= 0 ? '+' : ''}${prismDelta} pts)`,
+    `Time-to-Point: ${a1.timeToPointSec}s → ${a2.timeToPointSec}s (${ttpDelta}s)`,
+    `Crutches/min: ${a1.crutchesPerMin} → ${a2.crutchesPerMin} (${cpmDelta})`,
+    `Sarvam Prism Clarity: ${a1.prismScore}/100 → ${a2.prismScore}/100 (${prismDelta >= 0 ? '+' : ''}${prismDelta} pts)`,
     `Built with Saaras v4, Instant Voice Cloning, Sarvam 105B, Sarvam Prism & Sarvam's latest TTS model.`,
     `#SarvamYearEndHackathon @SarvamForDevs`,
   ].join('\n');

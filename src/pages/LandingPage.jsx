@@ -564,7 +564,7 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                                     {ev.tag}
                                   </span>
                                   <span className="fm-ev-copy">
-                                    <strong>{ev.label}</strong> <span>-&gt; {ev.fix}</span>
+                                    <strong>{ev.label}</strong> <span>→ {ev.fix}</span>
                                   </span>
                                 </div>
                               ))

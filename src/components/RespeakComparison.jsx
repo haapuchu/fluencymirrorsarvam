@@ -86,7 +86,7 @@ export function RespeakComparison({ attempt1, attempt2, onCreateShareCard }) {
         <div className="flex items-center gap-2">
           <span className="badge bg-slate-900 text-white">Re-Speak Delta</span>
           <span className="text-xs sm:text-sm font-semibold text-slate-900">
-            Attempt 1 -&gt; Attempt 2
+            Attempt 1 → Attempt 2
           </span>
         </div>
         {onCreateShareCard && (
@@ -110,7 +110,7 @@ export function RespeakComparison({ attempt1, attempt2, onCreateShareCard }) {
             <div className="metric-label !mb-0 sm:!mb-1 shrink-0">{m.label}</div>
             <div className="text-xs sm:text-sm text-slate-500 tabular-nums shrink-0">
               <span className="font-mono tabular-nums">{m.before}</span>
-              <span className="mx-1 sm:mx-1.5 text-slate-500">-&gt;</span>
+              <span className="mx-1 sm:mx-1.5 text-slate-500">→</span>
               <span className="font-mono tabular-nums text-sm sm:text-base font-bold text-slate-900">
                 <RollingCounter
                   value={m.afterVal}
@@ -142,7 +142,7 @@ export function RespeakComparison({ attempt1, attempt2, onCreateShareCard }) {
               >
                 <span className="text-slate-500">{d.label}:</span>
                 <span className="font-mono tabular-nums text-slate-600">{d.v1.toFixed(1)}</span>
-                <span className="text-slate-500">-&gt;</span>
+                <span className="text-slate-500">→</span>
                 <span className="font-mono tabular-nums font-semibold text-slate-950">
                   <RollingCounter value={d.v2} decimals={1} duration={640} />
                 </span>
@@ -157,7 +157,7 @@ export function RespeakComparison({ attempt1, attempt2, onCreateShareCard }) {
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-slate-200/90">
             <span className="text-slate-500">Recovery:</span>
             <span className="text-slate-600">{rec1 ? 'Yes' : 'Stalled'}</span>
-            <span className="text-slate-500">-&gt;</span>
+            <span className="text-slate-500">→</span>
             <span className={`font-semibold ${rec2 ? 'text-emerald-700' : 'text-amber-700'}`}>
               {rec2 ? 'Recovered' : 'Needs Cue'}
             </span>

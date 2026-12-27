@@ -203,10 +203,13 @@ Target Role / Context (${jobUrl || 'not provided'}):
 ${jobText.slice(0, 3000)}
 """
 
+Rules for dictionaryContext:
+- Return up to 50 distinct domain terms, acronyms, names, tools, or metrics copied verbatim from the document or role brief (each under 64 characters). Never return placeholder instructions.
+
 Return JSON:
 {
   "summary": "1 concise sentence summarizing domain and core strengths",
-  "dictionaryContext": ["up", "to", "50", "keyterms", "under 64 chars each"],
+  "dictionaryContext": [],
   "customQuestions": [
     {
       "id": "tailored-1",
@@ -234,9 +237,14 @@ Return JSON:
     }
 
     const fallback = extractLocalResumeContext({ resumeText, jobText, jobUrl });
-    const dictionaryContext = Array.isArray(parsed.dictionaryContext) && parsed.dictionaryContext.length
-      ? parsed.dictionaryContext.map((s) => String(s).trim().slice(0, 64)).filter(Boolean).slice(0, 50)
-      : fallback.dictionaryContext;
+    const placeholderTerms = new Set(['up', 'to', '50', 'keyterms', 'under 64 chars each', 'keyterm', 'term']);
+    const cleanedDict = Array.isArray(parsed.dictionaryContext)
+      ? parsed.dictionaryContext
+          .map((s) => String(s).trim().slice(0, 64))
+          .filter((s) => s && !placeholderTerms.has(s.toLowerCase()))
+          .slice(0, 50)
+      : [];
+    const dictionaryContext = cleanedDict.length >= 2 ? cleanedDict : fallback.dictionaryContext;
 
     const customQuestions = parsed.customQuestions.slice(0, 3).map((q, idx) => ({
       id: String(q.id || `tailored-${idx + 1}`),

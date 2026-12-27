@@ -283,7 +283,7 @@ export function ScenariosPage({
               onClick={() => handleSubmitCustom(true)}
               className="btn btn-primary btn-sm disabled:opacity-40"
             >
-              Create &amp; Practice in Studio -&gt;
+              Create &amp; Practice in Studio →
             </button>
           </div>
         </section>
@@ -464,7 +464,7 @@ export function ScenariosPage({
                     onClick={() => onLaunchScenario(item, { runSample: false })}
                     className="btn btn-primary btn-sm flex-1 justify-center"
                   >
-                    Practice Drill -&gt;
+                    Practice Drill →
                   </button>
                   <button
                     type="button"

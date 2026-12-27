@@ -195,7 +195,7 @@ export function ScenarioSetup({
                     onClick={onOpenScenarios}
                     className="text-xs font-medium text-blue-600 hover:text-blue-800 shrink-0 underline underline-offset-2"
                   >
-                    Full Directory -&gt;
+                    Full Directory →
                   </button>
                 )}
               </div>
@@ -288,7 +288,7 @@ export function ScenarioSetup({
                     onClick={() => handleSaveCustom(true)}
                     className="btn btn-primary btn-sm disabled:opacity-40"
                   >
-                    Add &amp; Start Speaking -&gt;
+                    Add &amp; Start Speaking →
                   </button>
                 </div>
               </div>
@@ -598,7 +598,7 @@ export function ScenarioSetup({
                   <SarvamLogomark tone="light" size={12} />
                   <span>Or spar 3 live rounds directly with Sarvam Voice Agent</span>
                 </span>
-                <span className="text-emerald-300 font-semibold shrink-0">Start Voice Agent -&gt;</span>
+                <span className="text-emerald-300 font-semibold shrink-0">Start Voice Agent →</span>
               </button>
             )}
           </div>
