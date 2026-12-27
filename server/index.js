@@ -570,9 +570,53 @@ export function createApp() {
   });
 
   if (fs.existsSync(distDir)) {
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+    const PUBLIC_ORIGIN = 'https://fluencymirrorsarvam.onrender.com';
+    const indexHtmlPath = path.join(distDir, 'index.html');
+    const baseIndexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
+    const ROUTE_META = {
+      '/app': {
+        title: 'Practice Studio · Fluency Mirror',
+        desc: 'Run a 90-second Blind Capture drill, hear your own voice cleaned up, and spar live with a Sarvam Voice Agent.',
+      },
+      '/scenarios': {
+        title: 'Drills & Document AI · Fluency Mirror',
+        desc: 'Pick everyday or career speaking drills, or upload a resume PDF or photo to seed custom Sarvam keyterms.',
+      },
+      '/dashboard': {
+        title: 'Progress Tracker · Fluency Mirror',
+        desc: 'Track your daily speaking streak, recurring filler crutches, Time-to-Point trend, and Sarvam Prism clarity scores.',
+      },
+      '/share': {
+        title: 'Progress Delta Card · Fluency Mirror',
+        desc: 'Before-and-after spoken clarity card with acoustic waveform contrast and calibrated Sarvam Prism scores.',
+      },
+    };
+    const escAttr = (val) => String(val).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    const renderRouteHtml = (reqPath) => {
+      const normalized = reqPath === '/' ? '/' : reqPath.replace(/\/+$/, '');
+      const key = Object.keys(ROUTE_META).find(
+        (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`)
+      );
+      if (!key) return baseIndexHtml;
+      const { title, desc } = ROUTE_META[key];
+      const canonical = `${PUBLIC_ORIGIN}${normalized}`;
+      return baseIndexHtml
+        .replace(/<title>[\s\S]*?<\/title>/, `<title>${escAttr(title)}</title>`)
+        .replace(/<meta name="description"\s+content="[^"]*"\s*\/>/, `<meta name="description" content="${escAttr(desc)}" />`)
+        .replace(/<link rel="canonical" href="[^"]*"\s*\/>/, `<link rel="canonical" href="${escAttr(canonical)}" />`)
+        .replace(/<meta property="og:url" content="[^"]*"\s*\/>/, `<meta property="og:url" content="${escAttr(canonical)}" />`)
+        .replace(/<meta property="og:title" content="[^"]*"\s*\/>/, `<meta property="og:title" content="${escAttr(title)}" />`)
+        .replace(/<meta property="og:description"\s+content="[^"]*"\s*\/>/, `<meta property="og:description" content="${escAttr(desc)}" />`)
+        .replace(/<meta name="twitter:title" content="[^"]*"\s*\/>/, `<meta name="twitter:title" content="${escAttr(title)}" />`)
+        .replace(/<meta name="twitter:description"\s+content="[^"]*"\s*\/>/, `<meta name="twitter:description" content="${escAttr(desc)}" />`);
+    };
+
+    app.use('/assets', express.static(path.join(distDir, 'assets'), { maxAge: '1d' }));
+    app.use(express.static(distDir, { index: false }));
+    app.get('*', (req, res) => {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.send(renderRouteHtml(req.path));
     });
   } else {
     app.get('/', (_req, res) => {
