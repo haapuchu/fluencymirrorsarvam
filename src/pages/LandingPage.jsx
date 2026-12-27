@@ -4,6 +4,122 @@ import { createTimeline, spring, stagger, svg as animeSvg } from 'animejs';
 import { base64ToBlobUrl, buildSampleCadenceWav } from '../audio/wavUtils.js';
 import { getSarvamHeaders, loadSettings } from '../lib/storage.js';
 import { SarvamAttribution, SarvamLogomark, SarvamMotif, SarvamWordmark } from '../components/SarvamBrand.jsx';
+import Coverflowgallery from '../components/originkit/ui/coverflowgallery';
+
+const SHOWCASE_SLIDES = [
+  {
+    id: 'mirror',
+    shortLabel: 'Acoustic Mirror',
+    title: 'Stacked Acoustic Mirror & Own-Voice Clone',
+    sarvamProducts: ['Saaras v4', 'Instant Voice Cloning', 'Mayura Translate'],
+    caption:
+      'Every filler word (basically, matlab, toh) and >1.2s silence freeze is pinned directly to your audio waveform for 3-second stumble replay. Track 2 plays a tighter take in your own cloned voice alongside a dashed saved-time lane.',
+    href: '/app?sample=1',
+    cta: 'Try a sample mirror',
+    image: {
+      src: '/assets/showcase/acoustic-mirror.jpg',
+      alt: 'Fluency Mirror stacked acoustic waveform showing pinned fillers, silence freezes, and Track 2 own-voice clone with -6s saved lane',
+    },
+  },
+  {
+    id: 'voice-agent',
+    shortLabel: 'Voice Agent',
+    title: 'Live 3-Turn Voice Agent Sparring',
+    sarvamProducts: ['Saaras v4 Streaming', 'Sarvam 105B', "Sarvam's Latest TTS", 'Sarvam Prism'],
+    caption:
+      'Hold a spoken back-and-forth under pressure. The counterpart interrupts, probes your exact claims, replies aloud with Sarvam\'s latest TTS model, and scores each round using your active Pronunciation Dictionary.',
+    href: '/app',
+    cta: 'Open Voice Agent',
+    image: {
+      src: '/assets/showcase/voice-agent.jpg',
+      alt: 'Live 3-turn Voice Agent sparring interface with Mirror Orb, active Sarvam models, and counterpart rebuttal cue',
+    },
+  },
+  {
+    id: 'document-ai',
+    shortLabel: 'Document AI',
+    title: 'Document AI & Tailored Drill Sync',
+    sarvamProducts: ['Document AI', 'Sarvam 105B', 'Saaras v4'],
+    caption:
+      'Drop a resume PDF, pitch deck, or photo of handwritten notes. Sarvam Document AI reads your material, arms up to 50 custom Saaras keyterms so acronyms transcribe cleanly, and builds 3 tailored speaking drills.',
+    href: '/scenarios',
+    cta: 'Upload a document',
+    image: {
+      src: '/assets/showcase/document-ai.jpg',
+      alt: 'Fluency Mirror Document AI & Context Sync showing uploaded PDF extraction generating 3 custom speaking drills',
+    },
+  },
+  {
+    id: 'dictate',
+    shortLabel: 'Dictate & V2',
+    title: 'Dictate Bullet Notes, Second Opinion & Transcript Contrast',
+    sarvamProducts: ['Sarvam Dictate', 'Token Factory V2', 'Saaras v4'],
+    caption:
+      'Convert raw speech into clean Markdown notes with Sarvam Dictate, cross-check coaching with open-weight models on Token Factory (Gemma 4, Qwen 3.8 27B, GLM 5.3 Flash), and compare raw vs. cleaned transcripts side by side.',
+    href: '/app?sample=1',
+    cta: 'Inspect coaching tools',
+    image: {
+      src: '/assets/showcase/dictate-token-factory.jpg',
+      alt: 'Sarvam Dictate clean bullet notes, Token Factory open-weight critique selector, follow-up probes, and raw vs cleaned transcripts',
+    },
+  },
+  {
+    id: 'delta-card',
+    shortLabel: 'Delta Card',
+    title: 'Strava-Style Before & After Delta Card',
+    sarvamProducts: ['Sarvam Prism', 'Saaras v4', 'Instant Voice Cloning'],
+    caption:
+      'Export a crisp 2× PNG summary card in Wide, Square, or Story format (Noir, Ivory Paper, or Clear Overlay) with waveform traces, preamble timing ruler, 7-day habit dots, QR code, and portable share links.',
+    href: '/share/demo',
+    cta: 'Open Sample Card',
+    image: {
+      src: '/assets/showcase/share-card.jpg',
+      alt: 'Noir edition Fluency Mirror Before and After Delta Card showing Prism jump from 46 to 91 and acoustic cadence trace',
+    },
+  },
+  {
+    id: 'overlay',
+    shortLabel: 'Photo Overlay',
+    title: 'Transparent Photo Overlay With Custom Scrim',
+    sarvamProducts: ['Sarvam Prism', 'Shareable Artifact'],
+    caption:
+      'Preview Clear Overlay over real photography or upload your own backdrop with a 25%–80% matte scrim. Exported transparent PNGs keep drop shadows strictly on text so bars and hairlines stay print-sharp.',
+    href: '/share/demo',
+    cta: 'Try Clear Overlay',
+    image: {
+      src: '/assets/showcase/overlay-backdrop.jpg',
+      alt: 'Transparent Fluency Mirror clarity card layered cleanly over a desk photograph with crisp white typography',
+    },
+  },
+  {
+    id: 'dashboard',
+    shortLabel: 'Progress',
+    title: 'Daily Streaks, Trend Charts & Crutch Memory',
+    sarvamProducts: ['Sarvam Prism', 'Sarvam Dictate', 'IndexedDB'],
+    caption:
+      'Track your daily Upskill habit with a 7-day cadence strip, watch Time-to-Point, Crutches/Min, and Prism Clarity trends across sessions, and reopen any drill\'s Share Card or Markdown notes in one click.',
+    href: '/dashboard',
+    cta: 'View Progress Tracker',
+    image: {
+      src: '/assets/showcase/progress-dashboard.jpg',
+      alt: 'Progress dashboard showing 7-day cadence strip, trend line charts, recurring crutch heatmap, and recent sessions',
+    },
+  },
+  {
+    id: 'engine',
+    shortLabel: 'Engine & Whisper',
+    title: 'Single-Key Full Stack & Hostel Whisper Mode',
+    sarvamProducts: ['Single Indus Key', 'Pronunciation Dict', '11+ Languages'],
+    caption:
+      'One unified SARVAM_API_KEY powers every endpoint across 11+ Indian language presets, live Cut Me Off interruptions, WebSocket streaming STT, 3.2× Hostel Whisper mic boost, and Pronunciation Dictionary A/B voice previews.',
+    href: '/app?settings=1',
+    cta: 'Open Engine Settings',
+    image: {
+      src: '/assets/showcase/engine-settings.jpg',
+      alt: 'Sarvam Engine & Capture Settings panel showing single Indus key, language selector, Whisper Mode, streaming STT, and Pronunciation Dictionary',
+    },
+  },
+];
 
 const HERO_DIAGNOSTIC_EVENTS = [
   { id: 'h-1', sec: '1.5s', kind: 'filler', tag: 'Filler', label: 'actually', fix: 'lead cleanly' },
@@ -66,7 +182,43 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
   const [activeHeroEvent, setActiveHeroEvent] = useState(null);
   const [teaserMode, setTeaserMode] = useState('before'); // before | crisp
   const [playingTeaser, setPlayingTeaser] = useState(false);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [slideDir, setSlideDir] = useState(1);
+  const activeSlideRef = useRef(0);
+  const selectSlide = (nextRaw) => {
+    const n = SHOWCASE_SLIDES.length;
+    const prev = activeSlideRef.current;
+    const next = ((nextRaw % n) + n) % n;
+    if (next === prev) return;
+    let diff = next - prev;
+    if (diff > n / 2) diff -= n;
+    if (diff < -n / 2) diff += n;
+    activeSlideRef.current = next;
+    setSlideDir(diff >= 0 ? 1 : -1);
+    setActiveSlide(next);
+  };
+  const [stageDims, setStageDims] = useState(() => {
+    const w = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    if (w < 520) return { cardWidth: 310, cardHeight: 194, gap: 6 };
+    if (w < 768) return { cardWidth: 440, cardHeight: 275, gap: 8 };
+    if (w < 1100) return { cardWidth: 520, cardHeight: 325, gap: 10 };
+    return { cardWidth: 600, cardHeight: 375, gap: 12 };
+  });
   const audioRef = useRef(null);
+
+  useEffect(() => {
+    const onResize = () => {
+      const w = window.innerWidth;
+      if (w < 520) setStageDims({ cardWidth: 310, cardHeight: 194, gap: 6 });
+      else if (w < 768) setStageDims({ cardWidth: 440, cardHeight: 275, gap: 8 });
+      else if (w < 1100) setStageDims({ cardWidth: 520, cardHeight: 325, gap: 10 });
+      else setStageDims({ cardWidth: 600, cardHeight: 375, gap: 12 });
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const currentShowcase = SHOWCASE_SLIDES[activeSlide] || SHOWCASE_SLIDES[0];
 
   useEffect(() => {
     let active = true;
@@ -401,6 +553,7 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                 </div>
               </div>
             </div>
+            <div className="nav__item"><a className="nav__link" href="#showcase">Screens</a></div>
             <div className="nav__item"><a className="nav__link" href="#statement">Why Voice</a></div>
             <div className="nav__item"><a className="nav__link" href="#features">Sarvam Stack</a></div>
             <div className="nav__item"><a className="nav__link" href="/scenarios" onClick={handleNav('/scenarios')}>Scenarios</a></div>
@@ -637,6 +790,125 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
 
             <div className="panel fill" style={{ marginTop: '28px', borderRadius: 'var(--r-lg)' }}>
               <div className="dg" data-diagram={DIAGRAM_SPEC} data-icon-base="/assets/icons" data-dg-phone="loop" />
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 2B: WORKING PRODUCT SHOWCASE (ORIGINKIT COVERFLOW GALLERY) */}
+        <section className="section fm-showcase-sec" id="showcase" aria-labelledby="showcase-h">
+          <div className="wrap fm-showcase-wrap">
+            <div className="fm-showcase-head">
+              <div>
+                <h2 id="showcase-h">Inside the working app.</h2>
+                <p className="fm-showcase-sub">
+                  Eight real screens powered by Sarvam AI. Click any card or use arrow keys to explore.
+                </p>
+              </div>
+              <div className="fm-showcase-arrows">
+                <span className="fm-showcase-idx">
+                  {String(activeSlide + 1).padStart(2, '0')} / {String(SHOWCASE_SLIDES.length).padStart(2, '0')}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Previous screenshot"
+                  className="fm-showcase-navbtn"
+                  onClick={() => selectSlide(activeSlide - 1)}
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next screenshot"
+                  className="fm-showcase-navbtn"
+                  onClick={() => selectSlide(activeSlide + 1)}
+                >
+                  →
+                </button>
+              </div>
+            </div>
+
+            <div className="fm-showcase-frame">
+              <div className="fm-showcase-stage" role="region" aria-label="Interactive product screenshot gallery">
+                <Coverflowgallery
+                  slides={SHOWCASE_SLIDES.map((s) => ({ image: s.image, title: s.title }))}
+                  cardWidth={stageDims.cardWidth}
+                  cardHeight={stageDims.cardHeight}
+                  radius={1.4}
+                  tilt={16}
+                  sideTilt={0}
+                  gap={stageDims.gap}
+                  opacity={82}
+                  showTitle={false}
+                  autoplay={false}
+                  transition={{
+                    type: 'tween',
+                    duration: 0.6,
+                    ease: [0.38, 0, 0.2, 1],
+                  }}
+                  cardBackgroundColor="#f8fafc"
+                  cardBoxShadow="0 30px 70px -22px rgba(15, 23, 42, 0.30), 0 10px 24px -10px rgba(37, 99, 235, 0.14)"
+                  cardBorder="1px solid rgba(15, 23, 42, 0.08)"
+                  dimColor="#e2ebf4"
+                  activeIndex={activeSlide}
+                  onActiveChange={selectSlide}
+                />
+                <div className="fm-showcase-rail" aria-hidden="true">
+                  <div
+                    className="fm-showcase-rail__bar"
+                    style={{
+                      width: `${100 / SHOWCASE_SLIDES.length}%`,
+                      transform: `translateX(${activeSlide * 100}%)`,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="fm-showcase-caption" aria-live="polite">
+                <div
+                  key={activeSlide}
+                  className={`fm-showcase-caption__body ${slideDir >= 0 ? 'fm-cap-next' : 'fm-cap-prev'}`}
+                >
+                  <div className="fm-showcase-caption__text">
+                    <div className="fm-showcase-badges">
+                      {currentShowcase.sarvamProducts.map((prod, bi) => (
+                        <span
+                          key={prod}
+                          className="fm-showcase-badge"
+                          style={{ animationDelay: `${bi * 38}ms` }}
+                        >
+                          {prod}
+                        </span>
+                      ))}
+                    </div>
+                    <h3 className="fm-showcase-title">{currentShowcase.title}</h3>
+                    <p className="fm-showcase-desc">{currentShowcase.caption}</p>
+                  </div>
+                  <a
+                    className="btn btn--primary fm-showcase-cta"
+                    href={currentShowcase.href}
+                    onClick={handleNav(currentShowcase.href)}
+                  >
+                    {currentShowcase.cta}
+                    <ArrowGlyph />
+                  </a>
+                </div>
+
+                <div className="fm-showcase-chips" role="tablist" aria-label="Jump to product feature screenshot">
+                  {SHOWCASE_SLIDES.map((s, idx) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={idx === activeSlide}
+                      className={`fm-showcase-chip${idx === activeSlide ? ' is-active' : ''}`}
+                      onClick={() => selectSlide(idx)}
+                    >
+                      <span className="fm-showcase-chip__num">{String(idx + 1).padStart(2, '0')}</span>
+                      <span>{s.shortLabel}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -1026,6 +1298,7 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                 <h3>Product</h3>
                 <ul>
                   <li><a href="#workflow">90s Loop</a></li>
+                  <li><a href="#showcase">Screenshots</a></li>
                   <li><a href="#statement">Blind Capture</a></li>
                 </ul>
               </div>
