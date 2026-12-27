@@ -626,9 +626,10 @@ export async function renderShareCardToCanvas(
     loadSameOriginImage(p.motifSrc),
   ]);
 
-  const FONT_SERIF = '"Instrument Serif", Georgia, "Times New Roman", serif';
-  const FONT_SANS = '"Geist", system-ui, -apple-system, sans-serif';
-  const FONT_MONO = '"Geist Mono", ui-monospace, Consolas, monospace';
+  const INDIC_FALLBACK = '"Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Malayalam", "Noto Sans Gurmukhi", "Noto Sans Oriya"';
+  const FONT_SERIF = `"Instrument Serif", ${INDIC_FALLBACK}, Georgia, "Times New Roman", serif`;
+  const FONT_SANS = `"Geist", ${INDIC_FALLBACK}, system-ui, -apple-system, sans-serif`;
+  const FONT_MONO = `"Geist Mono", ${INDIC_FALLBACK}, ui-monospace, Consolas, monospace`;
 
   if (hasPhotoBackdrop) {
     drawCoverImage(ctx, backdropImage, W, H);

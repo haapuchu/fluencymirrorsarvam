@@ -35,8 +35,8 @@
   --transition-fast: 120ms ease;
   --transition: 200ms ease;
   --transition-slow: 350ms cubic-bezier(.4, 0, .2, 1);
-  --font: 'Geist', system-ui, -apple-system, sans-serif;
-  --font-mono: 'Geist Mono', ui-monospace, monospace;
+  --font: 'Geist', 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Bengali', 'Noto Sans Gujarati', 'Noto Sans Malayalam', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Geist Mono', 'Noto Sans Devanagari', ui-monospace, monospace;
   font-family: var(--font);
   position: relative;
   isolation: isolate;
@@ -448,7 +448,7 @@
 .text-balance { text-wrap: balance; }
 
 .fm-app .fm-quote-serif {
-  font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  font-family: 'Instrument Serif', 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Bengali', 'Noto Sans Gujarati', 'Noto Sans Malayalam', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', Georgia, 'Times New Roman', serif;
   font-style: italic;
   font-weight: 400;
   letter-spacing: 0;
