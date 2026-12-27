@@ -755,7 +755,7 @@ export function VoiceAgentSparring({
                 <span className="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse shrink-0" />
                 <div className="min-w-0">
                   <div className="text-xs font-semibold text-zinc-900">
-                    Recording Round {nextTurnNumber}/3 · <span className="font-mono">{formatClock(elapsedSec)}</span>
+                    Recording Round {nextTurnNumber}/3 · <span className="font-mono tabular-nums">{formatClock(elapsedSec)}</span>
                   </div>
                   <div className="text-[11px] text-zinc-600">
                     {settings?.whisperMode ? 'Hostel Whisper Mode (3.2x gain active)' : 'Standard 16 kHz PCM capture'}
@@ -844,7 +844,7 @@ export function VoiceAgentSparring({
                   3-Turn Sparring Complete
                 </span>
                 {userTurns.length > 0 && (
-                  <span className="text-xs font-mono text-zinc-400">
+                  <span className="text-xs font-mono tabular-nums text-zinc-400">
                     Turns: {userTurns.map((u) => `${u.turnScore}`).join(' -> ')}
                   </span>
                 )}
@@ -855,7 +855,7 @@ export function VoiceAgentSparring({
             </div>
 
             <div className="text-left sm:text-right">
-              <div className="text-[11px] uppercase tracking-wider text-zinc-400">Overall Score</div>
+              <div className="text-xs font-medium text-zinc-400">Overall Score</div>
               <div className="text-3xl font-bold tabular-nums text-emerald-400">
                 <RollingCounter value={verdict.overallScore} duration={760} />
                 <span className="text-sm font-normal text-zinc-400">/100</span>
@@ -875,7 +875,7 @@ export function VoiceAgentSparring({
                 },
               ].map((d) => (
                 <div key={d.label} className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                  <div className="text-[11px] uppercase tracking-wider text-zinc-400">{d.label}</div>
+                  <div className="text-xs font-medium text-zinc-400">{d.label}</div>
                   <div className="text-sm font-semibold text-white mt-0.5">{d.val}</div>
                 </div>
               ))}
@@ -884,15 +884,15 @@ export function VoiceAgentSparring({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
             <div className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1">
-              <div className="text-[11px] uppercase tracking-wider text-zinc-400">Pressure Handling</div>
+              <div className="text-xs font-medium text-zinc-400">Pressure Handling</div>
               <p className="text-zinc-100 leading-relaxed">{verdict.pressureHandling}</p>
             </div>
             <div className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1">
-              <div className="text-[11px] uppercase tracking-wider text-emerald-300">Strongest Point</div>
+              <div className="text-xs font-medium text-emerald-300">Strongest Point</div>
               <p className="text-zinc-100 leading-relaxed">{verdict.strongestPoint}</p>
             </div>
             <div className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1">
-              <div className="text-[11px] uppercase tracking-wider text-amber-300">Next Drill Focus</div>
+              <div className="text-xs font-medium text-amber-300">Next Drill Focus</div>
               <p className="text-zinc-100 leading-relaxed">{verdict.nextDrillFocus}</p>
             </div>
           </div>

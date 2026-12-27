@@ -1606,10 +1606,10 @@ export function FluencyMirror({
                 <RollingCounter value={analysis.timeToPointSec} decimals={1} suffix="s" duration={600} />
               </div>
               <div className="text-right">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500 block">
+                <span className="text-xs font-semibold text-zinc-500 block">
                   Sarvam Prism
                 </span>
-                <span className="font-mono text-lg font-bold text-blue-700">
+                <span className="font-mono tabular-nums text-lg font-bold text-blue-700">
                   <RollingCounter value={prism.clarityScore ?? 0} suffix="/100" duration={680} />
                 </span>
               </div>
@@ -1626,7 +1626,7 @@ export function FluencyMirror({
                 <div key={row.label}>
                   <div className="flex justify-between font-medium text-zinc-700 mb-0.5">
                     <span>{row.label}</span>
-                    <span className="font-mono text-zinc-900">{row.val.toFixed(1)}/5</span>
+                    <span className="font-mono tabular-nums text-zinc-900">{row.val.toFixed(1)}/5</span>
                   </div>
                   <div className="h-1.5 rounded-full bg-zinc-100 overflow-hidden">
                     <div
@@ -1649,7 +1649,7 @@ export function FluencyMirror({
 
           {analysis.roleFeedback && (
             <div className="p-3 rounded-lg bg-slate-50/90 border border-slate-200 border-l-2 border-l-blue-600 text-xs text-zinc-700 leading-relaxed">
-              <div className="font-semibold text-zinc-900 uppercase tracking-wide text-[11px] mb-1">
+              <div className="font-semibold text-zinc-900 text-xs mb-1">
                 Role Calibration
               </div>
               {analysis.roleFeedback}
@@ -1755,7 +1755,7 @@ export function FluencyMirror({
 
             {showFullScript && (
               <div className="p-3 bg-blue-50/40 rounded-lg text-xs text-zinc-800 leading-relaxed border border-blue-200/70 fade-in">
-                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-blue-700 mb-1.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-blue-700 mb-1.5">
                   <span>Tightened 30s Target</span>
                   <span className="tabular-nums">{scriptWords} words</span>
                 </div>
@@ -1826,7 +1826,7 @@ export function FluencyMirror({
 
             <div className="grid gap-3 md:grid-cols-2 text-xs">
               <div className="p-3 rounded-xl bg-emerald-50/50 border border-emerald-200/80 space-y-2">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800">
+                <div className="text-xs font-semibold text-emerald-800">
                   Spoken Aloud ({resolved.hitTerms.length})
                 </div>
                 {resolved.hitTerms.length > 0 ? (
@@ -1850,7 +1850,7 @@ export function FluencyMirror({
 
               <div className="p-3 rounded-xl bg-slate-50 border border-zinc-200 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-600">
+                  <span className="text-xs font-semibold text-zinc-700">
                     Ready to Pull Into Attempt 2 ({resolved.missedTerms.length})
                   </span>
                   {resolved.missedTerms.length > 10 && (
@@ -2137,13 +2137,13 @@ export function FluencyMirror({
           {showTranscripts && (
             <div className="mt-3.5 sm:mt-4 pt-3.5 sm:pt-4 border-t border-zinc-100 grid grid-cols-1 gap-4 sm:grid-cols-2 fade-in">
               <div>
-                <div className="text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-1.5">Raw Verbatim (Saaras v4)</div>
+                <div className="text-xs font-semibold text-zinc-500 mb-1.5">Raw Verbatim (Saaras v4)</div>
                 <p className={`whitespace-pre-wrap break-words ${rawTrimmed ? 'text-[18px] text-zinc-800 fm-quote-serif' : 'text-sm text-zinc-600'}`}>
                   {rawTrimmed ? `“${rawTrimmed}”` : '-'}
                 </p>
               </div>
               <div>
-                <div className="text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-1.5">Cleaned / Code-Mix Output</div>
+                <div className="text-xs font-semibold text-zinc-500 mb-1.5">Cleaned / Code-Mix Output</div>
                 <p className={`whitespace-pre-wrap break-words ${cleanTrimmed ? 'text-[18px] text-zinc-900 fm-quote-serif' : 'text-sm text-zinc-600'}`}>
                   {cleanTrimmed ? `“${cleanTrimmed}”` : '-'}
                 </p>

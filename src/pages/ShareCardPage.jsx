@@ -356,7 +356,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
       {/* Calm Gallery Header */}
       <div className="flex flex-wrap items-end justify-between gap-3 fm-no-print">
         <div>
-          <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-zinc-500">
+          <div className="text-xs font-medium tracking-wide text-zinc-500">
             Progress Card · {tier.tierCode}
           </div>
           <h1 className="text-xl sm:text-2xl font-bold text-zinc-950 tracking-tight mt-0.5">
@@ -396,7 +396,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-zinc-100 pb-4">
           <div className="flex flex-wrap items-end gap-4">
             <div>
-              <span className="block text-[11px] font-mono uppercase tracking-wider text-zinc-500 mb-1.5">
+              <span className="block text-xs font-medium text-zinc-600 mb-1.5">
                 Format
               </span>
               <div className="inline-flex rounded-lg bg-zinc-100 p-0.5 border border-zinc-200">
@@ -437,7 +437,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             </div>
 
             <div>
-              <span className="block text-[11px] font-mono uppercase tracking-wider text-zinc-500 mb-1.5">
+              <span className="block text-xs font-medium text-zinc-600 mb-1.5">
                 Edition
               </span>
               <div className="inline-flex rounded-lg bg-zinc-100 p-0.5 border border-zinc-200">
@@ -478,7 +478,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             </div>
 
             <div>
-              <span className="block text-[11px] font-mono uppercase tracking-wider text-zinc-500 mb-1.5">
+              <span className="block text-xs font-medium text-zinc-600 mb-1.5">
                 Hero Stat
               </span>
               <div className="inline-flex rounded-lg bg-zinc-100 p-0.5 border border-zinc-200">
@@ -506,7 +506,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             <div className="min-w-[190px]">
               <label
                 htmlFor="fm-speaker-handle"
-                className="block text-[11px] font-mono uppercase tracking-wider text-zinc-500 mb-1.5"
+                className="block text-xs font-medium text-zinc-600 mb-1.5"
               >
                 Attribution Tag
               </label>
@@ -592,7 +592,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
 
             {backdropObj && (
               <>
-                <label className="inline-flex items-center gap-1.5 text-[11px] font-mono text-zinc-600">
+                <label className="inline-flex items-center gap-1.5 text-[11px] font-medium tabular-nums text-zinc-600">
                   <span>Scrim {Math.round(backdropScrim * 100)}%</span>
                   <input
                     type="range"

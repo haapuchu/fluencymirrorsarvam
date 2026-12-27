@@ -286,7 +286,7 @@ export function DocumentContextDropzone({
       <div className={variant === 'directory' ? 'grid sm:grid-cols-2 gap-3' : 'space-y-3'}>
         <div className="p-3 rounded-xl bg-zinc-50/70 border border-zinc-200/80 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor={`job-url-input-${variant}`} className="block text-[11px] font-semibold text-zinc-700 uppercase tracking-wide">
+            <label htmlFor={`job-url-input-${variant}`} className="block text-xs font-semibold text-zinc-700">
               Target Role / Counterpart Brief
             </label>
             {jobText.trim() && (
@@ -339,11 +339,11 @@ export function DocumentContextDropzone({
         <div className="p-3 rounded-xl bg-zinc-50/70 border border-zinc-200/80 space-y-2">
           <div className="flex items-center justify-between gap-2">
             {notesExpanded || resumeText.trim() || variant === 'compact' ? (
-              <label htmlFor={`resume-notes-input-${variant}`} className="block text-[11px] font-semibold text-zinc-700 uppercase tracking-wide">
+              <label htmlFor={`resume-notes-input-${variant}`} className="block text-xs font-semibold text-zinc-700">
                 Extracted Document / Note Text
               </label>
             ) : (
-              <span className="block text-[11px] font-semibold text-zinc-700 uppercase tracking-wide">
+              <span className="block text-xs font-semibold text-zinc-700">
                 Extracted Document / Note Text
               </span>
             )}

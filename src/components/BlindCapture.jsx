@@ -144,7 +144,7 @@ export function BlindCapture({
                 {cutMeOff && <span className="badge badge-neutral">Live Cut-Me-Off Armed</span>}
                 <span className="badge badge-neutral">
                   Freezes &gt;1.2s:{' '}
-                  <strong className={`font-mono ml-1 ${silenceFreezes.length > 0 ? 'text-rose-700' : 'text-zinc-900'}`}>
+                  <strong className={`font-mono tabular-nums ml-1 ${silenceFreezes.length > 0 ? 'text-rose-700' : 'text-zinc-900'}`}>
                     {silenceFreezes.length}
                   </strong>
                 </span>
@@ -155,7 +155,7 @@ export function BlindCapture({
           <div>
             <div className="flex items-center justify-between text-xs text-zinc-500 mb-1.5">
               <span>16 kHz Mono PCM Signal</span>
-              <span className="font-mono text-zinc-600">{volumeLevel}%</span>
+              <span className="font-mono tabular-nums text-zinc-600">{volumeLevel}%</span>
             </div>
             <div className="volume-track">
               <div

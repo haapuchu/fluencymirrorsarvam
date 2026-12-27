@@ -109,9 +109,9 @@ export function RespeakComparison({ attempt1, attempt2, onCreateShareCard }) {
           >
             <div className="metric-label !mb-0 sm:!mb-1 shrink-0">{m.label}</div>
             <div className="text-xs sm:text-sm text-zinc-500 tabular-nums shrink-0">
-              <span className="font-mono">{m.before}</span>
+              <span className="font-mono tabular-nums">{m.before}</span>
               <span className="mx-1 sm:mx-1.5 text-zinc-500">-&gt;</span>
-              <span className="font-mono text-sm sm:text-base font-bold text-zinc-900">
+              <span className="font-mono tabular-nums text-sm sm:text-base font-bold text-zinc-900">
                 <RollingCounter
                   value={m.afterVal}
                   decimals={m.afterDecimals}
@@ -129,7 +129,7 @@ export function RespeakComparison({ attempt1, attempt2, onCreateShareCard }) {
 
       {/* Calibrated Sarvam Prism 4-Dimension Rubric Comparison */}
       <div className="pt-2.5 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-2.5 text-xs">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
+        <span className="text-xs font-semibold text-zinc-700">
           Sarvam Prism Rubric
         </span>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -141,9 +141,9 @@ export function RespeakComparison({ attempt1, attempt2, onCreateShareCard }) {
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-zinc-200/90 tabular-nums"
               >
                 <span className="text-zinc-500">{d.label}:</span>
-                <span className="font-mono text-zinc-600">{d.v1.toFixed(1)}</span>
+                <span className="font-mono tabular-nums text-zinc-600">{d.v1.toFixed(1)}</span>
                 <span className="text-zinc-500">-&gt;</span>
-                <span className="font-mono font-semibold text-zinc-950">
+                <span className="font-mono tabular-nums font-semibold text-zinc-950">
                   <RollingCounter value={d.v2} decimals={1} duration={640} />
                 </span>
                 {diff !== 0 && (
@@ -156,7 +156,7 @@ export function RespeakComparison({ attempt1, attempt2, onCreateShareCard }) {
           })}
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-zinc-200/90">
             <span className="text-zinc-500">Recovery:</span>
-            <span className="font-mono text-zinc-600">{rec1 ? 'Yes' : 'Stalled'}</span>
+            <span className="text-zinc-600">{rec1 ? 'Yes' : 'Stalled'}</span>
             <span className="text-zinc-500">-&gt;</span>
             <span className={`font-semibold ${rec2 ? 'text-emerald-700' : 'text-amber-700'}`}>
               {rec2 ? 'Recovered' : 'Needs Cue'}

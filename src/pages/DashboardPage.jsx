@@ -81,7 +81,7 @@ function MiniTrendChart({
           </div>
         </div>
         <div className="text-right">
-          <div className="font-mono text-xl font-bold text-zinc-900">
+          <div className="font-mono tabular-nums text-xl font-bold text-zinc-900">
             {latest}
             {unit}
           </div>
@@ -405,7 +405,7 @@ export function DashboardPage({ onNavigate }) {
       <div className="grid gap-3.5 lg:grid-cols-12">
         <div className="metric-card lg:col-span-3">
           <div className="metric-label">Daily Practice Streak</div>
-          <div className="metric-value text-zinc-950 font-mono">
+          <div className="metric-value text-zinc-950">
             <RollingCounter value={streak.currentStreak} duration={560} />{' '}
             {streak.currentStreak === 1 ? 'day' : 'days'}
           </div>
@@ -417,7 +417,7 @@ export function DashboardPage({ onNavigate }) {
         </div>
         <div className="metric-card lg:col-span-2">
           <div className="metric-label">Completed Drills</div>
-          <div className="metric-value text-zinc-950 font-mono">
+          <div className="metric-value text-zinc-950">
             <RollingCounter value={streak.totalSessions} duration={600} />
           </div>
         </div>
@@ -430,7 +430,7 @@ export function DashboardPage({ onNavigate }) {
         <div className="metric-card lg:col-span-4 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
             <span className="metric-label mb-0">7-Day Practice Cadence</span>
-            <span className="text-[11px] text-zinc-500 font-mono">Last 7 days</span>
+            <span className="text-[11px] text-zinc-500">Last 7 days</span>
           </div>
           <div className="grid grid-cols-7 gap-1.5 mt-3">
             {last7Days.map((day) => (
@@ -440,7 +440,7 @@ export function DashboardPage({ onNavigate }) {
                 className="text-center space-y-1"
               >
                 <div
-                  className={`h-8 rounded-md flex items-center justify-center font-mono text-xs font-semibold border ${
+                  className={`h-8 rounded-md flex items-center justify-center font-mono tabular-nums text-xs font-semibold border ${
                     day.count > 0
                       ? 'bg-emerald-500 text-white border-emerald-600'
                       : day.isToday
@@ -514,7 +514,7 @@ export function DashboardPage({ onNavigate }) {
                   <div key={item.word}>
                     <div className="flex justify-between text-xs font-medium text-zinc-700">
                       <span>&ldquo;{item.word}&rdquo;</span>
-                      <span className="font-mono">{item.count}x</span>
+                      <span className="font-mono tabular-nums">{item.count}x</span>
                     </div>
                     <div className="h-1.5 rounded-full bg-zinc-100 mt-1 overflow-hidden">
                       <div className="h-full rounded-full bg-amber-500" style={{ width: `${pct}%` }} />
