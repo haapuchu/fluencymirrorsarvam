@@ -27,8 +27,8 @@ const TOUR_STYLES = `
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
   background: #ffffff;
-  color: #18181b;
-  border: 1px solid #e4e4e7;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
   border-radius: 14px;
   box-shadow: 0 24px 64px -24px rgba(15, 23, 42, 0.28);
   position: relative;
@@ -36,12 +36,12 @@ const TOUR_STYLES = `
 .fm-qt-progress {
   height: 2px;
   width: 100%;
-  background: #f4f4f5;
+  background: #f1f5f9;
   overflow: hidden;
 }
 .fm-qt-progress-fill {
   height: 100%;
-  background: #18181b;
+  background: #0f172a;
   transition: width 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .fm-qt-inner {
@@ -55,14 +55,14 @@ const TOUR_STYLES = `
 }
 .fm-qt-meta {
   font-size: 12px;
-  color: #71717a;
+  color: #5c6b7e;
   font-variant-numeric: tabular-nums;
 }
 .fm-qt-close {
   appearance: none;
   border: 0;
   background: transparent;
-  color: #71717a;
+  color: #5c6b7e;
   font-size: 18px;
   line-height: 1;
   width: 28px;
@@ -75,8 +75,8 @@ const TOUR_STYLES = `
   transition: color 140ms ease, background 140ms ease;
 }
 .fm-qt-close:hover {
-  color: #18181b;
-  background: #f4f4f5;
+  color: #0f172a;
+  background: #f1f5f9;
 }
 .fm-qt-body {
   margin-top: 22px;
@@ -87,18 +87,18 @@ const TOUR_STYLES = `
   line-height: 1.28;
   font-weight: 600;
   letter-spacing: -0.02em;
-  color: #09090b;
+  color: #020617;
 }
 .fm-qt-desc {
   margin: 10px 0 0;
   font-size: 14px;
   line-height: 1.6;
-  color: #52525b;
+  color: #475569;
 }
 .fm-qt-ledger {
   margin: 22px 0 0;
   padding: 0;
-  border-top: 1px solid #f4f4f5;
+  border-top: 1px solid #f1f5f9;
 }
 .fm-qt-row {
   display: flex;
@@ -106,15 +106,15 @@ const TOUR_STYLES = `
   justify-content: space-between;
   gap: 16px;
   padding: 10px 0;
-  border-bottom: 1px solid #f4f4f5;
+  border-bottom: 1px solid #f1f5f9;
   font-size: 12.5px;
 }
 .fm-qt-row-label {
-  color: #71717a;
+  color: #5c6b7e;
   flex: none;
 }
 .fm-qt-row-val {
-  color: #18181b;
+  color: #0f172a;
   font-weight: 500;
   text-align: right;
 }
@@ -141,7 +141,7 @@ const TOUR_STYLES = `
 .fm-qt-foot {
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f4f4f5;
+  border-top: 1px solid #f1f5f9;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -159,13 +159,13 @@ const TOUR_STYLES = `
   width: 6px;
   height: 6px;
   border-radius: 999px;
-  background: #d4d4d8;
+  background: #cbd5e1;
   cursor: pointer;
   transition: width 200ms ease, background 200ms ease;
 }
 .fm-qt-dot.is-active {
   width: 18px;
-  background: #09090b;
+  background: #020617;
 }
 .fm-qt-nav {
   display: flex;
@@ -182,19 +182,19 @@ const TOUR_STYLES = `
   cursor: pointer;
   border: 1px solid transparent;
   background: transparent;
-  color: #52525b;
+  color: #475569;
   transition: background 140ms ease, color 140ms ease;
 }
 .fm-qt-btn:hover {
-  color: #09090b;
-  background: #f4f4f5;
+  color: #020617;
+  background: #f1f5f9;
 }
 .fm-qt-btn-primary {
-  background: #09090b;
+  background: #020617;
   color: #ffffff;
 }
 .fm-qt-btn-primary:hover {
-  background: #27272a;
+  background: #1e293b;
   color: #ffffff;
 }
 @media (max-width: 520px) {

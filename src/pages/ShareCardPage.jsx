@@ -167,7 +167,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
 
   if (loading) {
     return (
-      <div className="max-w-xl mx-auto card p-8 text-center text-xs text-zinc-500">
+      <div className="max-w-xl mx-auto card p-8 text-center text-xs text-slate-500">
         Loading Spoken Clarity Summary…
       </div>
     );
@@ -176,8 +176,8 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
   if (!effectiveCard) {
     return (
       <div className="max-w-xl mx-auto card p-8 text-center space-y-3">
-        <h1 className="text-lg font-semibold text-zinc-900">Share Card Not Found Locally</h1>
-        <p className="text-xs text-zinc-500">
+        <h1 className="text-lg font-semibold text-slate-900">Share Card Not Found Locally</h1>
+        <p className="text-xs text-slate-500">
           Share cards are stored locally in your browser (IndexedDB + localStorage). View the sample card or complete a drill first.
         </p>
         <div className="flex justify-center gap-2 pt-2">
@@ -356,10 +356,10 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
       {/* Calm Gallery Header */}
       <div className="flex flex-wrap items-end justify-between gap-3 fm-no-print">
         <div>
-          <div className="text-xs font-medium tracking-wide text-zinc-500">
+          <div className="text-xs font-medium tracking-wide text-slate-500">
             Progress Card · {tier.tierCode}
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-zinc-950 tracking-tight mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-950 tracking-tight mt-0.5">
             Before &amp; After Summary
           </h1>
         </div>
@@ -368,24 +368,24 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
           <button type="button" onClick={handleDownloadPng} className="btn btn-primary btn-sm">
             Download PNG
           </button>
-          <button type="button" onClick={handleCopyImage} className="btn btn-ghost btn-sm bg-white border border-zinc-200">
+          <button type="button" onClick={handleCopyImage} className="btn btn-ghost btn-sm bg-white border border-slate-200">
             Copy Image
           </button>
           <button
             type="button"
             onClick={handleCopyShareLink}
-            className="btn btn-ghost btn-sm bg-white border border-zinc-200"
+            className="btn btn-ghost btn-sm bg-white border border-slate-200"
           >
             {copiedMode === 'link' ? 'Copied Link' : 'Copy Share Link'}
           </button>
           <button
             type="button"
             onClick={() => handleCopyText(buildSessionNotesMarkdown(effectiveCard), 'md')}
-            className="btn btn-ghost btn-sm bg-white border border-zinc-200"
+            className="btn btn-ghost btn-sm bg-white border border-slate-200"
           >
             {copiedMode === 'md' ? 'Copied .md' : 'Copy Notes (.md)'}
           </button>
-          <button type="button" onClick={() => onNavigate('/app')} className="btn btn-ghost btn-sm text-zinc-600">
+          <button type="button" onClick={() => onNavigate('/app')} className="btn btn-ghost btn-sm text-slate-600">
             New Drill →
           </button>
         </div>
@@ -393,20 +393,20 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
 
       {/* Minimal Gallery Stage & Finish Switcher */}
       <div className="card p-4 sm:p-6 space-y-4 fm-no-print">
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-zinc-100 pb-4">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 pb-4">
           <div className="flex flex-wrap items-end gap-4">
             <div>
-              <span className="block text-xs font-medium text-zinc-600 mb-1.5">
+              <span className="block text-xs font-medium text-slate-600 mb-1.5">
                 Format
               </span>
-              <div className="inline-flex rounded-lg bg-zinc-100 p-0.5 border border-zinc-200">
+              <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
                 <button
                   type="button"
                   onClick={() => setFormat('landscape')}
                   className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
                     format === 'landscape'
-                      ? 'bg-white text-zinc-950 shadow-sm'
-                      : 'text-zinc-600 hover:text-zinc-900'
+                      ? 'bg-white text-slate-950 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   Wide
@@ -416,8 +416,8 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                   onClick={() => setFormat('square')}
                   className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
                     format === 'square'
-                      ? 'bg-white text-zinc-950 shadow-sm'
-                      : 'text-zinc-600 hover:text-zinc-900'
+                      ? 'bg-white text-slate-950 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   Square
@@ -427,8 +427,8 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                   onClick={() => setFormat('portrait')}
                   className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
                     format === 'portrait'
-                      ? 'bg-white text-zinc-950 shadow-sm'
-                      : 'text-zinc-600 hover:text-zinc-900'
+                      ? 'bg-white text-slate-950 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   Story
@@ -437,17 +437,17 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             </div>
 
             <div>
-              <span className="block text-xs font-medium text-zinc-600 mb-1.5">
+              <span className="block text-xs font-medium text-slate-600 mb-1.5">
                 Edition
               </span>
-              <div className="inline-flex rounded-lg bg-zinc-100 p-0.5 border border-zinc-200">
+              <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
                 <button
                   type="button"
                   onClick={() => setTheme('obsidian')}
                   className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
                     theme === 'obsidian'
-                      ? 'bg-zinc-900 text-white shadow-sm'
-                      : 'text-zinc-600 hover:text-zinc-900'
+                      ? 'bg-slate-900 text-white shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   Noir
@@ -457,8 +457,8 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                   onClick={() => setTheme('ivory')}
                   className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
                     theme === 'ivory'
-                      ? 'bg-[#f5f2eb] text-zinc-950 shadow-sm'
-                      : 'text-zinc-600 hover:text-zinc-900'
+                      ? 'bg-[#f5f2eb] text-slate-950 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   Ivory Paper
@@ -468,8 +468,8 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                   onClick={() => setTheme('transparent')}
                   className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
                     theme === 'transparent'
-                      ? 'bg-white text-zinc-950 shadow-sm'
-                      : 'text-zinc-600 hover:text-zinc-900'
+                      ? 'bg-white text-slate-950 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   Clear Overlay
@@ -478,10 +478,10 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             </div>
 
             <div>
-              <span className="block text-xs font-medium text-zinc-600 mb-1.5">
+              <span className="block text-xs font-medium text-slate-600 mb-1.5">
                 Hero Stat
               </span>
-              <div className="inline-flex rounded-lg bg-zinc-100 p-0.5 border border-zinc-200">
+              <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
                 {[
                   { key: 'prism', label: 'Prism' },
                   { key: 'time', label: 'Time Saved' },
@@ -493,8 +493,8 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                     onClick={() => setHeroStat(opt.key)}
                     className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
                       heroStat === opt.key
-                        ? 'bg-white text-zinc-950 shadow-sm'
-                        : 'text-zinc-600 hover:text-zinc-900'
+                        ? 'bg-white text-slate-950 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     {opt.label}
@@ -506,7 +506,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             <div className="min-w-[190px]">
               <label
                 htmlFor="fm-speaker-handle"
-                className="block text-xs font-medium text-zinc-600 mb-1.5"
+                className="block text-xs font-medium text-slate-600 mb-1.5"
               >
                 Attribution Tag
               </label>
@@ -522,12 +522,12 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                   setSpeakerHandle(val);
                   saveSpeakerHandle(val);
                 }}
-                className="w-full px-2.5 py-1 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/15 focus:border-zinc-900"
+                className="w-full px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
               />
             </div>
           </div>
 
-          <div className="text-[11px] font-mono text-zinc-500">
+          <div className="text-[11px] font-mono text-slate-500">
             {exportStatus ? (
               <span className="text-emerald-700 font-semibold">{exportStatus}</span>
             ) : renderingCanvas ? (
@@ -544,13 +544,13 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-zinc-700">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-700">
           <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={hideTranscript}
               onChange={(e) => setHideTranscript(e.target.checked)}
-              className="accent-zinc-900"
+              className="accent-slate-900"
             />
             <span>Hide transcript</span>
           </label>
@@ -559,7 +559,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
               type="checkbox"
               checked={showHashtag}
               onChange={(e) => setShowHashtag(e.target.checked)}
-              className="accent-zinc-900"
+              className="accent-slate-900"
             />
             <span>Show hackathon hashtag</span>
           </label>
@@ -568,7 +568,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
               type="checkbox"
               checked={showQr}
               onChange={(e) => setShowQr(e.target.checked)}
-              className="accent-zinc-900"
+              className="accent-slate-900"
             />
             <span>Corner QR code</span>
           </label>
@@ -585,14 +585,14 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             <button
               type="button"
               onClick={() => backdropInputRef.current?.click()}
-              className="px-2.5 py-1 rounded-md border border-zinc-200 bg-white text-xs font-medium text-zinc-800 hover:border-zinc-900"
+              className="px-2.5 py-1 rounded-md border border-slate-200 bg-white text-xs font-medium text-slate-800 hover:border-slate-900"
             >
               {backdropObj ? 'Change Photo' : 'Upload Photo Backdrop'}
             </button>
 
             {backdropObj && (
               <>
-                <label className="inline-flex items-center gap-1.5 text-[11px] font-medium tabular-nums text-zinc-600">
+                <label className="inline-flex items-center gap-1.5 text-[11px] font-medium tabular-nums text-slate-600">
                   <span>Scrim {Math.round(backdropScrim * 100)}%</span>
                   <input
                     type="range"
@@ -601,7 +601,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                     step="0.05"
                     value={backdropScrim}
                     onChange={(e) => setBackdropScrim(Number(e.target.value))}
-                    className="w-20 accent-zinc-900"
+                    className="w-20 accent-slate-900"
                   />
                 </label>
                 <button
@@ -615,7 +615,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             )}
 
             {theme === 'transparent' && !backdropObj && (
-              <div className="inline-flex items-center gap-1 rounded-lg bg-zinc-100 p-0.5 border border-zinc-200">
+              <div className="inline-flex items-center gap-1 rounded-lg bg-slate-100 p-0.5 border border-slate-200">
                 {[
                   { key: 'checker', label: 'Grid' },
                   { key: 'dark', label: 'Dark Photo' },
@@ -627,8 +627,8 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                     onClick={() => setOverlayPreview(opt.key)}
                     className={`px-2 py-0.5 rounded text-[11px] font-medium transition-all ${
                       overlayPreview === opt.key
-                        ? 'bg-white text-zinc-950 shadow-sm'
-                        : 'text-zinc-600 hover:text-zinc-900'
+                        ? 'bg-white text-slate-950 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     {opt.label}
@@ -662,7 +662,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
       {/* Platform Caption Tabs */}
       <div className="card p-4 sm:p-5 space-y-3 fm-no-print">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-lg bg-zinc-100 p-0.5 border border-zinc-200">
+          <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
             {[
               { key: 'x', label: 'X' },
               { key: 'linkedin', label: 'LinkedIn' },
@@ -674,8 +674,8 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                 onClick={() => setCaptionTab(tab.key)}
                 className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
                   captionTab === tab.key
-                    ? 'bg-white text-zinc-950 shadow-sm'
-                    : 'text-zinc-600 hover:text-zinc-900'
+                    ? 'bg-white text-slate-950 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 {tab.label}
@@ -692,7 +692,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
               : `Copy ${captionTab === 'x' ? 'X' : captionTab === 'linkedin' ? 'LinkedIn' : 'Discord'} Caption`}
           </button>
         </div>
-        <pre className="m-0 rounded-lg bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-xs text-zinc-700 whitespace-pre-wrap font-sans leading-relaxed">
+        <pre className="m-0 rounded-lg bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-xs text-slate-700 whitespace-pre-wrap font-sans leading-relaxed">
           {activeCaption}
         </pre>
       </div>
@@ -703,7 +703,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
           <button
             type="button"
             onClick={() => setShowDetails((v) => !v)}
-            className="text-xs font-semibold text-zinc-800 hover:text-zinc-950 flex items-center gap-2"
+            className="text-xs font-semibold text-slate-800 hover:text-slate-950 flex items-center gap-2"
           >
             <span>{showDetails ? 'Hide Full Session Transcript & Print View' : 'Show Full Session Transcript, Anchor Beats & Print View'}</span>
           </button>
@@ -718,18 +718,18 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
         </div>
 
         {(showDetails || typeof window !== 'undefined' && window.matchMedia?.('print').matches) && (
-          <div className="pt-4 border-t border-zinc-100 space-y-4 fade-in">
+          <div className="pt-4 border-t border-slate-100 space-y-4 fade-in">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="badge bg-zinc-900 text-white inline-flex items-center gap-1.5">
+                  <span className="badge bg-slate-900 text-white inline-flex items-center gap-1.5">
                     <SarvamLogomark tone="light" size={11} />
                     <span>Fluency Mirror</span>
                   </span>
                   <span className="badge badge-neutral">{effectiveCard.category}</span>
                   <SarvamAttribution tone="dark" prefix="Verified by" size={11} className="text-[11px]" />
                 </div>
-                <h2 className="mt-2 text-lg font-bold text-zinc-950">{effectiveCard.scenarioTitle}</h2>
+                <h2 className="mt-2 text-lg font-bold text-slate-950">{effectiveCard.scenarioTitle}</h2>
               </div>
               <div className="text-right font-mono text-sm font-bold text-emerald-700">
                 Prism {a1.prismScore} → {a2.prismScore} ({prismDelta >= 0 ? `+${prismDelta}` : prismDelta} pts)
@@ -737,7 +737,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             </div>
 
             {hasRubricDims && (
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-slate-50 border border-zinc-200 text-xs font-mono">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-mono">
                 <span>Directness {Number(p1.directness.score).toFixed(1)} → {Number(p2.directness.score).toFixed(1)}</span>
                 <span>Structure {Number(p1.structure.score).toFixed(1)} → {Number(p2.structure.score).toFixed(1)}</span>
                 <span>Fillers {Number(p1.filler_control.score).toFixed(1)} → {Number(p2.filler_control.score).toFixed(1)}</span>
@@ -746,13 +746,13 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             )}
 
             {keytermsCov?.total > 0 && (
-              <div className="px-3.5 py-2.5 rounded-lg bg-slate-50 border border-zinc-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-semibold text-zinc-900">
+              <div className="px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-slate-900">
                   Document AI Keyterms Hit: {keytermsCov.hitCount}/{keytermsCov.total} ({keytermsCov.hitRatePct}%)
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {(keytermsCov.hitTerms || []).slice(0, 8).map((term) => (
-                    <span key={term} className="px-2 py-0.5 rounded bg-white border border-zinc-200 text-zinc-700 text-[11px] font-mono">
+                    <span key={term} className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700 text-[11px] font-mono">
                       {term}
                     </span>
                   ))}
@@ -761,31 +761,31 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             )}
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="p-3.5 rounded-lg bg-zinc-50 border border-zinc-200">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500 mb-1.5">
+              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1.5">
                   Before · Attempt 1 Blind Capture
                 </div>
-                <p className="text-xs text-zinc-700 leading-relaxed">{a1.rawTranscript}</p>
+                <p className="text-xs text-slate-700 leading-[1.6] max-w-[62ch]">{a1.rawTranscript}</p>
               </div>
-              <div className="p-3.5 rounded-lg bg-zinc-50 border border-zinc-200">
+              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
                 <div className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800 mb-1.5">
                   After · Attempt 2 Crisp Answer
                 </div>
-                <p className="text-xs font-medium text-zinc-900 leading-relaxed">{a2.cleanedTranscript}</p>
+                <p className="text-xs font-medium text-slate-900 leading-[1.6] max-w-[62ch]">{a2.cleanedTranscript}</p>
               </div>
             </div>
 
             {Array.isArray(effectiveCard.anchorBeats) && effectiveCard.anchorBeats.length > 0 && (
-              <div className="grid gap-2 sm:grid-cols-3 text-xs text-zinc-800">
+              <div className="grid gap-2 sm:grid-cols-3 text-xs text-slate-800">
                 {effectiveCard.anchorBeats.map((b, i) => (
-                  <div key={i} className="p-2.5 rounded-lg bg-zinc-50 border border-zinc-200">
+                  <div key={i} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                     {b}
                   </div>
                 ))}
               </div>
             )}
 
-            <div className="pt-2 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
+            <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
               <SarvamAttribution tone="dark" prefix="Powered by" size={11} />
               <SarvamMotif tone="dark" width={64} className="hidden sm:inline-block" />
               <span className="font-mono">#SarvamYearEndHackathon</span>

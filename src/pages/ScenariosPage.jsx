@@ -116,11 +116,11 @@ export function ScenariosPage({
         <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-7 space-y-3 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="badge bg-zinc-950 text-white inline-flex items-center gap-1.5">
+              <span className="badge bg-slate-950 text-white inline-flex items-center gap-1.5">
                 <SarvamLogomark tone="light" size={11} />
                 <span>Scenario Directory</span>
               </span>
-              <span className="badge bg-white/90 text-zinc-700 border border-zinc-200">
+              <span className="badge bg-white/90 text-slate-700 border border-slate-200">
                 {everydayCount} Everyday · {careerCount} Career
               </span>
               {tailoredCount > 0 && (
@@ -129,10 +129,10 @@ export function ScenariosPage({
                 </span>
               )}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-zinc-950 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-950 tracking-tight">
               Real talks and work scenarios
             </h1>
-            <p className="text-sm text-zinc-700 leading-relaxed max-w-2xl">
+            <p className="text-sm text-slate-700 leading-relaxed max-w-2xl">
               Pick a situation that usually makes you stall or ramble: salary talks, quick pitches, tough personal conversations, or regional-to-English updates. You can also upload a PDF or note photo to turn your own material into drills.
             </p>
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
@@ -148,7 +148,7 @@ export function ScenariosPage({
               <button
                 type="button"
                 onClick={() => docSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                className="btn btn-ghost btn-sm bg-white/90 border border-zinc-300"
+                className="btn btn-ghost btn-sm bg-white/90 border border-slate-300"
               >
                 Upload Any PDF or Note Photo
               </button>
@@ -156,7 +156,7 @@ export function ScenariosPage({
                 <button
                   type="button"
                   onClick={handleViewTailored}
-                  className="btn btn-ghost btn-sm bg-white/90 border border-zinc-300"
+                  className="btn btn-ghost btn-sm bg-white/90 border border-slate-300"
                 >
                   Show {tailoredCount} Tailored Drills
                 </button>
@@ -177,12 +177,12 @@ export function ScenariosPage({
                 className="w-full aspect-[3/2] object-cover rounded-xl"
                 decoding="async"
               />
-              <div className="mt-2 px-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-600">
-                <span className="inline-flex items-center gap-1.5 font-medium text-zinc-800">
+              <div className="mt-2 px-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
                   <img src="/assets/icons/saaras.svg" alt="" aria-hidden="true" width="13" height="13" />
                   Saaras v4 · 22 Languages
                 </span>
-                <span className="inline-flex items-center gap-1.5 font-medium text-zinc-800">
+                <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
                   <img src="/assets/icons/doc-ai.svg" alt="" aria-hidden="true" width="13" height="13" />
                   Document AI (50 keyterms)
                 </span>
@@ -196,8 +196,8 @@ export function ScenariosPage({
         <section className="card p-5 border-blue-200 bg-white space-y-3 fade-in">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-zinc-950">Create a Custom 45-Second Drill</h2>
-              <p className="text-xs text-zinc-500">
+              <h2 className="text-base font-semibold text-slate-950">Create a Custom 45-Second Drill</h2>
+              <p className="text-xs text-slate-500">
                 Write any real conversation, standup update, negotiation, or exam answer to practice immediately.
               </p>
             </div>
@@ -214,12 +214,12 @@ export function ScenariosPage({
               placeholder="e.g., Convincing my team lead to move the database migration from Friday night to Tuesday morning"
               value={customPrompt}
               onChange={(e) => setCustomPrompt(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+              className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
             />
           </div>
           <div className="grid gap-3 sm:grid-cols-12 items-end text-xs">
             <div className="sm:col-span-5">
-              <label htmlFor="sc-dir-custom-title" className="block text-[11px] font-medium text-zinc-600 mb-1">
+              <label htmlFor="sc-dir-custom-title" className="block text-[11px] font-medium text-slate-600 mb-1">
                 Drill Title (optional)
               </label>
               <input
@@ -230,11 +230,11 @@ export function ScenariosPage({
                 placeholder="e.g. Reschedule Migration Window"
                 value={customTitle}
                 onChange={(e) => setCustomTitle(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-900"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-900"
               />
             </div>
             <div className="sm:col-span-4">
-              <label htmlFor="sc-dir-custom-category" className="block text-[11px] font-medium text-zinc-600 mb-1">
+              <label htmlFor="sc-dir-custom-category" className="block text-[11px] font-medium text-slate-600 mb-1">
                 Category
               </label>
               <select
@@ -242,7 +242,7 @@ export function ScenariosPage({
                 name="dirCustomCategory"
                 value={customCategory}
                 onChange={(e) => setCustomCategory(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-900"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-900"
               >
                 {SCENARIO_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -252,7 +252,7 @@ export function ScenariosPage({
               </select>
             </div>
             <div className="sm:col-span-3">
-              <label htmlFor="sc-dir-custom-duration" className="block text-[11px] font-medium text-zinc-600 mb-1">
+              <label htmlFor="sc-dir-custom-duration" className="block text-[11px] font-medium text-slate-600 mb-1">
                 Target Duration
               </label>
               <select
@@ -260,7 +260,7 @@ export function ScenariosPage({
                 name="dirCustomTargetSec"
                 value={customTargetSec}
                 onChange={(e) => setCustomTargetSec(Number(e.target.value))}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-900"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-900"
               >
                 <option value={30}>30s Quick</option>
                 <option value={45}>45s Standard</option>
@@ -273,7 +273,7 @@ export function ScenariosPage({
               type="button"
               disabled={!customPrompt.trim()}
               onClick={() => handleSubmitCustom(false)}
-              className="btn btn-ghost btn-sm bg-white border border-zinc-200 disabled:opacity-40"
+              className="btn btn-ghost btn-sm bg-white border border-slate-200 disabled:opacity-40"
             >
               Add to Directory
             </button>
@@ -313,7 +313,7 @@ export function ScenariosPage({
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
             >
               <circle cx="11" cy="11" r="8" />
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
@@ -326,21 +326,21 @@ export function ScenariosPage({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search salary, landlord, pitch, Hinglish…"
               aria-label="Search scenarios"
-              className="w-full bg-white border border-zinc-200 rounded-lg pl-8 pr-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+              className="w-full bg-white border border-slate-200 rounded-lg pl-8 pr-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
             />
           </div>
         </div>
 
         {/* Fine-grained Category Chips */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-zinc-100">
-          <span className="text-[11px] font-medium text-zinc-500 mr-1">Track:</span>
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+          <span className="text-[11px] font-medium text-slate-500 mr-1">Track:</span>
           <button
             type="button"
             onClick={() => setCategoryFilter('All')}
             className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors ${
               categoryFilter === 'All'
-                ? 'bg-zinc-900 text-white border-zinc-900'
-                : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-300'
+                ? 'bg-slate-900 text-white border-slate-900'
+                : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
             }`}
           >
             All Categories
@@ -353,7 +353,7 @@ export function ScenariosPage({
               className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors ${
                 categoryFilter === cat
                   ? 'bg-blue-600 text-white border-blue-600'
-                  : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-300'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
               }`}
             >
               {cat}
@@ -365,8 +365,8 @@ export function ScenariosPage({
       {/* Scenario Card Grid or Empty State */}
       {filteredScenarios.length === 0 ? (
         <section className="card p-8 text-center space-y-3">
-          <h2 className="text-base font-semibold text-zinc-950">No matching scenarios found</h2>
-          <p className="text-xs text-zinc-500 max-w-md mx-auto">
+          <h2 className="text-base font-semibold text-slate-950">No matching scenarios found</h2>
+          <p className="text-xs text-slate-500 max-w-md mx-auto">
             Try clearing your search filter or upload a PDF, pitch deck, or handwritten note image below to synthesize 3 custom scenarios.
           </p>
           <div className="flex justify-center gap-2 pt-1">
@@ -411,7 +411,7 @@ export function ScenariosPage({
                       ) : item.isTailored ? (
                         <span className="badge bg-blue-600 text-white whitespace-nowrap">Document AI</span>
                       ) : item.group ? (
-                        <span className="text-[11px] font-medium text-zinc-500 whitespace-nowrap">{item.group}</span>
+                        <span className="text-[11px] font-medium text-slate-500 whitespace-nowrap">{item.group}</span>
                       ) : null}
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -420,28 +420,28 @@ export function ScenariosPage({
                           type="button"
                           aria-label={`Delete custom drill ${item.title}`}
                           onClick={() => onDeleteCustomScenario(item.id)}
-                          className="text-xs font-bold text-zinc-500 hover:text-red-600 px-1"
+                          className="text-xs font-bold text-slate-500 hover:text-red-600 px-1"
                         >
                           ×
                         </button>
                       )}
-                      <span className="text-xs font-mono font-medium text-zinc-500">
+                      <span className="text-xs font-mono font-medium text-slate-500">
                         {item.targetSec || 45}s
                       </span>
                     </div>
                   </div>
 
                   <div>
-                    <h2 className="text-base font-semibold text-zinc-950 leading-snug">
+                    <h2 className="text-base font-semibold text-slate-950 leading-snug">
                       {item.title}
                     </h2>
-                    <p className="mt-1.5 text-xs text-zinc-700 leading-relaxed bg-slate-50 border border-zinc-200/70 rounded-lg p-2.5">
+                    <p className="mt-1.5 text-xs text-slate-700 leading-relaxed bg-slate-50 border border-slate-200/70 rounded-lg p-2.5">
                       &ldquo;{item.prompt}&rdquo;
                     </p>
                   </div>
 
-                  <p className="text-xs text-zinc-500 leading-relaxed">
-                    <strong className="text-zinc-700 font-medium">Focus:</strong> {item.roleFocus}
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    <strong className="text-slate-700 font-medium">Focus:</strong> {item.roleFocus}
                   </p>
 
                   {Array.isArray(item.tags) && item.tags.length > 0 && (
@@ -449,7 +449,7 @@ export function ScenariosPage({
                       {item.tags.slice(0, 4).map((tag) => (
                         <span
                           key={tag}
-                          className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-zinc-100 text-zinc-600"
+                          className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600"
                         >
                           {tag}
                         </span>
@@ -458,7 +458,7 @@ export function ScenariosPage({
                   )}
                 </div>
 
-                <div className="pt-3 border-t border-zinc-100 flex items-center gap-2">
+                <div className="pt-3 border-t border-slate-100 flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => onLaunchScenario(item, { runSample: false })}
@@ -469,7 +469,7 @@ export function ScenariosPage({
                   <button
                     type="button"
                     onClick={() => onLaunchScenario(item, { runSample: true })}
-                    className="btn btn-ghost btn-sm bg-white border border-zinc-200 justify-center shrink-0"
+                    className="btn btn-ghost btn-sm bg-white border border-slate-200 justify-center shrink-0"
                     title="Inspect diagnostic mirror with pre-recorded sample telemetry"
                   >
                     Try Sample

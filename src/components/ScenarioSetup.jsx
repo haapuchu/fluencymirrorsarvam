@@ -164,14 +164,14 @@ export function ScenarioSetup({
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-base font-semibold text-zinc-950 tracking-tight">
+                  <h2 className="text-base font-semibold text-slate-950 tracking-tight">
                     Choose a 45-Second Drill
                   </h2>
                   <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200/80">
                     Blind Capture
                   </span>
                 </div>
-                <p className="text-xs text-zinc-500 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Pick a quick prompt for negotiations, pitches, tough conversations, or interviews.
                 </p>
               </div>
@@ -182,8 +182,8 @@ export function ScenarioSetup({
                     onClick={() => setComposerOpen((v) => !v)}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
                       composerOpen
-                        ? 'bg-zinc-900 text-white border-zinc-900'
-                        : 'bg-white text-zinc-800 border-zinc-200 hover:border-zinc-900'
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-800 border-slate-200 hover:border-slate-900'
                     }`}
                   >
                     {composerOpen ? 'Close Composer' : '+ Custom Topic'}
@@ -204,8 +204,8 @@ export function ScenarioSetup({
             {composerOpen && (
               <div className="p-3.5 rounded-xl bg-white border border-blue-200/90 shadow-sm space-y-2.5 fade-in">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-zinc-950">Practice Your Own Topic</span>
-                  <span className="text-[11px] text-zinc-500">Saved locally in your scenario deck</span>
+                  <span className="text-xs font-semibold text-slate-950">Practice Your Own Topic</span>
+                  <span className="text-[11px] text-slate-500">Saved locally in your scenario deck</span>
                 </div>
                 <div>
                   <label htmlFor="fm-custom-prompt" className="sr-only">
@@ -219,12 +219,12 @@ export function ScenarioSetup({
                     placeholder="Type the question or conversation (e.g., Asking my manager for remote work Friday, or 45s standup on auth migration)"
                     value={customPrompt}
                     onChange={(e) => setCustomPrompt(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-zinc-200 text-xs text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                   />
                 </div>
                 <div className="grid gap-2 sm:grid-cols-12 items-end text-xs">
                   <div className="sm:col-span-5">
-                    <label htmlFor="fm-custom-title" className="block text-[11px] font-medium text-zinc-600 mb-1">
+                    <label htmlFor="fm-custom-title" className="block text-[11px] font-medium text-slate-600 mb-1">
                       Short Label (optional)
                     </label>
                     <input
@@ -235,11 +235,11 @@ export function ScenarioSetup({
                       placeholder="e.g. Friday WFH Request"
                       value={customTitle}
                       onChange={(e) => setCustomTitle(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-900"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-900"
                     />
                   </div>
                   <div className="sm:col-span-4">
-                    <label htmlFor="fm-custom-category" className="block text-[11px] font-medium text-zinc-600 mb-1">
+                    <label htmlFor="fm-custom-category" className="block text-[11px] font-medium text-slate-600 mb-1">
                       Category
                     </label>
                     <select
@@ -247,7 +247,7 @@ export function ScenarioSetup({
                       name="customCategory"
                       value={customCategory}
                       onChange={(e) => setCustomCategory(e.target.value)}
-                      className="w-full px-2 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-900"
+                      className="w-full px-2 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-900"
                     >
                       {SCENARIO_CATEGORIES.map((cat) => (
                         <option key={cat} value={cat}>
@@ -257,7 +257,7 @@ export function ScenarioSetup({
                     </select>
                   </div>
                   <div className="sm:col-span-3">
-                    <label htmlFor="fm-custom-duration" className="block text-[11px] font-medium text-zinc-600 mb-1">
+                    <label htmlFor="fm-custom-duration" className="block text-[11px] font-medium text-slate-600 mb-1">
                       Target Timer
                     </label>
                     <select
@@ -265,7 +265,7 @@ export function ScenarioSetup({
                       name="customTargetSec"
                       value={customTargetSec}
                       onChange={(e) => setCustomTargetSec(Number(e.target.value))}
-                      className="w-full px-2 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-900"
+                      className="w-full px-2 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-900"
                     >
                       <option value={30}>30s Quick</option>
                       <option value={45}>45s Standard</option>
@@ -278,7 +278,7 @@ export function ScenarioSetup({
                     type="button"
                     disabled={!customPrompt.trim()}
                     onClick={() => handleSaveCustom(false)}
-                    className="btn btn-ghost btn-sm bg-white border border-zinc-200 disabled:opacity-40"
+                    className="btn btn-ghost btn-sm bg-white border border-slate-200 disabled:opacity-40"
                   >
                     Save &amp; Select
                   </button>
@@ -320,7 +320,7 @@ export function ScenarioSetup({
                   className={`rounded-xl px-3.5 py-3 border transition-all cursor-pointer ${
                     isSelected
                       ? 'border-blue-600 bg-blue-50/30 ring-1 ring-blue-600/15 shadow-sm'
-                      : 'border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50/50'
+                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-1">
@@ -329,7 +329,7 @@ export function ScenarioSetup({
                         {String(item.category || '').split('|')[0].trim()}
                       </span>
                       {item.group && !item.isTailored && (
-                        <span className="text-[11px] font-medium text-zinc-500">{item.group}</span>
+                        <span className="text-[11px] font-medium text-slate-500">{item.group}</span>
                       )}
                       {item.isCustom && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide bg-emerald-50 text-emerald-800 border border-emerald-200">
@@ -351,12 +351,12 @@ export function ScenarioSetup({
                             e.stopPropagation();
                             onDeleteCustomScenario(item.id);
                           }}
-                          className="text-[11px] font-bold text-zinc-500 hover:text-red-600 px-1"
+                          className="text-[11px] font-bold text-slate-500 hover:text-red-600 px-1"
                         >
                           ×
                         </button>
                       )}
-                      <span className="text-xs text-zinc-500 font-medium tabular-nums">
+                      <span className="text-xs text-slate-500 font-medium tabular-nums">
                         {item.targetSec || 45}s
                       </span>
                       <span
@@ -364,7 +364,7 @@ export function ScenarioSetup({
                         className={`w-4 h-4 rounded-full flex items-center justify-center border transition-colors ${
                           isSelected
                             ? 'bg-blue-600 border-blue-600 text-white'
-                            : 'border-zinc-300 bg-white'
+                            : 'border-slate-300 bg-white'
                         }`}
                       >
                         {isSelected && (
@@ -375,22 +375,22 @@ export function ScenarioSetup({
                       </span>
                     </div>
                   </div>
-                  <div className="font-semibold text-sm text-zinc-950">{item.title}</div>
-                  <p className="text-xs text-zinc-600 mt-0.5 leading-snug line-clamp-2">{item.prompt}</p>
+                  <div className="font-semibold text-sm text-slate-950">{item.title}</div>
+                  <p className="text-xs text-slate-600 mt-0.5 leading-snug line-clamp-2">{item.prompt}</p>
                 </div>
               );
             })}
           </div>
 
           {/* Integrated Capture Controls */}
-          <div className="border-t border-zinc-200 bg-zinc-50/80 px-4 py-3.5 sm:px-5 sm:py-4 space-y-3">
+          <div className="border-t border-slate-200 bg-slate-50/80 px-4 py-3.5 sm:px-5 sm:py-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-              <div className="flex flex-wrap items-center gap-2 text-zinc-700">
-                <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-zinc-900 text-white shadow-sm">
+              <div className="flex flex-wrap items-center gap-2 text-slate-700">
+                <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-slate-900 text-white shadow-sm">
                   <SarvamLogomark tone="light" size={14} />
                 </span>
                 <span>
-                  <strong className="text-zinc-950">
+                  <strong className="text-slate-950">
                     Saaras v4 + Sarvam&apos;s Latest TTS
                   </strong>
                 </span>
@@ -403,19 +403,19 @@ export function ScenarioSetup({
                   prefix="·"
                   size={10}
                   className="hidden sm:inline-flex"
-                  prefixClassName="text-zinc-500"
+                  prefixClassName="text-slate-500"
                 />
               </div>
               <button
                 type="button"
                 onClick={onOpenSettings}
-                className="text-zinc-600 hover:text-zinc-950 font-medium underline underline-offset-2"
+                className="text-slate-600 hover:text-slate-950 font-medium underline underline-offset-2"
               >
                 {hasSarvamKey ? 'Engine Settings' : 'Add Indus Key'}
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 py-2.5 border-y border-zinc-200/80">
+            <div className="flex flex-wrap items-center justify-between gap-3 py-2.5 border-y border-slate-200/80">
               <div className="flex flex-wrap items-center gap-5">
                 <button
                   type="button"
@@ -428,7 +428,7 @@ export function ScenarioSetup({
                     <span className="toggle-thumb" />
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="text-xs font-medium text-zinc-900">Whisper Mode</span>
+                    <span className="text-xs font-medium text-slate-900">Whisper Mode</span>
                     <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
                       3.2x
                     </span>
@@ -446,7 +446,7 @@ export function ScenarioSetup({
                     <span className="toggle-thumb" />
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="text-xs font-medium text-zinc-900">&ldquo;Cut Me Off&rdquo; Live</span>
+                    <span className="text-xs font-medium text-slate-900">&ldquo;Cut Me Off&rdquo; Live</span>
                     <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
                       Bulbul v4
                     </span>
@@ -455,7 +455,7 @@ export function ScenarioSetup({
               </div>
 
               <div className="flex items-center gap-2">
-                <label htmlFor="code-switch-select" className="text-xs font-medium text-zinc-600">
+                <label htmlFor="code-switch-select" className="text-xs font-medium text-slate-600">
                   Language:
                 </label>
                 <select
@@ -463,7 +463,7 @@ export function ScenarioSetup({
                   name="languageCode"
                   value={languageCode}
                   onChange={(e) => onChangeLanguageCode(e.target.value)}
-                  className="bg-white border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                  className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                 >
                   {LANGUAGES.map((l) => (
                     <option key={l.code} value={l.code}>
@@ -476,15 +476,15 @@ export function ScenarioSetup({
 
             {/* Localized Prompt Pre-Capture Bar (Mayura) */}
             {selectedScenario && onLocalizePrompt && (
-              <div className="p-3 rounded-xl bg-white border border-zinc-200/90 space-y-2 text-xs">
+              <div className="p-3 rounded-xl bg-white border border-slate-200/90 space-y-2 text-xs">
                 <audio ref={promptAudioRef} className="hidden" />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                     <SarvamLogomark tone="dark" size={12} />
-                    <span className="font-semibold text-zinc-900">
+                    <span className="font-semibold text-slate-900">
                       Pre-Capture Prompt · Mayura
                     </span>
-                    <span className="text-zinc-500 hidden sm:inline">
+                    <span className="text-slate-500 hidden sm:inline">
                       Translate prompt before recording
                     </span>
                   </div>
@@ -497,7 +497,7 @@ export function ScenarioSetup({
                       name="promptTargetLang"
                       value={promptTargetLang}
                       onChange={(e) => setPromptTargetLang(e.target.value)}
-                      className="bg-slate-50 border border-zinc-200 rounded-md px-2 py-1 text-[11px] font-medium text-zinc-900"
+                      className="bg-slate-50 border border-slate-200 rounded-md px-2 py-1 text-[11px] font-medium text-slate-900"
                     >
                       {PROMPT_TRANSLATE_TARGETS.map((l) => (
                         <option key={l.code} value={l.code}>
@@ -505,7 +505,7 @@ export function ScenarioSetup({
                         </option>
                       ))}
                     </select>
-                    <label className="inline-flex items-center gap-1 px-1.5 py-1 rounded bg-slate-50 border border-zinc-200 text-[11px] text-zinc-700 cursor-pointer">
+                    <label className="inline-flex items-center gap-1 px-1.5 py-1 rounded bg-slate-50 border border-slate-200 text-[11px] text-slate-700 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={promptRoman}
@@ -518,7 +518,7 @@ export function ScenarioSetup({
                       type="button"
                       disabled={Boolean(localizedPrompt?.loading)}
                       onClick={() => onLocalizePrompt(promptTargetLang, promptRoman)}
-                      className="btn btn-ghost btn-sm bg-white border border-zinc-200 hover:border-zinc-900 !py-1 !px-2.5 text-[11px]"
+                      className="btn btn-ghost btn-sm bg-white border border-slate-200 hover:border-slate-900 !py-1 !px-2.5 text-[11px]"
                     >
                       {localizedPrompt?.loading ? 'Translating…' : 'Localize Prompt'}
                     </button>
@@ -526,7 +526,7 @@ export function ScenarioSetup({
                       type="button"
                       disabled={promptAudioLoading}
                       onClick={handleHearPrompt}
-                      className="btn btn-ghost btn-sm bg-white border border-zinc-200 !py-1 !px-2 text-[11px]"
+                      className="btn btn-ghost btn-sm bg-white border border-slate-200 !py-1 !px-2 text-[11px]"
                       title="Hear this prompt spoken aloud"
                     >
                       {promptAudioLoading ? 'Playing…' : 'Hear'}
@@ -545,17 +545,17 @@ export function ScenarioSetup({
                         <button
                           type="button"
                           onClick={onClearLocalizedPrompt}
-                          className="text-zinc-500 hover:text-zinc-900 font-medium"
+                          className="text-slate-500 hover:text-slate-900 font-medium"
                         >
                           Use English
                         </button>
                       )}
                     </div>
-                    <p className="text-xs font-medium text-zinc-900 leading-relaxed">
+                    <p className="text-xs font-medium text-slate-900 leading-relaxed">
                       {localizedPrompt.translatedPrompt}
                     </p>
                     {localizedPrompt.notice && (
-                      <p className="text-[11px] text-zinc-500">{localizedPrompt.notice}</p>
+                      <p className="text-[11px] text-slate-500">{localizedPrompt.notice}</p>
                     )}
                   </div>
                 )}
@@ -581,7 +581,7 @@ export function ScenarioSetup({
                 onClick={onRunSampleDemo}
                 disabled={!selectedScenario || analyzing}
                 aria-busy={Boolean(analyzing)}
-                className="btn btn-ghost bg-white border border-zinc-200 hover:border-zinc-300 w-full sm:w-auto justify-center inline-flex items-center gap-2"
+                className="btn btn-ghost bg-white border border-slate-200 hover:border-slate-300 w-full sm:w-auto justify-center inline-flex items-center gap-2"
               >
                 {analyzing ? 'Analyzing Sample…' : 'Try Sample Answer'}
               </button>
@@ -592,7 +592,7 @@ export function ScenarioSetup({
                 type="button"
                 onClick={onStartVoiceAgent}
                 disabled={!selectedScenario || analyzing}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 text-white hover:bg-zinc-900 transition-colors flex flex-wrap items-center justify-between gap-2 text-xs font-medium"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 text-white hover:bg-slate-900 transition-colors flex flex-wrap items-center justify-between gap-2 text-xs font-medium"
               >
                 <span className="flex items-center gap-2">
                   <SarvamLogomark tone="light" size={12} />

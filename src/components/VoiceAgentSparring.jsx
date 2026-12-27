@@ -578,14 +578,14 @@ export function VoiceAgentSparring({
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-700">
                   Live Voice Agent Sparring
                 </span>
-                <span className="badge bg-zinc-950 text-white font-mono">
+                <span className="badge bg-slate-950 text-white font-mono">
                   Round {completed ? maxTurns : nextTurnNumber}/{maxTurns}
                 </span>
               </div>
-              <h2 className="text-base sm:text-lg font-semibold text-zinc-950 leading-snug truncate mt-0.5">
+              <h2 className="text-base sm:text-lg font-semibold text-slate-950 leading-snug truncate mt-0.5">
                 {personaTitle} · {cleanCategoryHeader}
               </h2>
-              <p className="text-xs text-zinc-500 mt-0.5 truncate">{agentOrbLabel}</p>
+              <p className="text-xs text-slate-500 mt-0.5 truncate">{agentOrbLabel}</p>
             </div>
           </div>
 
@@ -594,7 +594,7 @@ export function VoiceAgentSparring({
               <button
                 type="button"
                 onClick={onOpenSettings}
-                className="btn btn-ghost btn-sm bg-white border border-zinc-200 hover:border-zinc-400"
+                className="btn btn-ghost btn-sm bg-white border border-slate-200 hover:border-slate-400"
               >
                 {settings?.pronunciationDictId ? `Jargon Dict: ${settings.pronunciationDictId}` : 'Voice & Jargon'}
               </button>
@@ -606,14 +606,14 @@ export function VoiceAgentSparring({
                 await cleanupAudioStreams();
                 onBack?.();
               }}
-              className="btn btn-ghost btn-sm bg-white border border-zinc-200 hover:border-zinc-900"
+              className="btn btn-ghost btn-sm bg-white border border-slate-200 hover:border-slate-900"
             >
               &lt;- Return to {originStep === 'setup' ? 'Practice Drills' : 'Diagnostic Mirror'}
             </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500">
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
           <button
             type="button"
             aria-pressed={streamingSttEnabled}
@@ -628,7 +628,7 @@ export function VoiceAgentSparring({
             className={`badge font-mono cursor-pointer transition-colors ${
               streamingSttEnabled
                 ? 'bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100'
-                : 'badge-neutral hover:border-zinc-400'
+                : 'badge-neutral hover:border-slate-400'
             }`}
           >
             {streamingSttEnabled ? 'saaras:v4-streaming · WS ON' : 'saaras:v4 · REST'}
@@ -636,7 +636,7 @@ export function VoiceAgentSparring({
           <span className="badge badge-neutral font-mono">sarvam-105b-conversations</span>
           <span className="badge badge-neutral font-mono">{formatTtsBadgeLabel(settings?.ttsModel)}</span>
           <span className="badge badge-neutral font-mono">sarvam-prism</span>
-          <span className="badge bg-slate-100 border border-slate-200 text-zinc-700">
+          <span className="badge bg-slate-100 border border-slate-200 text-slate-700">
             {LANGUAGES.find((l) => l.code === settings?.languageCode)?.label ||
               settings?.languageCode ||
               'EN + Hinglish'}
@@ -648,13 +648,13 @@ export function VoiceAgentSparring({
           )}
         </div>
 
-        <div className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200/80 text-xs text-zinc-700">
-          <strong className="text-zinc-900">Drill Topic:</strong> {scenario?.prompt}
+        <div className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200/80 text-xs text-slate-700">
+          <strong className="text-slate-900">Drill Topic:</strong> {scenario?.prompt}
         </div>
       </div>
 
       {notice && (
-        <div className="alert bg-slate-50 border border-slate-200 text-xs text-zinc-600">{notice}</div>
+        <div className="alert bg-slate-50 border border-slate-200 text-xs text-slate-600">{notice}</div>
       )}
       {error && <div className="alert alert-error text-xs">{error}</div>}
 
@@ -662,8 +662,8 @@ export function VoiceAgentSparring({
       <div className="card p-4 sm:p-5 space-y-3.5 min-h-[260px]">
         {starting ? (
           <div className="py-10 text-center space-y-1.5">
-            <div className="text-sm font-medium text-zinc-900">Connecting counterpart voice agent…</div>
-            <p className="text-xs text-zinc-500">Preparing Turn 1 audio challenge via Sarvam Conversations + Bulbul.</p>
+            <div className="text-sm font-medium text-slate-900">Connecting counterpart voice agent…</div>
+            <p className="text-xs text-slate-500">Preparing Turn 1 audio challenge via Sarvam Conversations + Bulbul.</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -674,7 +674,7 @@ export function VoiceAgentSparring({
                   <div key={msg.id} className="flex flex-col items-start gap-1.5">
                     <div className="max-w-[92%] sm:max-w-[82%] rounded-2xl rounded-tl-sm bg-slate-50 border border-slate-200/90 px-4 py-3 space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-zinc-700">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
                           <PersonaAuraBadge name={personaTitle} size={20} />
                           <span>
                             {personaTitle} {msg.turnNumber ? `· Round ${msg.turnNumber}` : '· Opening'}
@@ -685,8 +685,8 @@ export function VoiceAgentSparring({
                           onClick={() => playMessageAudio(msg, { userInitiated: true })}
                           className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border transition-colors ${
                             isPlaying
-                              ? 'bg-zinc-950 text-white border-zinc-950'
-                              : 'bg-white text-zinc-700 border-zinc-200 hover:border-zinc-900'
+                              ? 'bg-slate-950 text-white border-slate-950'
+                              : 'bg-white text-slate-700 border-slate-200 hover:border-slate-900'
                           }`}
                         >
                           <span className={`w-1.5 h-1.5 rounded-full ${isPlaying ? 'bg-emerald-400 animate-pulse' : 'bg-blue-600'}`} />
@@ -694,7 +694,7 @@ export function VoiceAgentSparring({
                         </button>
                       </div>
 
-                      <p className="text-sm font-medium text-zinc-950 leading-relaxed">{msg.text}</p>
+                      <p className="text-sm font-medium text-slate-950 leading-relaxed">{msg.text}</p>
 
                       {msg.coachingTip && (
                         <div className="pt-1.5 border-t border-slate-200/80 text-xs text-blue-800">
@@ -708,25 +708,25 @@ export function VoiceAgentSparring({
 
               return (
                 <div key={msg.id} className="flex flex-col items-end gap-1">
-                  <div className="max-w-[92%] sm:max-w-[82%] rounded-2xl rounded-tr-sm bg-zinc-900 text-white px-4 py-3 space-y-2 shadow-sm">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-300">
+                  <div className="max-w-[92%] sm:max-w-[82%] rounded-2xl rounded-tr-sm bg-slate-900 text-white px-4 py-3 space-y-2 shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
                       <span className="font-semibold text-white">Your Spoken Turn {msg.turnNumber}</span>
                       <div className="flex flex-wrap items-center gap-1.5 font-mono">
-                        <span className="px-1.5 py-0.5 rounded bg-zinc-800 text-emerald-300">
+                        <span className="px-1.5 py-0.5 rounded bg-slate-800 text-emerald-300">
                           Score {msg.turnScore}/100
                         </span>
-                        <span className="px-1.5 py-0.5 rounded bg-zinc-800">
+                        <span className="px-1.5 py-0.5 rounded bg-slate-800">
                           Direct {msg.directnessScore}/5
                         </span>
-                        <span className="px-1.5 py-0.5 rounded bg-zinc-800">
+                        <span className="px-1.5 py-0.5 rounded bg-slate-800">
                           {msg.timeToPointSec}s start
                         </span>
                       </div>
                     </div>
 
-                    <p className="text-sm text-zinc-100 leading-relaxed">{msg.text}</p>
+                    <p className="text-sm text-slate-100 leading-relaxed">{msg.text}</p>
 
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
                       <span>{msg.crutchesPerMin ?? 0} crutches/min</span>
                       <span>·</span>
                       <span className="font-mono">{msg.sttModel}</span>
@@ -754,10 +754,10 @@ export function VoiceAgentSparring({
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-zinc-900">
+                  <div className="text-xs font-semibold text-slate-900">
                     Recording Round {nextTurnNumber}/3 · <span className="font-mono tabular-nums">{formatClock(elapsedSec)}</span>
                   </div>
-                  <div className="text-[11px] text-zinc-600">
+                  <div className="text-[11px] text-slate-600">
                     {settings?.whisperMode ? 'Hostel Whisper Mode (3.2x gain active)' : 'Standard 16 kHz PCM capture'}
                   </div>
                 </div>
@@ -795,7 +795,7 @@ export function VoiceAgentSparring({
                 <button
                   type="button"
                   onClick={cleanupAudioStreams}
-                  className="btn btn-ghost bg-white border border-zinc-200 w-full sm:w-auto justify-center"
+                  className="btn btn-ghost bg-white border border-slate-200 w-full sm:w-auto justify-center"
                 >
                   Cancel
                 </button>
@@ -806,7 +806,7 @@ export function VoiceAgentSparring({
               type="button"
               disabled={starting || submitting || recording}
               onClick={handleUseSampleTurn}
-              className="btn btn-ghost bg-white border border-zinc-200 hover:border-zinc-900 w-full sm:w-auto justify-center shrink-0"
+              className="btn btn-ghost bg-white border border-slate-200 hover:border-slate-900 w-full sm:w-auto justify-center shrink-0"
             >
               {submitting ? 'Running Turn…' : `Use Sample Reply (${nextTurnNumber}/${maxTurns})`}
             </button>
@@ -824,19 +824,19 @@ export function VoiceAgentSparring({
               onChange={(e) => setTextDraft(e.target.value)}
               disabled={starting || submitting || recording}
               placeholder="No mic right now? Type your quick spoken rebuttal and press Send..."
-              className="flex-1 bg-slate-50 border border-zinc-200 rounded-lg px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+              className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
             />
             <button
               type="submit"
               disabled={!textDraft.trim() || starting || submitting || recording}
-              className="btn btn-ghost btn-sm bg-white border border-zinc-200 hover:border-zinc-900 shrink-0"
+              className="btn btn-ghost btn-sm bg-white border border-slate-200 hover:border-slate-900 shrink-0"
             >
               Send Text Turn -&gt;
             </button>
           </form>
         </div>
       ) : (
-        <div className="rounded-2xl bg-zinc-950 text-white p-5 sm:p-6 space-y-4 shadow-md fade-in">
+        <div className="rounded-2xl bg-slate-950 text-white p-5 sm:p-6 space-y-4 shadow-md fade-in">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -844,7 +844,7 @@ export function VoiceAgentSparring({
                   3-Turn Sparring Complete
                 </span>
                 {userTurns.length > 0 && (
-                  <span className="text-xs font-mono tabular-nums text-zinc-400">
+                  <span className="text-xs font-mono tabular-nums text-slate-400">
                     Turns: {userTurns.map((u) => `${u.turnScore}`).join(' -> ')}
                   </span>
                 )}
@@ -855,10 +855,10 @@ export function VoiceAgentSparring({
             </div>
 
             <div className="text-left sm:text-right">
-              <div className="text-xs font-medium text-zinc-400">Overall Score</div>
+              <div className="text-xs font-medium text-slate-400">Overall Score</div>
               <div className="text-3xl font-bold tabular-nums text-emerald-400">
                 <RollingCounter value={verdict.overallScore} duration={760} />
-                <span className="text-sm font-normal text-zinc-400">/100</span>
+                <span className="text-sm font-normal text-slate-400">/100</span>
               </div>
             </div>
           </div>
@@ -875,7 +875,7 @@ export function VoiceAgentSparring({
                 },
               ].map((d) => (
                 <div key={d.label} className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                  <div className="text-xs font-medium text-zinc-400">{d.label}</div>
+                  <div className="text-xs font-medium text-slate-400">{d.label}</div>
                   <div className="text-sm font-semibold text-white mt-0.5">{d.val}</div>
                 </div>
               ))}
@@ -884,16 +884,16 @@ export function VoiceAgentSparring({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
             <div className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1">
-              <div className="text-xs font-medium text-zinc-400">Pressure Handling</div>
-              <p className="text-zinc-100 leading-relaxed">{verdict.pressureHandling}</p>
+              <div className="text-xs font-medium text-slate-400">Pressure Handling</div>
+              <p className="text-slate-100 leading-relaxed">{verdict.pressureHandling}</p>
             </div>
             <div className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1">
               <div className="text-xs font-medium text-emerald-300">Strongest Point</div>
-              <p className="text-zinc-100 leading-relaxed">{verdict.strongestPoint}</p>
+              <p className="text-slate-100 leading-relaxed">{verdict.strongestPoint}</p>
             </div>
             <div className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1">
               <div className="text-xs font-medium text-amber-300">Next Drill Focus</div>
-              <p className="text-zinc-100 leading-relaxed">{verdict.nextDrillFocus}</p>
+              <p className="text-slate-100 leading-relaxed">{verdict.nextDrillFocus}</p>
             </div>
           </div>
 
@@ -902,7 +902,7 @@ export function VoiceAgentSparring({
               tone="light"
               prefix="Voice Agent powered by"
               size={11}
-              prefixClassName="text-zinc-400"
+              prefixClassName="text-slate-400"
             />
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -919,7 +919,7 @@ export function VoiceAgentSparring({
                   stopAudioPlayback();
                   onBack?.();
                 }}
-                className="btn btn-sm bg-white text-zinc-950 hover:bg-blue-50"
+                className="btn btn-sm bg-white text-slate-950 hover:bg-blue-50"
               >
                 Return to {originStep === 'setup' ? 'Practice Drills' : 'Diagnostic Mirror'}
               </LabelSlideButton>

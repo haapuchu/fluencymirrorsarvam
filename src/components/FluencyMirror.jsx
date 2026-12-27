@@ -957,7 +957,7 @@ export function FluencyMirror({
       <div className="card p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 min-w-0">
         <div className="space-y-1.5 min-w-0">
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <span className="badge bg-zinc-900 text-white">
+            <span className="badge bg-slate-900 text-white">
               {defenseMode ? '20s Defense' : `Attempt ${attemptNumber}`}
             </span>
             {scenario?.category && <span className="badge badge-neutral">{scenario.category}</span>}
@@ -974,12 +974,12 @@ export function FluencyMirror({
                 + Add Indus Key for Live Sarvam AI
               </button>
             )}
-            <span className="text-[11px] sm:text-xs text-zinc-500 tabular-nums">
+            <span className="text-[11px] sm:text-xs text-slate-500 tabular-nums">
               {wordCount} words · {analysis.wordsPerMin || 0} WPM
             </span>
           </div>
           {scenario?.title && (
-            <h2 className="text-[15px] sm:text-lg font-semibold text-zinc-900 tracking-tight break-words sm:truncate">
+            <h2 className="text-[15px] sm:text-lg font-semibold text-slate-900 tracking-tight break-words sm:truncate">
               {scenario.title}
             </h2>
           )}
@@ -1045,14 +1045,14 @@ export function FluencyMirror({
             className="hidden"
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-5 sm:py-3 border-b border-zinc-100 bg-zinc-50/70">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 bg-slate-50/70">
             <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
               <button
                 type="button"
                 onClick={togglePlayPause}
                 disabled={!audioUrl}
                 aria-label={isPlaying ? 'Pause recording' : 'Play recording'}
-                className="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-zinc-900 text-white hover:bg-zinc-800 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-sm shrink-0"
+                className="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-900 text-white hover:bg-slate-800 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-sm shrink-0"
               >
                 {isPlaying ? (
                   <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
@@ -1067,19 +1067,19 @@ export function FluencyMirror({
               </button>
 
               <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-                <button type="button" onClick={() => skipBy(-5)} disabled={!audioUrl} className="px-1.5 sm:px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium tabular-nums text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-900 disabled:opacity-40">
+                <button type="button" onClick={() => skipBy(-5)} disabled={!audioUrl} className="px-1.5 sm:px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium tabular-nums text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 disabled:opacity-40">
                   -5s
                 </button>
-                <button type="button" onClick={() => skipBy(5)} disabled={!audioUrl} className="px-1.5 sm:px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium tabular-nums text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-900 disabled:opacity-40">
+                <button type="button" onClick={() => skipBy(5)} disabled={!audioUrl} className="px-1.5 sm:px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium tabular-nums text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 disabled:opacity-40">
                   +5s
                 </button>
               </div>
 
-              <div className="h-4 w-px bg-zinc-200 hidden sm:block" />
+              <div className="h-4 w-px bg-slate-200 hidden sm:block" />
 
               <div className="text-[11px] sm:text-xs tabular-nums flex items-baseline gap-1 shrink-0">
-                <span className="font-semibold text-zinc-900">{formatClock(currentTime)}</span>
-                <span className="text-zinc-500">/ {formatClock(totalDurationSec)}</span>
+                <span className="font-semibold text-slate-900">{formatClock(currentTime)}</span>
+                <span className="text-slate-500">/ {formatClock(totalDurationSec)}</span>
               </div>
 
               {(stumbleNotice || inspectedEvent) && (
@@ -1094,11 +1094,11 @@ export function FluencyMirror({
                 type="button"
                 onClick={toggleSpeed}
                 disabled={!audioUrl}
-                className="px-2 sm:px-2.5 py-1 rounded-md border border-zinc-200 bg-white text-[11px] sm:text-xs font-medium tabular-nums text-zinc-700 hover:border-zinc-300 disabled:opacity-40"
+                className="px-2 sm:px-2.5 py-1 rounded-md border border-slate-200 bg-white text-[11px] sm:text-xs font-medium tabular-nums text-slate-700 hover:border-slate-300 disabled:opacity-40"
               >
                 {playbackRate}x
               </button>
-              <span className="inline-flex items-center px-2 sm:px-2.5 py-1 rounded-md bg-white border border-zinc-200 text-[11px] sm:text-xs font-medium text-zinc-700 tabular-nums">
+              <span className="inline-flex items-center px-2 sm:px-2.5 py-1 rounded-md bg-white border border-slate-200 text-[11px] sm:text-xs font-medium text-slate-700 tabular-nums">
                 {analysis.wordsPerMin || 0} WPM
               </span>
             </div>
@@ -1108,10 +1108,10 @@ export function FluencyMirror({
             {/* TRACK 1: VERBATIM CAPTURE */}
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <span className="font-semibold uppercase tracking-wide text-zinc-600">
+                <span className="font-semibold uppercase tracking-wide text-slate-600">
                   Track 1 · Verbatim Speech ({Math.round(totalDurationSec)}s captured)
                 </span>
-                <div className="flex flex-wrap items-center gap-3 text-zinc-500">
+                <div className="flex flex-wrap items-center gap-3 text-slate-500">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-amber-500" /> Crutch / Filler
                   </span>
@@ -1135,7 +1135,7 @@ export function FluencyMirror({
                 onKeyDown={handleTrackKeyDown}
                 onMouseMove={handleTrackMove}
                 onMouseLeave={() => setHoverTime(null)}
-                className="relative h-16 sm:h-20 rounded-xl bg-zinc-50 border border-zinc-200/90 px-2.5 sm:px-3 py-2 sm:py-2.5 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                className="relative h-16 sm:h-20 rounded-xl bg-slate-50 border border-slate-200/90 px-2.5 sm:px-3 py-2 sm:py-2.5 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
               >
                 {freezeEvents.map((ev) => {
                   const startPct = Math.min(96, Math.max(0, (Number(ev.timestampSec || 0) / totalDurationSec) * 100));
@@ -1166,7 +1166,7 @@ export function FluencyMirror({
                         barSec <= Number(ev.timestampSec || 0) + (Number(ev.durationSec) || 1.3)
                     );
 
-                    let barColor = played ? 'bg-blue-600' : 'bg-zinc-300/85';
+                    let barColor = played ? 'bg-blue-600' : 'bg-slate-300/85';
                     if (inFreeze) barColor = played ? 'bg-rose-500' : 'bg-rose-300/85';
                     else if (nearCrutch) {
                       barColor =
@@ -1189,13 +1189,13 @@ export function FluencyMirror({
                   })}
                 </div>
 
-                <div style={{ left: `${progressPct}%` }} className="absolute inset-y-1 w-[2px] -translate-x-1/2 bg-zinc-900 pointer-events-none z-20 transition-[left] duration-75">
-                  <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-zinc-900 shadow-sm" />
+                <div style={{ left: `${progressPct}%` }} className="absolute inset-y-1 w-[2px] -translate-x-1/2 bg-slate-900 pointer-events-none z-20 transition-[left] duration-75">
+                  <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-slate-900 shadow-sm" />
                 </div>
 
                 {hoverTime !== null && (
-                  <div style={{ left: `${Math.min(97, Math.max(3, (hoverTime / totalDurationSec) * 100))}%` }} className="hidden sm:block absolute inset-y-1 w-px bg-zinc-400/80 pointer-events-none z-10">
-                    <span className="absolute -top-6 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-zinc-900 text-white text-[11px] font-medium tabular-nums shadow">
+                  <div style={{ left: `${Math.min(97, Math.max(3, (hoverTime / totalDurationSec) * 100))}%` }} className="hidden sm:block absolute inset-y-1 w-px bg-slate-400/80 pointer-events-none z-10">
+                    <span className="absolute -top-6 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-slate-900 text-white text-[11px] font-medium tabular-nums shadow">
                       {hoverTime}s
                     </span>
                   </div>
@@ -1234,12 +1234,12 @@ export function FluencyMirror({
 
               {/* Inline Clickable Verbatim Diff Tokens (Click any crutch or freeze for 3s Stumble Replay) */}
               {annotatedTokens.length > 0 && (
-                <div className="rounded-lg bg-slate-50/90 border border-zinc-200/80 px-3 py-2 text-xs leading-relaxed">
+                <div className="rounded-lg bg-slate-50/90 border border-slate-200/80 px-3 py-2 text-xs leading-relaxed">
                   <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
                     {annotatedTokens.map((tok) => {
                       if (!tok.event) {
                         return (
-                          <span key={tok.key} className="text-zinc-700">
+                          <span key={tok.key} className="text-slate-700">
                             {tok.text}
                           </span>
                         );
@@ -1257,10 +1257,10 @@ export function FluencyMirror({
                           onClick={() => handleScrub(ev.timestampSec, ev.id, true)}
                           title={`Click to replay 3s window around ${ev.timestampSec}s`}
                           className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border font-medium transition-all ${pillCls} ${
-                            isActive ? 'ring-2 ring-zinc-900/30 scale-[1.03]' : 'hover:brightness-95'
+                            isActive ? 'ring-2 ring-slate-900/30 scale-[1.03]' : 'hover:brightness-95'
                           }`}
                         >
-                          <span className="line-through decoration-zinc-500/60">{tok.text}</span>
+                          <span className="line-through decoration-slate-500/60">{tok.text}</span>
                           <span className="text-[11px] font-mono opacity-80">{ev.timestampSec}s</span>
                         </button>
                       );
@@ -1283,7 +1283,7 @@ export function FluencyMirror({
             </div>
 
             {/* TRACK 2: STACKED TIGHTENED 30s "CRISP SELF" TRACK */}
-            <div className="pt-2.5 border-t border-zinc-200/80 space-y-2">
+            <div className="pt-2.5 border-t border-slate-200/80 space-y-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 text-[11px]">
                   <img src="/assets/icons/voice-clone.svg" alt="" aria-hidden="true" width="14" height="14" className="shrink-0" />
@@ -1303,8 +1303,8 @@ export function FluencyMirror({
                       onClick={handleToggleAbCompare}
                       className={`btn btn-sm shrink-0 ${
                         abState.active
-                          ? 'bg-zinc-900 text-white hover:bg-zinc-800'
-                          : 'btn-ghost bg-white border border-zinc-200 hover:border-zinc-900'
+                          ? 'bg-slate-900 text-white hover:bg-slate-800'
+                          : 'btn-ghost bg-white border border-slate-200 hover:border-slate-900'
                       }`}
                     >
                       {abState.preparing
@@ -1387,7 +1387,7 @@ export function FluencyMirror({
                   )}
                 </div>
 
-                <p className="mt-2 text-[17px] text-zinc-900 fm-quote-serif line-clamp-2">
+                <p className="mt-2 text-[17px] text-slate-900 fm-quote-serif line-clamp-2">
                   &ldquo;{analysis.tightenedScript}&rdquo;
                 </p>
                 <div className="mt-2 pt-2 border-t border-emerald-200/60 flex items-center justify-between gap-2 text-[11px] text-emerald-800">
@@ -1433,22 +1433,22 @@ export function FluencyMirror({
               )}
 
               {/* Cross-Lingual Practice Panel (Mayura / Sarvam Translate) */}
-              <div className="pt-3 border-t border-zinc-200/80 space-y-2.5">
+              <div className="pt-3 border-t border-slate-200/80 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <SarvamLogomark tone="dark" size={13} />
-                    <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-900">
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-900">
                       Cross-Lingual Practice · Mayura / Sarvam Translate
                     </span>
                   </div>
-                  <span className="text-[11px] text-zinc-500">
+                  <span className="text-[11px] text-slate-500">
                     11+ Indian languages &amp; Roman pronunciation
                   </span>
                 </div>
 
                 <div className="flex flex-wrap items-end gap-2 text-xs">
                   <div className="min-w-[165px] flex-1 sm:flex-none">
-                    <label htmlFor="fm-translate-lang" className="block text-[11px] font-medium text-zinc-600 mb-1">
+                    <label htmlFor="fm-translate-lang" className="block text-[11px] font-medium text-slate-600 mb-1">
                       Target Language
                     </label>
                     <select
@@ -1459,7 +1459,7 @@ export function FluencyMirror({
                         setTranslateTarget(e.target.value);
                         setTranslationState((prev) => ({ ...prev, result: null, error: '' }));
                       }}
-                      className="w-full bg-white border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                     >
                       {TRANSLATE_TARGETS.map((lang) => (
                         <option key={lang.code} value={lang.code}>
@@ -1470,7 +1470,7 @@ export function FluencyMirror({
                   </div>
 
                   <div className="min-w-[140px] flex-1 sm:flex-none">
-                    <label htmlFor="fm-translate-mode" className="block text-[11px] font-medium text-zinc-600 mb-1">
+                    <label htmlFor="fm-translate-mode" className="block text-[11px] font-medium text-slate-600 mb-1">
                       Speaking Tone
                     </label>
                     <select
@@ -1478,7 +1478,7 @@ export function FluencyMirror({
                       name="translateMode"
                       value={translateMode}
                       onChange={(e) => setTranslateMode(e.target.value)}
-                      className="w-full bg-white border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                     >
                       <option value="modern-colloquial">Modern Colloquial</option>
                       <option value="code-mixed">Code-Mixed (Natural)</option>
@@ -1489,7 +1489,7 @@ export function FluencyMirror({
                   {translateTarget !== 'en-IN' && (
                     <label
                       htmlFor="fm-translate-roman"
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs text-zinc-700 cursor-pointer h-[30px]"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 cursor-pointer h-[30px]"
                     >
                       <input
                         id="fm-translate-roman"
@@ -1520,10 +1520,10 @@ export function FluencyMirror({
                   <div className="p-3 rounded-xl bg-blue-50/40 border border-blue-200/80 space-y-2.5 fade-in">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                        <span className="badge bg-zinc-900 text-white">
+                        <span className="badge bg-slate-900 text-white">
                           {translationState.result.model}
                         </span>
-                        <span className="text-zinc-600 font-mono">
+                        <span className="text-slate-600 font-mono">
                           {translationState.result.sourceLanguageCode} -&gt; {translationState.result.targetLanguageCode}
                         </span>
                         {translationState.model && (
@@ -1554,7 +1554,7 @@ export function FluencyMirror({
                       </button>
                     </div>
 
-                    <p className="text-xs font-medium text-zinc-900 leading-relaxed bg-white rounded-lg p-2.5 border border-blue-100">
+                    <p className="text-xs font-medium text-slate-900 leading-relaxed bg-white rounded-lg p-2.5 border border-blue-100">
                       {translationState.result.translatedText}
                     </p>
 
@@ -1564,7 +1564,7 @@ export function FluencyMirror({
                           {translationState.result.translatedBeats.map((b, i) => (
                             <div
                               key={i}
-                              className="p-2 rounded-lg bg-white border border-blue-100 text-zinc-800 leading-snug"
+                              className="p-2 rounded-lg bg-white border border-blue-100 text-slate-800 leading-snug"
                             >
                               <span className="block text-[11px] font-semibold uppercase tracking-wider text-blue-700 mb-0.5">
                                 {BEAT_STAGES[i] || `BEAT ${i + 1}`}
@@ -1576,7 +1576,7 @@ export function FluencyMirror({
                       )}
 
                     {translationState.notice && (
-                      <p className="text-[11px] text-zinc-600">{translationState.notice}</p>
+                      <p className="text-[11px] text-slate-600">{translationState.notice}</p>
                     )}
                   </div>
                 )}
@@ -1602,11 +1602,11 @@ export function FluencyMirror({
             </div>
 
             <div className="flex items-baseline justify-between gap-2">
-              <div className="metric-value text-zinc-900 tabular-nums">
+              <div className="metric-value text-slate-900 tabular-nums">
                 <RollingCounter value={analysis.timeToPointSec} decimals={1} suffix="s" duration={600} />
               </div>
               <div className="text-right">
-                <span className="text-xs font-semibold text-zinc-500 block">
+                <span className="text-xs font-semibold text-slate-500 block">
                   Sarvam Prism
                 </span>
                 <span className="font-mono tabular-nums text-lg font-bold text-blue-700">
@@ -1614,21 +1614,21 @@ export function FluencyMirror({
                 </span>
               </div>
             </div>
-            <p className="text-[13px] text-zinc-700 leading-relaxed">{analysis.timeToPointVerdict}</p>
+            <p className="text-[13px] text-slate-700 leading-relaxed">{analysis.timeToPointVerdict}</p>
 
             {/* Calibrated Prism Sub-scores */}
-            <div className="pt-2 border-t border-zinc-100 space-y-2 text-[11px]">
+            <div className="pt-2 border-t border-slate-100 space-y-2 text-[11px]">
               {[
                 { label: 'Directness', val: Number(prism?.directness?.score || 0) },
                 { label: 'Structure', val: Number(prism?.structure?.score || 0) },
                 { label: 'Filler Control', val: Number(prism?.filler_control?.score || 0) },
               ].map((row) => (
                 <div key={row.label}>
-                  <div className="flex justify-between font-medium text-zinc-700 mb-0.5">
+                  <div className="flex justify-between font-medium text-slate-700 mb-0.5">
                     <span>{row.label}</span>
-                    <span className="font-mono tabular-nums text-zinc-900">{row.val.toFixed(1)}/5</span>
+                    <span className="font-mono tabular-nums text-slate-900">{row.val.toFixed(1)}/5</span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-zinc-100 overflow-hidden">
+                  <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
                     <div
                       className={`h-full rounded-full ${
                         row.val >= 3.8 ? 'bg-emerald-500' : row.val >= 2.7 ? 'bg-amber-500' : 'bg-rose-500'
@@ -1638,7 +1638,7 @@ export function FluencyMirror({
                   </div>
                 </div>
               ))}
-              <div className="flex items-center justify-between pt-1 text-zinc-600">
+              <div className="flex items-center justify-between pt-1 text-slate-600">
                 <span>Pressure Recovery</span>
                 <span className={`font-semibold ${prism?.pressure_recovery?.recovered ? 'text-emerald-700' : 'text-amber-700'}`}>
                   {prism?.pressure_recovery?.recovered ? 'Yes' : 'Needs Cue'}
@@ -1648,8 +1648,8 @@ export function FluencyMirror({
           </div>
 
           {analysis.roleFeedback && (
-            <div className="p-3 rounded-lg bg-slate-50/90 border border-slate-200 border-l-2 border-l-blue-600 text-xs text-zinc-700 leading-relaxed">
-              <div className="font-semibold text-zinc-900 text-xs mb-1">
+            <div className="p-3 rounded-lg bg-slate-50/90 border border-slate-200 border-l-2 border-l-blue-600 text-xs text-slate-700 leading-relaxed">
+              <div className="font-semibold text-slate-900 text-xs mb-1">
                 Role Calibration
               </div>
               {analysis.roleFeedback}
@@ -1665,15 +1665,15 @@ export function FluencyMirror({
                 <span className="section-number">2</span>
                 <span className="metric-label mb-0">Crutch &amp; Pause Map</span>
               </div>
-              <span className="text-xs text-zinc-500 tabular-nums">
-                <strong className="text-zinc-900">{analysis.crutchCount}</strong> crutches ·{' '}
-                <strong className="text-zinc-900">{analysis.freezeCount}</strong> freezes
+              <span className="text-xs text-slate-500 tabular-nums">
+                <strong className="text-slate-900">{analysis.crutchCount}</strong> crutches ·{' '}
+                <strong className="text-slate-900">{analysis.freezeCount}</strong> freezes
               </span>
             </div>
 
-            <div className="metric-value text-zinc-900 tabular-nums">
+            <div className="metric-value text-slate-900 tabular-nums">
               {analysis.crutchesPerMin}
-              <span className="text-base font-medium text-zinc-500 ml-0.5">/min</span>
+              <span className="text-base font-medium text-slate-500 ml-0.5">/min</span>
             </div>
 
             {analysis.events?.length > 0 ? (
@@ -1687,8 +1687,8 @@ export function FluencyMirror({
                         ? 'bg-violet-500'
                         : 'bg-amber-500';
                   const rowBg = isActive
-                    ? 'border-zinc-900 bg-zinc-50 ring-1 ring-zinc-900/15'
-                    : 'border-zinc-200/90 bg-white hover:border-zinc-300 hover:bg-zinc-50/80';
+                    ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900/15'
+                    : 'border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/80';
 
                   return (
                     <button
@@ -1700,12 +1700,12 @@ export function FluencyMirror({
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <span className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`} />
-                        <span className="text-[11px] font-semibold tabular-nums text-zinc-500 shrink-0 w-9">
+                        <span className="text-[11px] font-semibold tabular-nums text-slate-500 shrink-0 w-9">
                           {ev.timestampSec}s
                         </span>
-                        <span className="text-xs font-medium text-zinc-900 truncate">
+                        <span className="text-xs font-medium text-slate-900 truncate">
                           {ev.word}
-                          {ev.suggestion && <span className="text-zinc-500 font-normal"> -&gt; {ev.suggestion}</span>}
+                          {ev.suggestion && <span className="text-slate-500 font-normal"> -&gt; {ev.suggestion}</span>}
                         </span>
                       </div>
                       <span className="text-[11px] font-medium text-blue-600 shrink-0">Replay 3s</span>
@@ -1718,7 +1718,7 @@ export function FluencyMirror({
             )}
           </div>
 
-          <p className="text-[11px] text-zinc-500">
+          <p className="text-[11px] text-slate-500">
             Click any marker to play the 3-second audio window around that stumble.
           </p>
         </div>
@@ -1742,31 +1742,31 @@ export function FluencyMirror({
 
             <div className="space-y-2">
               {(analysis.anchorBeats || []).map((beat, i) => (
-                <div key={i} className="p-2.5 rounded-lg bg-zinc-50/90 border border-zinc-200/80 space-y-1">
+                <div key={i} className="p-2.5 rounded-lg bg-slate-50/90 border border-slate-200/80 space-y-1">
                   <div className="flex items-center gap-1.5">
                     <span className="text-[11px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200/70">
                       {BEAT_STAGES[i] || `BEAT ${i + 1}`}
                     </span>
                   </div>
-                  <p className="text-[13px] font-medium text-zinc-900 leading-snug">{beat}</p>
+                  <p className="text-[13px] font-medium text-slate-900 leading-snug">{beat}</p>
                 </div>
               ))}
             </div>
 
             {showFullScript && (
-              <div className="p-3 bg-blue-50/40 rounded-lg text-xs text-zinc-800 leading-relaxed border border-blue-200/70 fade-in">
+              <div className="p-3 bg-blue-50/40 rounded-lg text-xs text-slate-800 leading-relaxed border border-blue-200/70 fade-in">
                 <div className="flex items-center justify-between text-xs font-semibold text-blue-700 mb-1.5">
                   <span>Tightened 30s Target</span>
                   <span className="tabular-nums">{scriptWords} words</span>
                 </div>
-                <p className="text-[18px] text-zinc-900 fm-quote-serif">
+                <p className="text-[18px] text-slate-900 fm-quote-serif">
                   &ldquo;{analysis.tightenedScript}&rdquo;
                 </p>
               </div>
             )}
           </div>
 
-          <p className="text-[11px] text-zinc-500">
+          <p className="text-[11px] text-slate-500">
             Speak from these 3 beats on Attempt 2 instead of memorizing word for word.
           </p>
         </div>
@@ -1803,19 +1803,19 @@ export function FluencyMirror({
                 <SarvamLogomark tone="dark" size={14} />
                 <div className="min-w-0">
                   <h3 className="section-heading">Document AI Keyterms Hit Tracker</h3>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-slate-500">
                     Compares your uploaded PDF / note keyterms against what you actually said aloud via Saaras v4.
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <span className="badge bg-zinc-900 text-white font-mono">
+                <span className="badge bg-slate-900 text-white font-mono">
                   {resolved.hitCount}/{resolved.total} Spoken ({resolved.hitRatePct}%)
                 </span>
               </div>
             </div>
 
-            <div className="h-1.5 rounded-full bg-zinc-100 overflow-hidden">
+            <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all duration-500 ${
                   resolved.hitRatePct >= 40 ? 'bg-emerald-500' : resolved.hitRatePct > 0 ? 'bg-blue-600' : 'bg-amber-500'
@@ -1842,15 +1842,15 @@ export function FluencyMirror({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-[11px] text-zinc-500">
+                  <p className="text-[11px] text-slate-500">
                     None of your uploaded Document AI terms were spoken yet—hit 2–3 in Attempt 2 for stronger role calibration.
                   </p>
                 )}
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-50 border border-zinc-200 space-y-2">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-zinc-700">
+                  <span className="text-xs font-semibold text-slate-700">
                     Ready to Pull Into Attempt 2 ({resolved.missedTerms.length})
                   </span>
                   {resolved.missedTerms.length > 10 && (
@@ -1868,13 +1868,13 @@ export function FluencyMirror({
                     {visibleMissed.map((term) => (
                       <span
                         key={term}
-                        className="inline-flex items-center px-2 py-0.5 rounded-md bg-white border border-dashed border-zinc-300 text-zinc-700 text-[11px]"
+                        className="inline-flex items-center px-2 py-0.5 rounded-md bg-white border border-dashed border-slate-300 text-slate-700 text-[11px]"
                       >
                         {term}
                       </span>
                     ))}
                     {hiddenMissedCount > 0 && (
-                      <span className="text-[11px] text-zinc-500 self-center">+{hiddenMissedCount} more</span>
+                      <span className="text-[11px] text-slate-500 self-center">+{hiddenMissedCount} more</span>
                     )}
                   </div>
                 ) : (
@@ -1896,7 +1896,7 @@ export function FluencyMirror({
               <SarvamLogomark tone="dark" size={14} />
               <div className="min-w-0">
                 <h3 className="section-heading">Clean Bullet Notes · Sarvam Dictate</h3>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-slate-500">
                   Converts raw filler-heavy speech directly into clean summary notes keeping exact numbers.
                 </p>
               </div>
@@ -1905,7 +1905,7 @@ export function FluencyMirror({
               type="button"
               disabled={dictateState.loading}
               onClick={handleExtractDictateNotes}
-              className="btn btn-ghost btn-sm bg-white border border-zinc-200 hover:border-zinc-900 shrink-0"
+              className="btn btn-ghost btn-sm bg-white border border-slate-200 hover:border-slate-900 shrink-0"
             >
               {dictateState.loading ? 'Formatting…' : dictateState.notesText ? 'Re-run Dictate' : 'Extract Clean Notes'}
             </button>
@@ -1916,9 +1916,9 @@ export function FluencyMirror({
           {dictateState.notesText ? (
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2 fade-in">
               <div className="flex items-center justify-between gap-2 text-[11px]">
-                <span className="badge bg-zinc-900 text-white">{dictateState.model || 'dictate-v1'}</span>
+                <span className="badge bg-slate-900 text-white">{dictateState.model || 'dictate-v1'}</span>
                 <div className="flex items-center gap-2">
-                  <span className="text-zinc-500">Structured Output</span>
+                  <span className="text-slate-500">Structured Output</span>
                   <button
                     type="button"
                     onClick={async () => {
@@ -1943,20 +1943,20 @@ export function FluencyMirror({
                         // ignore clipboard errors
                       }
                     }}
-                    className="px-2 py-0.5 rounded bg-white border border-zinc-200 text-zinc-700 hover:border-zinc-900 font-medium"
+                    className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700 hover:border-slate-900 font-medium"
                   >
                     {dictateCopied ? 'Copied .md' : 'Copy Notes (.md)'}
                   </button>
                 </div>
               </div>
-              <pre className="text-xs text-zinc-800 whitespace-pre-wrap font-sans leading-relaxed m-0">
+              <pre className="text-xs text-slate-800 whitespace-pre-wrap font-sans leading-relaxed m-0">
                 {dictateState.notesText}
               </pre>
-              {dictateState.notice && <p className="text-[11px] text-zinc-500">{dictateState.notice}</p>}
+              {dictateState.notice && <p className="text-[11px] text-slate-500">{dictateState.notice}</p>}
             </div>
           ) : (
-            <div className="px-3 py-2.5 rounded-lg bg-slate-50/70 border border-dashed border-zinc-200 text-xs text-zinc-500">
-              Click Extract Clean Notes to synthesize your spoken attempt with <span className="font-mono text-zinc-700">dictate-v1</span>.
+            <div className="px-3 py-2.5 rounded-lg bg-slate-50/70 border border-dashed border-slate-200 text-xs text-slate-500">
+              Click Extract Clean Notes to synthesize your spoken attempt with <span className="font-mono text-slate-700">dictate-v1</span>.
             </div>
           )}
         </div>
@@ -1967,7 +1967,7 @@ export function FluencyMirror({
               <SarvamLogomark tone="dark" size={14} />
               <div className="min-w-0">
                 <h3 className="section-heading">Second Opinion · Token Factory</h3>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-slate-500">
                   Cross-check Sarvam 105B coaching with an open-weight model on Sarvam&apos;s V2 API.
                 </p>
               </div>
@@ -1976,7 +1976,7 @@ export function FluencyMirror({
 
           <div className="flex flex-wrap items-end gap-2 text-xs">
             <div className="flex-1 min-w-[180px]">
-              <label htmlFor="fm-token-factory-select" className="block text-[11px] font-medium text-zinc-600 mb-1">
+              <label htmlFor="fm-token-factory-select" className="block text-[11px] font-medium text-slate-600 mb-1">
                 Open-Weight Model
               </label>
               <select
@@ -1984,7 +1984,7 @@ export function FluencyMirror({
                 name="tokenFactoryModel"
                 value={tokenFactoryModel}
                 onChange={(e) => setTokenFactoryModel(e.target.value)}
-                className="w-full bg-white border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
               >
                 {TOKEN_FACTORY_MODELS.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -2008,22 +2008,22 @@ export function FluencyMirror({
           {secondOpinionState.result ? (
             <div className="p-3 rounded-xl bg-blue-50/40 border border-blue-200/80 space-y-2 text-xs fade-in">
               <div className="flex items-center justify-between gap-2">
-                <span className="badge bg-zinc-900 text-white">{secondOpinionState.result.model}</span>
+                <span className="badge bg-slate-900 text-white">{secondOpinionState.result.model}</span>
                 <span className="text-[11px] font-medium text-blue-800">Token Factory V2</span>
               </div>
               <div className="grid gap-1.5">
-                <p className="text-zinc-800"><strong className="text-emerald-800">Strength:</strong> {secondOpinionState.result.strength}</p>
-                <p className="text-zinc-800"><strong className="text-amber-800">Sharpen:</strong> {secondOpinionState.result.weakness}</p>
-                <p className="px-3 py-2.5 rounded-lg bg-white border border-blue-100 border-l-2 border-l-blue-500 text-zinc-950 text-[19px] sm:text-[20px] fm-quote-serif">
+                <p className="text-slate-800"><strong className="text-emerald-800">Strength:</strong> {secondOpinionState.result.strength}</p>
+                <p className="text-slate-800"><strong className="text-amber-800">Sharpen:</strong> {secondOpinionState.result.weakness}</p>
+                <p className="px-3 py-2.5 rounded-lg bg-white border border-blue-100 border-l-2 border-l-blue-500 text-slate-950 text-[19px] sm:text-[20px] fm-quote-serif">
                   &ldquo;{secondOpinionState.result.openerRewrite}&rdquo;
                 </p>
               </div>
               {secondOpinionState.result.notice && (
-                <p className="text-[11px] text-zinc-500">{secondOpinionState.result.notice}</p>
+                <p className="text-[11px] text-slate-500">{secondOpinionState.result.notice}</p>
               )}
             </div>
           ) : (
-            <div className="px-3 py-2.5 rounded-lg bg-slate-50/70 border border-dashed border-zinc-200 text-xs text-zinc-500">
+            <div className="px-3 py-2.5 rounded-lg bg-slate-50/70 border border-dashed border-slate-200 text-xs text-slate-500">
               Compare a second blunt hiring-manager critique from Gemma 4, Qwen 3.8 27B, or GLM 5.3 Flash.
             </div>
           )}
@@ -2038,7 +2038,7 @@ export function FluencyMirror({
               <span className="section-number mt-0.5 sm:mt-0">4</span>
               <div className="min-w-0">
                 <h3 className="section-heading">Counterpart Follow-Up Probes (Spoken Audio)</h3>
-                <p className="text-xs text-zinc-500 leading-relaxed">
+                <p className="text-xs text-slate-500 leading-relaxed">
                   {hasRoleContext
                     ? 'Grounded in what you spoke alongside your uploaded Document AI context'
                     : 'Generated by Sarvam 105B from your spoken answer — hear it aloud or launch a 20s live defense'}
@@ -2060,7 +2060,7 @@ export function FluencyMirror({
                 <button
                   type="button"
                   onClick={onOpenSettings}
-                  className="text-[11px] font-medium text-zinc-600 hover:text-zinc-950 px-2.5 py-1 rounded-md bg-zinc-100 hover:bg-zinc-200/70 transition-colors shrink-0"
+                  className="text-[11px] font-medium text-slate-600 hover:text-slate-950 px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200/70 transition-colors shrink-0"
                 >
                   {settings?.pronunciationDictId
                     ? `Jargon Dict: ${settings.pronunciationDictId}`
@@ -2070,7 +2070,7 @@ export function FluencyMirror({
             </div>
           </div>
 
-          {probeState.notice && <p className="text-xs text-zinc-500">{probeState.notice}</p>}
+          {probeState.notice && <p className="text-xs text-slate-500">{probeState.notice}</p>}
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3 min-w-0">
             {followUpList.map((item, idx) => {
@@ -2078,7 +2078,7 @@ export function FluencyMirror({
               return (
                 <div
                   key={idx}
-                  className="p-3.5 sm:p-4 rounded-xl bg-zinc-50/70 border border-zinc-200/90 flex flex-col justify-between gap-3 hover:border-zinc-300 hover:bg-white transition-colors min-w-0"
+                  className="p-3.5 sm:p-4 rounded-xl bg-slate-50/70 border border-slate-200/90 flex flex-col justify-between gap-3 hover:border-slate-300 hover:bg-white transition-colors min-w-0"
                 >
                   <div className="space-y-2 min-w-0">
                     <div className="flex items-start sm:items-center justify-between gap-2">
@@ -2087,7 +2087,7 @@ export function FluencyMirror({
                         type="button"
                         disabled={probeState.loadingIdx === idx}
                         onClick={() => handlePlayProbe(item.question, idx)}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
                       >
                         <SpeakerIcon size={12} />
                         <span>
@@ -2102,14 +2102,14 @@ export function FluencyMirror({
                       </button>
                     </div>
 
-                    <p className="text-[13px] font-semibold text-zinc-900 leading-snug">{item.question}</p>
+                    <p className="text-[13px] font-semibold text-slate-900 leading-snug">{item.question}</p>
                   </div>
 
                   {onPracticeFollowUp && (
                     <button
                       type="button"
                       onClick={() => onPracticeFollowUp(item)}
-                      className="btn btn-ghost btn-sm w-full justify-between bg-white border border-zinc-200 hover:border-zinc-900 hover:text-zinc-900"
+                      className="btn btn-ghost btn-sm w-full justify-between bg-white border border-slate-200 hover:border-slate-900 hover:text-slate-900"
                     >
                       <span>20s Live Defense</span>
                       <span>-&gt;</span>
@@ -2128,23 +2128,23 @@ export function FluencyMirror({
           <button
             type="button"
             onClick={() => setShowTranscripts((v) => !v)}
-            className="w-full flex flex-wrap items-center justify-between gap-1.5 text-left text-xs font-semibold text-zinc-700 hover:text-zinc-900"
+            className="w-full flex flex-wrap items-center justify-between gap-1.5 text-left text-xs font-semibold text-slate-700 hover:text-slate-900"
           >
             <span>{showTranscripts ? 'Hide Verbatim vs. Cleaned Transcript' : 'Show Verbatim vs. Cleaned Transcript'}</span>
-            {transcriptsIdentical && <span className="font-normal text-zinc-500">Single stream captured</span>}
+            {transcriptsIdentical && <span className="font-normal text-slate-500">Single stream captured</span>}
           </button>
 
           {showTranscripts && (
-            <div className="mt-3.5 sm:mt-4 pt-3.5 sm:pt-4 border-t border-zinc-100 grid grid-cols-1 gap-4 sm:grid-cols-2 fade-in">
+            <div className="mt-3.5 sm:mt-4 pt-3.5 sm:pt-4 border-t border-slate-100 grid grid-cols-1 gap-4 sm:grid-cols-2 fade-in">
               <div>
-                <div className="text-xs font-semibold text-zinc-500 mb-1.5">Raw Verbatim (Saaras v4)</div>
-                <p className={`whitespace-pre-wrap break-words ${rawTrimmed ? 'text-[18px] text-zinc-800 fm-quote-serif' : 'text-sm text-zinc-600'}`}>
+                <div className="text-xs font-semibold text-slate-500 mb-1.5">Raw Verbatim (Saaras v4)</div>
+                <p className={`whitespace-pre-wrap break-words ${rawTrimmed ? 'text-[18px] text-slate-800 fm-quote-serif' : 'text-sm text-slate-600'}`}>
                   {rawTrimmed ? `“${rawTrimmed}”` : '-'}
                 </p>
               </div>
               <div>
-                <div className="text-xs font-semibold text-zinc-500 mb-1.5">Cleaned / Code-Mix Output</div>
-                <p className={`whitespace-pre-wrap break-words ${cleanTrimmed ? 'text-[18px] text-zinc-900 fm-quote-serif' : 'text-sm text-zinc-600'}`}>
+                <div className="text-xs font-semibold text-slate-500 mb-1.5">Cleaned / Code-Mix Output</div>
+                <p className={`whitespace-pre-wrap break-words ${cleanTrimmed ? 'text-[18px] text-slate-900 fm-quote-serif' : 'text-sm text-slate-600'}`}>
                   {cleanTrimmed ? `“${cleanTrimmed}”` : '-'}
                 </p>
               </div>
@@ -2154,7 +2154,7 @@ export function FluencyMirror({
 
         {defenseMode ? (
           <div className="card px-4 py-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="text-xs sm:text-sm text-zinc-600">
+            <div className="text-xs sm:text-sm text-slate-600">
               Finished sparring this counterpart follow-up? Return cleanly to your saved Attempt 1/2 diagnostics.
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -2169,10 +2169,10 @@ export function FluencyMirror({
             </div>
           </div>
         ) : attemptNumber === 1 ? (
-          <div className="rounded-xl bg-zinc-900 text-white px-4 py-4 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 shadow-sm">
+          <div className="rounded-xl bg-slate-900 text-white px-4 py-4 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 shadow-sm">
             <div className="space-y-0.5">
               <div className="text-sm font-semibold">Ready to prove your Attempt 2 improvement?</div>
-              <p className="text-xs text-zinc-300">
+              <p className="text-xs text-slate-300">
                 Re-speak in 30s from your 3 Anchor Beats to beat {analysis.timeToPointSec}s Time-to-Point and {prism.clarityScore ?? 0}/100 Sarvam Prism score, or preview the crisp Attempt 2 delta without a mic.
               </p>
             </div>
@@ -2180,7 +2180,7 @@ export function FluencyMirror({
               <button
                 type="button"
                 onClick={onBackToSetup}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-zinc-800 text-zinc-200 text-xs sm:text-sm font-medium hover:bg-zinc-700 hover:text-white transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-slate-800 text-slate-200 text-xs sm:text-sm font-medium hover:bg-slate-700 hover:text-white transition-colors"
               >
                 &lt;- Back to Drills
               </button>
@@ -2188,7 +2188,7 @@ export function FluencyMirror({
                 <button
                   type="button"
                   onClick={onRunSampleRespeak}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-emerald-500 text-zinc-950 text-xs sm:text-sm font-semibold hover:bg-emerald-400 active:scale-[0.98] transition-all"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-emerald-500 text-slate-950 text-xs sm:text-sm font-semibold hover:bg-emerald-400 active:scale-[0.98] transition-all"
                 >
                   Preview Sample Attempt 2
                 </button>
@@ -2204,7 +2204,7 @@ export function FluencyMirror({
           </div>
         ) : (
           <div className="card px-4 py-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="text-xs sm:text-sm text-zinc-600">
+            <div className="text-xs sm:text-sm text-slate-600">
               Done reviewing Attempt 2? Pick another drill or generate your Shareable Delta Card.
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">

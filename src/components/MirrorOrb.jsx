@@ -394,9 +394,9 @@ export function MirrorOrb({
       };
     }
     return {
-      borderClass: 'border-zinc-300/90',
+      borderClass: 'border-slate-300/90',
       tickColor: '#71717a',
-      pillClass: 'bg-slate-100 border-zinc-200 text-zinc-700',
+      pillClass: 'bg-slate-100 border-slate-200 text-slate-700',
       defaultLabel: 'Mirror Standby',
     };
   }, [cutOffAlert, freezeAlert, mode, state]);
@@ -501,7 +501,7 @@ export function MirrorOrb({
         </div>
 
         <span
-          className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white border border-zinc-200/90 shadow-sm flex items-center justify-center"
+          className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white border border-slate-200/90 shadow-sm flex items-center justify-center"
           title="Powered by Sarvam AI"
         >
           <SarvamLogomark tone="dark" size={11} />
@@ -522,7 +522,7 @@ export function MirrorOrb({
                     ? 'bg-blue-600 animate-pulse'
                     : state === 'speaking'
                       ? 'bg-emerald-500 animate-pulse'
-                      : 'bg-zinc-400'
+                      : 'bg-slate-400'
             }`}
           />
           <span>{statusLabel}</span>

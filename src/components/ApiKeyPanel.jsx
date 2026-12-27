@@ -306,23 +306,23 @@ export function ApiKeyPanel({
       id="fm-capture-settings"
       tabIndex={-1}
       className={`card p-5 mb-6 fade-in scroll-mt-28 sm:scroll-mt-24 outline-none transition-shadow duration-300 ${
-        highlighted ? 'border-blue-400 ring-2 ring-blue-600/25' : 'border-zinc-300'
+        highlighted ? 'border-blue-400 ring-2 ring-blue-600/25' : 'border-slate-300'
       }`}
     >
-      <div className="flex items-start justify-between gap-3 pb-3 mb-4 border-b border-zinc-100">
+      <div className="flex items-start justify-between gap-3 pb-3 mb-4 border-b border-slate-100">
         <div className="flex items-start gap-3">
           <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/90 flex items-center justify-center shrink-0 mt-0.5">
             <SarvamLogomark tone="dark" size={20} />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-semibold text-zinc-900">Sarvam Engine &amp; Capture Settings</h2>
+              <h2 className="text-sm font-semibold text-slate-900">Sarvam Engine &amp; Capture Settings</h2>
               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide bg-blue-50 text-blue-700 border border-blue-200/80">
                 Single Key · Full Stack
               </span>
               <SarvamAttribution tone="dark" prefix="" size={11} />
             </div>
-            <p className="text-xs text-zinc-500 mt-1">
+            <p className="text-xs text-slate-500 mt-1">
               One unified Sarvam AI (Indus) API key powers Saaras v4 STT, Instant Voice Cloning, Bulbul v4, Mayura Translate, Dictate, Sarvam 105B, Token Factory open-weight critiques, Sarvam Prism, and Document AI.
             </p>
           </div>
@@ -371,7 +371,7 @@ export function ApiKeyPanel({
       <div className="grid gap-4 sm:grid-cols-2 text-sm">
         <div>
           <div className="flex items-center justify-between gap-2 mb-1.5">
-            <label htmlFor="fm-sarvam-key-input" className="block font-medium text-zinc-700">
+            <label htmlFor="fm-sarvam-key-input" className="block font-medium text-slate-700">
               SARVAM_API_KEY (Indus Key)
             </label>
             <span
@@ -396,16 +396,16 @@ export function ApiKeyPanel({
                   ? 'Configured via server .env (paste to override)'
                   : 'sk_... (paste your Sarvam Indus key)'
               }
-              className={`w-full bg-white border rounded-lg pl-3 pr-14 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 ${
+              className={`w-full bg-white border rounded-lg pl-3 pr-14 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 ${
                 focusTarget === 'sarvam-key' && !hasActiveKey
                   ? 'border-blue-400 ring-2 ring-blue-600/15'
-                  : 'border-zinc-200'
+                  : 'border-slate-200'
               }`}
             />
             <button
               type="button"
               onClick={() => setShowKey((v) => !v)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-medium text-zinc-500 hover:text-zinc-900 px-1.5 py-0.5 rounded"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-medium text-slate-500 hover:text-slate-900 px-1.5 py-0.5 rounded"
             >
               {showKey ? 'Hide' : 'Show'}
             </button>
@@ -413,14 +413,14 @@ export function ApiKeyPanel({
         </div>
 
         <div>
-          <label htmlFor="fm-lang-select" className="block font-medium text-zinc-700 mb-1.5">
+          <label htmlFor="fm-lang-select" className="block font-medium text-slate-700 mb-1.5">
             Speech &amp; Code-Mix Mode (Saaras v4)
           </label>
           <select
             id="fm-lang-select"
             value={settings.languageCode}
             onChange={(e) => onChange({ ...settings, languageCode: e.target.value })}
-            className="w-full bg-white border border-zinc-200 rounded-lg px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+            className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
           >
             {LANGUAGES.map((l) => (
               <option key={l.code} value={l.code}>
@@ -431,14 +431,14 @@ export function ApiKeyPanel({
         </div>
 
         <div>
-          <label htmlFor="fm-tts-model-select" className="block font-medium text-zinc-700 mb-1.5">
+          <label htmlFor="fm-tts-model-select" className="block font-medium text-slate-700 mb-1.5">
             Bulbul Voice Engine
           </label>
           <select
             id="fm-tts-model-select"
             value={settings.ttsModel}
             onChange={(e) => onChange({ ...settings, ttsModel: e.target.value })}
-            className="w-full bg-white border border-zinc-200 rounded-lg px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+            className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
           >
             <option value="bulbul:v4-pro">Sarvam&apos;s Latest TTS Model (Expressive Beta)</option>
             <option value="bulbul:v4-flash">Bulbul v4 Flash (Low Latency)</option>
@@ -446,14 +446,14 @@ export function ApiKeyPanel({
         </div>
 
         <div>
-          <label htmlFor="fm-speaker-select" className="block font-medium text-zinc-700 mb-1.5">
+          <label htmlFor="fm-speaker-select" className="block font-medium text-slate-700 mb-1.5">
             Counterpart Speaker (v4 Persona)
           </label>
           <select
             id="fm-speaker-select"
             value={settings.speaker}
             onChange={(e) => onChange({ ...settings, speaker: e.target.value })}
-            className="w-full bg-white border border-zinc-200 rounded-lg px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+            className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
           >
             {V4_SPEAKERS.map((sp) => (
               <option key={sp.id} value={sp.id}>
@@ -464,9 +464,9 @@ export function ApiKeyPanel({
         </div>
       </div>
 
-      <div className="mt-4 pt-3.5 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="mt-4 pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex flex-wrap items-center gap-4">
-          <label className="inline-flex items-center gap-2 cursor-pointer text-zinc-700 font-medium">
+          <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700 font-medium">
             <input
               type="checkbox"
               checked={Boolean(settings.cutMeOff)}
@@ -476,7 +476,7 @@ export function ApiKeyPanel({
             <span>Spoken &ldquo;Cut Me Off&rdquo; Interruption (15s preamble / 2.4s freeze)</span>
           </label>
 
-          <label className="inline-flex items-center gap-2 cursor-pointer text-zinc-700 font-medium">
+          <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700 font-medium">
             <input
               type="checkbox"
               checked={Boolean(settings.whisperMode)}
@@ -486,7 +486,7 @@ export function ApiKeyPanel({
             <span>Hostel Whisper Mode (3.2x gain)</span>
           </label>
 
-          <label className="inline-flex items-center gap-2 cursor-pointer text-zinc-700 font-medium">
+          <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700 font-medium">
             <input
               type="checkbox"
               checked={settings.streamingStt !== false}
@@ -501,7 +501,7 @@ export function ApiKeyPanel({
           <button
             type="button"
             onClick={() => onChange({ ...settings, sarvamApiKey: '' })}
-            className="text-zinc-500 hover:text-red-600 font-medium"
+            className="text-slate-500 hover:text-red-600 font-medium"
           >
             Clear stored key
           </button>
@@ -511,11 +511,11 @@ export function ApiKeyPanel({
       <audio ref={testAudioRef} className="hidden" />
 
       {/* Collapsible Pronunciation Dictionary · Custom Jargon & Names */}
-      <div className="mt-4 pt-3.5 border-t border-zinc-100 space-y-3 text-xs">
+      <div className="mt-4 pt-3.5 border-t border-slate-100 space-y-3 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <SarvamLogomark tone="dark" size={12} />
-            <span className="font-semibold text-zinc-900">
+            <span className="font-semibold text-slate-900">
               Pronunciation Dictionary ({ruleEntries.length} custom {ruleEntries.length === 1 ? 'rule' : 'rules'})
             </span>
             {activeDictId && (
@@ -523,7 +523,7 @@ export function ApiKeyPanel({
                 className={`px-2 py-0.5 rounded-full text-[11px] font-mono border ${
                   isLiveDictId
                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                    : 'bg-zinc-100 text-zinc-700 border-zinc-200'
+                    : 'bg-slate-100 text-slate-700 border-slate-200'
                 }`}
               >
                 {isLiveDictId ? `dict_id: ${activeDictId}` : 'Local Rules'}
@@ -540,8 +540,8 @@ export function ApiKeyPanel({
         </div>
 
         {dictOpen && (
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-zinc-200 space-y-3 fade-in">
-            <p className="text-xs text-zinc-600">
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3 fade-in">
+            <p className="text-xs text-slate-600">
               Teach Bulbul voices exact pronunciations for Indian names, company acronyms, or technical jargon (applied to spoken follow-up probes and live interruptions).
             </p>
 
@@ -550,23 +550,23 @@ export function ApiKeyPanel({
                 {ruleEntries.map(([term, spoken]) => (
                   <span
                     key={term}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-zinc-200 text-[11px] text-zinc-800"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-800"
                   >
                     <button
                       type="button"
                       title={`Preview "${term}" aloud`}
                       onClick={() => handlePreviewVoice('term', `${term}`)}
-                      className="inline-flex items-center gap-1 font-semibold text-zinc-950 hover:text-blue-700"
+                      className="inline-flex items-center gap-1 font-semibold text-slate-950 hover:text-blue-700"
                     >
                       <span>{term}</span>
                     </button>
-                    <span className="text-zinc-500">-&gt;</span>
+                    <span className="text-slate-500">-&gt;</span>
                     <span className="font-mono text-blue-700">{spoken}</span>
                     <button
                       type="button"
                       aria-label={`Remove pronunciation rule for ${term}`}
                       onClick={() => handleRemoveRule(term)}
-                      className="text-zinc-500 hover:text-red-600 ml-0.5 font-bold"
+                      className="text-slate-500 hover:text-red-600 ml-0.5 font-bold"
                     >
                       ×
                     </button>
@@ -577,7 +577,7 @@ export function ApiKeyPanel({
 
             {docTermsPreview.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                <span className="text-[11px] font-medium text-zinc-500">Loaded PDF/Resume terms:</span>
+                <span className="text-[11px] font-medium text-slate-500">Loaded PDF/Resume terms:</span>
                 {docTermsPreview.map((term) => (
                   <button
                     key={term}
@@ -593,7 +593,7 @@ export function ApiKeyPanel({
 
             <div className="grid gap-2 sm:grid-cols-12 items-end">
               <div className="sm:col-span-4">
-                <label htmlFor="fm-dict-term" className="block text-[11px] font-medium text-zinc-600 mb-1">
+                <label htmlFor="fm-dict-term" className="block text-[11px] font-medium text-slate-600 mb-1">
                   Word / Acronym
                 </label>
                 <input
@@ -604,11 +604,11 @@ export function ApiKeyPanel({
                   placeholder="e.g. Keka"
                   value={newTerm}
                   onChange={(e) => setNewTerm(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-900"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-900"
                 />
               </div>
               <div className="sm:col-span-5">
-                <label htmlFor="fm-dict-phonetic" className="block text-[11px] font-medium text-zinc-600 mb-1">
+                <label htmlFor="fm-dict-phonetic" className="block text-[11px] font-medium text-slate-600 mb-1">
                   Spoken As
                 </label>
                 <input
@@ -619,7 +619,7 @@ export function ApiKeyPanel({
                   placeholder="e.g. Kay-kuh"
                   value={newSpoken}
                   onChange={(e) => setNewSpoken(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-900"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-900"
                 />
               </div>
               <div className="sm:col-span-3">
@@ -627,16 +627,16 @@ export function ApiKeyPanel({
                   type="button"
                   disabled={!newTerm.trim() || !newSpoken.trim()}
                   onClick={handleAddRule}
-                  className="btn btn-ghost btn-sm w-full bg-white border border-zinc-200 disabled:opacity-40"
+                  className="btn btn-ghost btn-sm w-full bg-white border border-slate-200 disabled:opacity-40"
                 >
                   + Add Rule
                 </button>
               </div>
             </div>
 
-            <div className="pt-1 space-y-2 border-t border-zinc-200/70">
+            <div className="pt-1 space-y-2 border-t border-slate-200/70">
               <div>
-                <label htmlFor="fm-dict-preview-phrase" className="block text-[11px] font-medium text-zinc-600 mb-1">
+                <label htmlFor="fm-dict-preview-phrase" className="block text-[11px] font-medium text-slate-600 mb-1">
                   1-Click Audio Preview Phrase (Off vs On Comparison)
                 </label>
                 <input
@@ -647,7 +647,7 @@ export function ApiKeyPanel({
                   value={previewPhrase}
                   onChange={(e) => setPreviewPhrase(e.target.value)}
                   placeholder={defaultPreviewPhrase}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-900"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-900"
                 />
               </div>
 
@@ -673,7 +673,7 @@ export function ApiKeyPanel({
                     type="button"
                     disabled={dictTestState.loading}
                     onClick={() => handlePreviewVoice('baseline')}
-                    className="btn btn-ghost btn-sm bg-white border border-zinc-200"
+                    className="btn btn-ghost btn-sm bg-white border border-slate-200"
                   >
                     Baseline
                   </button>
@@ -681,7 +681,7 @@ export function ApiKeyPanel({
                     type="button"
                     disabled={dictTestState.loading}
                     onClick={() => handlePreviewVoice('dict')}
-                    className="btn btn-ghost btn-sm bg-white border border-zinc-200"
+                    className="btn btn-ghost btn-sm bg-white border border-slate-200"
                   >
                     With Dict
                   </button>
@@ -704,7 +704,7 @@ export function ApiKeyPanel({
               </div>
 
               {dictTestState.status && (
-                <div className="text-[11px] text-zinc-600 font-medium">{dictTestState.status}</div>
+                <div className="text-[11px] text-slate-600 font-medium">{dictTestState.status}</div>
               )}
               {dictTestState.error && (
                 <div className="text-[11px] text-rose-700 font-medium">{dictTestState.error}</div>

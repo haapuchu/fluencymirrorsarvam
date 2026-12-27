@@ -34,10 +34,10 @@ function MiniTrendChart({
     return (
       <div className="card p-5 flex flex-col justify-between">
         <div>
-          <div className="text-sm font-semibold text-zinc-900">{title}</div>
-          <div className="text-xs text-zinc-500 mt-0.5">Waiting for recorded sessions</div>
+          <div className="text-sm font-semibold text-slate-900">{title}</div>
+          <div className="text-xs text-slate-500 mt-0.5">Waiting for recorded sessions</div>
         </div>
-        <div className="mt-6 py-4 rounded-lg bg-slate-50 border border-dashed border-zinc-200 text-center text-xs text-zinc-500">
+        <div className="mt-6 py-4 rounded-lg bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-slate-500">
           Complete a drill or click &ldquo;Load 3-Day Sample Trend&rdquo; to chart progress.
         </div>
       </div>
@@ -75,13 +75,13 @@ function MiniTrendChart({
     <div className="card p-5">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <div className="text-sm font-semibold text-zinc-900">{title}</div>
-          <div className="text-xs text-zinc-500">
+          <div className="text-sm font-semibold text-slate-900">{title}</div>
+          <div className="text-xs text-slate-500">
             Last {points.length} {points.length === 1 ? 'session' : 'sessions'}
           </div>
         </div>
         <div className="text-right">
-          <div className="font-mono tabular-nums text-xl font-bold text-zinc-900">
+          <div className="font-mono tabular-nums text-xl font-bold text-slate-900">
             {latest}
             {unit}
           </div>
@@ -114,7 +114,17 @@ function MiniTrendChart({
               strokeWidth="1"
             />
             {goalLabel && (
-              <text x={width - padX} y={goalY - 5} textAnchor="end" fontSize="11" fill="#64748b">
+              <text
+                x={width - padX}
+                y={goalY - 5}
+                textAnchor="end"
+                fontSize="11"
+                fill="#5c6b7e"
+                paintOrder="stroke"
+                stroke="#ffffff"
+                strokeWidth="3.5"
+                strokeLinejoin="round"
+              >
                 {goalLabel}
               </text>
             )}
@@ -136,6 +146,10 @@ function MiniTrendChart({
               fontSize="11"
               fill="#334155"
               fontWeight="600"
+              paintOrder="stroke"
+              stroke="#ffffff"
+              strokeWidth="3.5"
+              strokeLinejoin="round"
             >
               {c.value}
               {unit}
@@ -352,7 +366,7 @@ export function DashboardPage({ onNavigate }) {
         <div className="card p-4 sm:p-6 grid gap-5 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-8 space-y-3 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="badge bg-zinc-950 text-white inline-flex items-center gap-1.5">
+              <span className="badge bg-slate-950 text-white inline-flex items-center gap-1.5">
                 <SarvamLogomark tone="light" size={11} />
                 <span>Upskill · Learn a New Skill</span>
               </span>
@@ -360,10 +374,10 @@ export function DashboardPage({ onNavigate }) {
                 {idbActive ? 'Saved in browser (IndexedDB)' : 'Saved locally'}
               </span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-zinc-950 tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-950 tracking-tight">
               Your practice history and habits
             </h1>
-            <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
               See how quickly you get to the point, which filler words keep showing up, and how your Sarvam Prism scores move day by day.
             </p>
 
@@ -405,32 +419,32 @@ export function DashboardPage({ onNavigate }) {
       <div className="grid gap-3.5 lg:grid-cols-12">
         <div className="metric-card lg:col-span-3">
           <div className="metric-label">Daily Practice Streak</div>
-          <div className="metric-value text-zinc-950">
+          <div className="metric-value text-slate-950">
             <RollingCounter value={streak.currentStreak} duration={560} />{' '}
             {streak.currentStreak === 1 ? 'day' : 'days'}
           </div>
           {streak.practicedToday ? (
             <span className="badge badge-success mt-2">Done Today</span>
           ) : (
-            <span className="text-[11px] text-zinc-500 mt-2 block">Complete 1 warm-up today</span>
+            <span className="text-[11px] text-slate-500 mt-2 block">Complete 1 warm-up today</span>
           )}
         </div>
         <div className="metric-card lg:col-span-2">
           <div className="metric-label">Completed Drills</div>
-          <div className="metric-value text-zinc-950">
+          <div className="metric-value text-slate-950">
             <RollingCounter value={streak.totalSessions} duration={600} />
           </div>
         </div>
         <div className="metric-card lg:col-span-3">
           <div className="metric-label">Top Recurring Crutch</div>
-          <div className="text-lg font-semibold text-zinc-900 mt-1">
+          <div className="text-lg font-semibold text-slate-900 mt-1">
             {topCrutches[0] ? `"${topCrutches[0].word}" (${topCrutches[0].count}x)` : 'None logged yet'}
           </div>
         </div>
         <div className="metric-card lg:col-span-4 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
             <span className="metric-label mb-0">7-Day Practice Cadence</span>
-            <span className="text-[11px] text-zinc-500">Last 7 days</span>
+            <span className="text-[11px] text-slate-500">Last 7 days</span>
           </div>
           <div className="grid grid-cols-7 gap-1.5 mt-3">
             {last7Days.map((day) => (
@@ -445,12 +459,12 @@ export function DashboardPage({ onNavigate }) {
                       ? 'bg-emerald-500 text-white border-emerald-600'
                       : day.isToday
                         ? 'bg-blue-50 text-blue-700 border-blue-300 border-dashed'
-                        : 'bg-zinc-50 text-zinc-500 border-zinc-200'
+                        : 'bg-slate-50 text-slate-500 border-slate-200'
                   }`}
                 >
                   {day.count > 0 ? day.count : '-'}
                 </div>
-                <div className={`text-[11px] ${day.isToday ? 'font-bold text-blue-700' : 'text-zinc-500'}`}>
+                <div className={`text-[11px] ${day.isToday ? 'font-bold text-blue-700' : 'text-slate-500'}`}>
                   {day.shortLabel}
                 </div>
               </div>
@@ -492,19 +506,19 @@ export function DashboardPage({ onNavigate }) {
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="card p-5 lg:col-span-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-zinc-900">Top Crutch Heatmap</h2>
+            <h2 className="text-sm font-semibold text-slate-900">Top Crutch Heatmap</h2>
             {topCrutches.length > 0 && (
               <button
                 type="button"
                 onClick={() => setMemory(clearCrutchMemory())}
-                className="text-xs text-zinc-500 hover:text-red-600 font-medium"
+                className="text-xs text-slate-500 hover:text-red-600 font-medium"
               >
                 Reset
               </button>
             )}
           </div>
           {topCrutches.length === 0 ? (
-            <p className="mt-4 text-xs text-zinc-500">Complete a drill or load sample data to inspect frequent verbal crutches.</p>
+            <p className="mt-4 text-xs text-slate-500">Complete a drill or load sample data to inspect frequent verbal crutches.</p>
           ) : (
             <div className="mt-4 space-y-2.5">
               {topCrutches.map((item) => {
@@ -512,11 +526,11 @@ export function DashboardPage({ onNavigate }) {
                 const pct = Math.max(12, Math.round((item.count / maxC) * 100));
                 return (
                   <div key={item.word}>
-                    <div className="flex justify-between text-xs font-medium text-zinc-700">
+                    <div className="flex justify-between text-xs font-medium text-slate-700">
                       <span>&ldquo;{item.word}&rdquo;</span>
                       <span className="font-mono tabular-nums">{item.count}x</span>
                     </div>
-                    <div className="h-1.5 rounded-full bg-zinc-100 mt-1 overflow-hidden">
+                    <div className="h-1.5 rounded-full bg-slate-100 mt-1 overflow-hidden">
                       <div className="h-full rounded-full bg-amber-500" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
@@ -528,34 +542,34 @@ export function DashboardPage({ onNavigate }) {
 
         <div className="card p-5 lg:col-span-7">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-zinc-900">Recent Sessions</h2>
+            <h2 className="text-sm font-semibold text-slate-900">Recent Sessions</h2>
             {sessions.length > 0 && (
               <button
                 type="button"
                 onClick={() => setSessions(clearSessions())}
-                className="text-xs text-zinc-500 hover:text-red-600 font-medium"
+                className="text-xs text-slate-500 hover:text-red-600 font-medium"
               >
                 Clear
               </button>
             )}
           </div>
           {sessions.length === 0 ? (
-            <p className="mt-4 text-xs text-zinc-500">
+            <p className="mt-4 text-xs text-slate-500">
               No drills logged yet. Complete a practice run in Studio or run the 60-Second Daily Warm-Up.
             </p>
           ) : (
-            <div className="mt-3 divide-y divide-zinc-100">
+            <div className="mt-3 divide-y divide-slate-100">
               {sessions.slice(0, 8).map((s) => (
                 <div key={s.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="min-w-0">
                     <button
                       type="button"
                       onClick={() => handleOpenShareCard(s)}
-                      className="font-semibold text-zinc-900 hover:text-blue-700 hover:underline text-left truncate max-w-full block"
+                      className="font-semibold text-slate-900 hover:text-blue-700 hover:underline text-left truncate max-w-full block"
                     >
                       {s.scenarioTitle}
                     </button>
-                    <div className="text-zinc-500">
+                    <div className="text-slate-500">
                       {s.dayKey} · {s.category}
                       {s.dictateNotes ? ' · Dictate saved' : ''}
                     </div>
@@ -585,7 +599,7 @@ export function DashboardPage({ onNavigate }) {
                       <button
                         type="button"
                         onClick={() => onNavigate(`/app?scenario=${encodeURIComponent(s.scenarioId)}`)}
-                        className="text-[11px] font-medium text-zinc-600 hover:text-zinc-950 px-1.5 py-0.5 rounded hover:bg-zinc-100"
+                        className="text-[11px] font-medium text-slate-600 hover:text-slate-950 px-1.5 py-0.5 rounded hover:bg-slate-100"
                       >
                         Re-drill -&gt;
                       </button>

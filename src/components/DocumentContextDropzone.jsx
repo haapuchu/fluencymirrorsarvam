@@ -123,14 +123,14 @@ export function DocumentContextDropzone({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <img src="/assets/icons/doc-ai.svg" alt="" aria-hidden="true" width="18" height="18" className="shrink-0" />
-            <h2 className="text-base font-semibold text-zinc-950 tracking-tight">
+            <h2 className="text-base font-semibold text-slate-950 tracking-tight">
               Document AI &amp; Context Sync
             </h2>
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide bg-blue-50 text-blue-700 border border-blue-200/80">
               Sarvam Vision
             </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
+          <p className="text-xs text-slate-500 mt-0.5">
             Drop a resume PDF, pitch deck, or photo of handwritten notes to extract up to 50 Saaras v4 keyterms and 3 custom drills.
           </p>
         </div>
@@ -142,7 +142,7 @@ export function DocumentContextDropzone({
               setLocalError('');
               onClearProfile?.();
             }}
-            className="text-xs text-zinc-500 hover:text-red-600 font-medium shrink-0 px-2 py-1 rounded hover:bg-red-50 transition-colors"
+            className="text-xs text-slate-500 hover:text-red-600 font-medium shrink-0 px-2 py-1 rounded hover:bg-red-50 transition-colors"
           >
             Clear
           </button>
@@ -187,7 +187,7 @@ export function DocumentContextDropzone({
         className={`rounded-xl border-2 border-dashed p-4 text-center cursor-pointer transition-all ${
           dragging
             ? 'border-blue-600 bg-blue-50/70'
-            : 'border-zinc-300/90 bg-slate-50/70 hover:border-blue-500 hover:bg-blue-50/30'
+            : 'border-slate-300/90 bg-slate-50/70 hover:border-blue-500 hover:bg-blue-50/30'
         }`}
       >
         <input
@@ -201,13 +201,13 @@ export function DocumentContextDropzone({
           className="hidden"
         />
         <div className="flex flex-col items-center gap-1.5">
-          <div className="w-9 h-9 rounded-full bg-white border border-zinc-200 flex items-center justify-center text-zinc-700 shadow-sm">
+          <div className="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-sm">
             <UploadIcon size={16} />
           </div>
-          <div className="text-xs font-semibold text-zinc-900">
+          <div className="text-xs font-semibold text-slate-900">
             {dragging ? 'Drop file to extract with Sarvam Vision' : 'Drop PDF, pitch deck, or photo of notes here'}
           </div>
-          <div className="text-[11px] text-zinc-500">
+          <div className="text-[11px] text-slate-500">
             PDF, PNG, JPG, WEBP up to 10 MB · Click to browse
           </div>
         </div>
@@ -251,7 +251,7 @@ export function DocumentContextDropzone({
                 setLocalError('');
                 setNotesExpanded(true);
               }}
-              className="btn btn-sm bg-white border border-zinc-200 text-zinc-800"
+              className="btn btn-sm bg-white border border-slate-200 text-slate-800"
             >
               Paste Text Instead
             </button>
@@ -264,9 +264,9 @@ export function DocumentContextDropzone({
         <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 min-w-0">
             <DocumentIcon size={14} />
-            <span className="font-medium text-zinc-900 truncate">{docMeta.filename || 'Extracted document'}</span>
+            <span className="font-medium text-slate-900 truncate">{docMeta.filename || 'Extracted document'}</span>
             {docMeta.fileSize ? (
-              <span className="text-[11px] text-zinc-500 shrink-0">{formatBytes(docMeta.fileSize)}</span>
+              <span className="text-[11px] text-slate-500 shrink-0">{formatBytes(docMeta.fileSize)}</span>
             ) : null}
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -284,9 +284,9 @@ export function DocumentContextDropzone({
 
       {/* URL & Pasted Context Inputs */}
       <div className={variant === 'directory' ? 'grid sm:grid-cols-2 gap-3' : 'space-y-3'}>
-        <div className="p-3 rounded-xl bg-zinc-50/70 border border-zinc-200/80 space-y-2">
+        <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-200/80 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor={`job-url-input-${variant}`} className="block text-xs font-semibold text-zinc-700">
+            <label htmlFor={`job-url-input-${variant}`} className="block text-xs font-semibold text-slate-700">
               Target Role / Counterpart Brief
             </label>
             {jobText.trim() && (
@@ -303,13 +303,13 @@ export function DocumentContextDropzone({
               value={jobUrl}
               onChange={(e) => onChangeJobUrl(e.target.value)}
               placeholder="https://... public JD or brief URL"
-              className="flex-1 min-w-0 bg-white border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+              className="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
             />
             <button
               type="button"
               onClick={onFetchJobUrl}
               disabled={jobFetching || !jobUrl.trim()}
-              className="btn btn-ghost btn-sm bg-white border border-zinc-200 shrink-0 w-full sm:w-auto justify-center"
+              className="btn btn-ghost btn-sm bg-white border border-slate-200 shrink-0 w-full sm:w-auto justify-center"
             >
               {jobFetching ? 'Fetching…' : 'Fetch URL'}
             </button>
@@ -332,18 +332,18 @@ export function DocumentContextDropzone({
             value={jobText}
             onChange={(e) => onChangeJobText(e.target.value)}
             placeholder="Paste job description, salary band notes, or counterpart brief…"
-            className="w-full bg-white border border-zinc-200 rounded-lg p-2.5 text-xs text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 resize-y"
+            className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 resize-y"
           />
         </div>
 
-        <div className="p-3 rounded-xl bg-zinc-50/70 border border-zinc-200/80 space-y-2">
+        <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-200/80 space-y-2">
           <div className="flex items-center justify-between gap-2">
             {notesExpanded || resumeText.trim() || variant === 'compact' ? (
-              <label htmlFor={`resume-notes-input-${variant}`} className="block text-xs font-semibold text-zinc-700">
+              <label htmlFor={`resume-notes-input-${variant}`} className="block text-xs font-semibold text-slate-700">
                 Extracted Document / Note Text
               </label>
             ) : (
-              <span className="block text-xs font-semibold text-zinc-700">
+              <span className="block text-xs font-semibold text-slate-700">
                 Extracted Document / Note Text
               </span>
             )}
@@ -365,11 +365,11 @@ export function DocumentContextDropzone({
               value={resumeText}
               onChange={(e) => onChangeResumeText(e.target.value)}
               placeholder="Paste your resume bullets, pitch points, rental/doctor agreement notes, or let Document AI populate this field…"
-              className="w-full bg-white border border-zinc-200 rounded-lg p-2.5 text-xs text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 resize-y"
+              className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 resize-y"
             />
           )}
           {!notesExpanded && !resumeText.trim() && variant === 'directory' && (
-            <p className="text-xs text-zinc-500 py-2">
+            <p className="text-xs text-slate-500 py-2">
               Upload a PDF or image above, or click &ldquo;Edit text&rdquo; to paste notes manually.
             </p>
           )}
@@ -393,7 +393,7 @@ export function DocumentContextDropzone({
       </button>
 
       {!hasSarvamKey && (
-        <p className="text-[11px] text-zinc-500 text-center leading-snug">
+        <p className="text-[11px] text-slate-500 text-center leading-snug">
           Digital PDFs work offline;{' '}
           <button
             type="button"
@@ -425,7 +425,7 @@ export function DocumentContextDropzone({
           </div>
 
           {contextSummary && (
-            <p className="text-xs text-zinc-800 leading-relaxed" title={contextSummary}>
+            <p className="text-xs text-slate-800 leading-relaxed" title={contextSummary}>
               {contextSummary}
             </p>
           )}
@@ -435,7 +435,7 @@ export function DocumentContextDropzone({
               <button
                 type="button"
                 onClick={() => setTermsExpanded((v) => !v)}
-                className="text-xs font-medium text-zinc-700 hover:text-zinc-950 flex items-center gap-1.5"
+                className="text-xs font-medium text-slate-700 hover:text-slate-950 flex items-center gap-1.5"
               >
                 <SarvamLogomark tone="dark" size={12} />
                 <span>
@@ -445,7 +445,7 @@ export function DocumentContextDropzone({
               {termsExpanded && (
                 <div className="mt-2 flex flex-wrap gap-1 fade-in">
                   {dictionaryContext.map((term, i) => (
-                    <span key={i} className="badge bg-white border border-zinc-200 text-zinc-700">
+                    <span key={i} className="badge bg-white border border-slate-200 text-slate-700">
                       {term}
                     </span>
                   ))}

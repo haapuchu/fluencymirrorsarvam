@@ -159,15 +159,15 @@ export function BouncingDotTabs({
             onClick={() => onChange?.(tab.key)}
             className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors inline-flex items-center gap-1.5 border ${
               isActive
-                ? 'bg-zinc-950 text-white border-zinc-950 shadow-sm'
-                : 'bg-white/90 text-zinc-600 border-zinc-200 hover:border-zinc-400 hover:text-zinc-950'
+                ? 'bg-slate-950 text-white border-slate-950 shadow-sm'
+                : 'bg-white/90 text-slate-600 border-slate-200 hover:border-slate-400 hover:text-slate-950'
             }`}
           >
             <span>{tab.label}</span>
             {tab.count ? (
               <span
                 className={`text-[11px] font-semibold px-1.5 rounded-full tabular-nums ${
-                  isActive ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-700'
+                  isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
                 }`}
               >
                 {tab.count}
@@ -179,7 +179,7 @@ export function BouncingDotTabs({
       <span
         ref={dotRef}
         aria-hidden="true"
-        className="pointer-events-none absolute w-1.5 h-1.5 rounded-full bg-zinc-950"
+        className="pointer-events-none absolute w-1.5 h-1.5 rounded-full bg-slate-950"
         style={{ opacity: 0, left: 0, top: 0 }}
       />
     </div>
@@ -189,10 +189,10 @@ export function BouncingDotTabs({
 const VARIANT_CLASSES = {
   primary: 'btn btn-primary',
   accent: 'btn btn-accent',
-  dark: 'bg-zinc-950 text-white hover:bg-zinc-900',
-  ghost: 'btn btn-ghost bg-white border border-zinc-200 hover:border-zinc-900',
+  dark: 'bg-slate-950 text-white hover:bg-slate-900',
+  ghost: 'btn btn-ghost bg-white border border-slate-200 hover:border-slate-900',
   white:
-    'inline-flex items-center justify-center rounded-lg bg-white text-zinc-950 font-semibold hover:bg-blue-50 hover:text-blue-700 active:scale-[0.98] transition-all px-5 py-2.5 text-xs sm:text-sm',
+    'inline-flex items-center justify-center rounded-lg bg-white text-slate-950 font-semibold hover:bg-blue-50 hover:text-blue-700 active:scale-[0.98] transition-all px-5 py-2.5 text-xs sm:text-sm',
   custom: '',
 };
 
@@ -284,7 +284,7 @@ export function PersonaAuraBadge({ name = 'Agent', size = 20 }) {
       height={size}
       viewBox="0 0 24 24"
       aria-hidden="true"
-      className="rounded-full ring-1 ring-zinc-200/90 shrink-0 block"
+      className="rounded-full ring-1 ring-slate-200/90 shrink-0 block"
     >
       <defs>
         <radialGradient id={gradId} cx="32%" cy="30%" r="75%">

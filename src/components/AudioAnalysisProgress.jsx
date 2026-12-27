@@ -105,7 +105,7 @@ export function AudioAnalysisProgress({
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-xs text-zinc-500">
+          <div className="flex items-center gap-2 text-xs text-slate-500">
             <SarvamLogomark tone="dark" size={12} />
             <span>{attemptLabel}</span>
             {audioDurationSec > 0 && (
@@ -115,14 +115,14 @@ export function AudioAnalysisProgress({
               </>
             )}
           </div>
-          <h2 className="mt-1.5 text-lg font-semibold tracking-tight text-zinc-950">
+          <h2 className="mt-1.5 text-lg font-semibold tracking-tight text-slate-950">
             {heading}
           </h2>
         </div>
 
         <div className="text-right shrink-0 font-mono tabular-nums">
-          <div className="text-lg font-semibold text-zinc-950 leading-none">{progressPct}%</div>
-          <div className="mt-1.5 text-[11px] text-zinc-500">{formatElapsed(elapsedMs)}</div>
+          <div className="text-lg font-semibold text-slate-950 leading-none">{progressPct}%</div>
+          <div className="mt-1.5 text-[11px] text-slate-500">{formatElapsed(elapsedMs)}</div>
         </div>
       </div>
 
@@ -144,8 +144,8 @@ export function AudioAnalysisProgress({
                   : isHead
                     ? 'bg-blue-600'
                     : isDone
-                      ? 'bg-zinc-800'
-                      : 'bg-zinc-200'
+                      ? 'bg-slate-800'
+                      : 'bg-slate-200'
               }`}
             />
           );
@@ -159,18 +159,18 @@ export function AudioAnalysisProgress({
         aria-valuemax={100}
         aria-valuenow={progressPct}
         aria-label="Analysis completion"
-        className="mt-3 h-[3px] w-full overflow-hidden rounded-full bg-zinc-100"
+        className="mt-3 h-[3px] w-full overflow-hidden rounded-full bg-slate-100"
       >
         <div
           className={`h-full rounded-full transition-all duration-200 ease-out ${
-            stage === 'complete' ? 'bg-emerald-500' : 'bg-zinc-950'
+            stage === 'complete' ? 'bg-emerald-500' : 'bg-slate-950'
           }`}
           style={{ width: `${progressPct}%` }}
         />
       </div>
 
       {/* Pipeline Ledger */}
-      <ol className="mt-5 divide-y divide-zinc-100 border-t border-zinc-100">
+      <ol className="mt-5 divide-y divide-slate-100 border-t border-slate-100">
         {PIPELINE_STEPS.map((item, idx) => {
           const done = idx < activeIdx;
           const active = idx === activeIdx;
@@ -187,7 +187,7 @@ export function AudioAnalysisProgress({
                       ? 'text-emerald-600'
                       : active
                         ? 'text-blue-700 font-semibold'
-                        : 'text-zinc-500'
+                        : 'text-slate-500'
                   }`}
                 >
                   {done ? '✓' : item.num}
@@ -195,10 +195,10 @@ export function AudioAnalysisProgress({
                 <span
                   className={`truncate ${
                     done
-                      ? 'text-zinc-600'
+                      ? 'text-slate-600'
                       : active
-                        ? 'text-zinc-950 font-medium'
-                        : 'text-zinc-500'
+                        ? 'text-slate-950 font-medium'
+                        : 'text-slate-500'
                   }`}
                 >
                   {item.title}
@@ -208,7 +208,7 @@ export function AudioAnalysisProgress({
               <div className="flex items-center gap-2 shrink-0">
                 <span
                   className={`font-mono text-[11px] ${
-                    active ? 'text-zinc-700' : 'text-zinc-500'
+                    active ? 'text-slate-700' : 'text-slate-500'
                   }`}
                 >
                   {item.model}
@@ -225,7 +225,7 @@ export function AudioAnalysisProgress({
         })}
       </ol>
 
-      <div className="mt-3 pt-3 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
+      <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
         <span>{langLabel}</span>
         <span>
           {keytermsCount > 0 ? `${keytermsCount} keyterms applied` : '16 kHz PCM capture'}

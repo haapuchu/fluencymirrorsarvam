@@ -38,10 +38,10 @@ export function BlindCapture({
 
   return (
     <div className="max-w-2xl mx-auto space-y-5 fade-in">
-      <div className="card p-5 bg-slate-50/70 border-zinc-200 space-y-2.5">
+      <div className="card p-5 bg-slate-50/70 border-slate-200 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="badge bg-zinc-900 text-white">
+            <span className="badge bg-slate-900 text-white">
               {isDefense ? '20S LIVE DEFENSE' : `ATTEMPT ${attemptNumber}`}
             </span>
             {isDefense && defenseFocus && (
@@ -67,16 +67,16 @@ export function BlindCapture({
             <span className="badge badge-neutral">{status}</span>
           </div>
         </div>
-        <p className="text-sm sm:text-base font-medium text-zinc-900 leading-relaxed">
+        <p className="text-sm sm:text-base font-medium text-slate-900 leading-relaxed">
           {hasLocalized && !preferOriginalPrompt ? localizedPrompt.translatedPrompt : scenario?.prompt}
         </p>
         {hasLocalized && !preferOriginalPrompt && (
-          <p className="text-[11px] text-zinc-500">
+          <p className="text-[11px] text-slate-500">
             English reference: &ldquo;{scenario?.prompt}&rdquo;
           </p>
         )}
         {isDefense && parentTitle && (
-          <p className="text-[11px] text-zinc-500">
+          <p className="text-[11px] text-slate-500">
             Sparring follow-up from &ldquo;{parentTitle}&rdquo; · your Attempt 1/2 diagnostics stay saved.
           </p>
         )}
@@ -87,7 +87,7 @@ export function BlindCapture({
           <div className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800">
             Speak From Your 3 Anchor Beats
           </div>
-          <div className="grid gap-1.5 text-xs text-zinc-800">
+          <div className="grid gap-1.5 text-xs text-slate-800">
             {anchorBeats.map((b, i) => (
               <div key={i} className="px-2.5 py-1.5 rounded bg-white border border-emerald-200/70 font-medium">
                 {b}
@@ -126,12 +126,12 @@ export function BlindCapture({
             </div>
 
             <div className="sm:col-span-7 flex flex-col items-center sm:items-start gap-3 py-1">
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-500">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
                 <SarvamLogomark tone="dark" size={12} />
                 <span>Blind Acoustic Capture</span>
               </div>
-              <div className="timer-display text-zinc-900">{remainingSec}s</div>
-              <p className="text-xs text-zinc-500 text-center sm:text-left leading-relaxed max-w-xs">
+              <div className="timer-display text-slate-900">{remainingSec}s</div>
+              <p className="text-xs text-slate-500 text-center sm:text-left leading-relaxed max-w-xs">
                 {isCutoffSpeaking
                   ? 'Counterpart interrupting — respond directly to the bottom line.'
                   : isStalling
@@ -144,7 +144,7 @@ export function BlindCapture({
                 {cutMeOff && <span className="badge badge-neutral">Live Cut-Me-Off Armed</span>}
                 <span className="badge badge-neutral">
                   Freezes &gt;1.2s:{' '}
-                  <strong className={`font-mono tabular-nums ml-1 ${silenceFreezes.length > 0 ? 'text-rose-700' : 'text-zinc-900'}`}>
+                  <strong className={`font-mono tabular-nums ml-1 ${silenceFreezes.length > 0 ? 'text-rose-700' : 'text-slate-900'}`}>
                     {silenceFreezes.length}
                   </strong>
                 </span>
@@ -153,9 +153,9 @@ export function BlindCapture({
           </div>
 
           <div>
-            <div className="flex items-center justify-between text-xs text-zinc-500 mb-1.5">
+            <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5">
               <span>16 kHz Mono PCM Signal</span>
-              <span className="font-mono tabular-nums text-zinc-600">{volumeLevel}%</span>
+              <span className="font-mono tabular-nums text-slate-600">{volumeLevel}%</span>
             </div>
             <div className="volume-track">
               <div
@@ -165,14 +165,14 @@ export function BlindCapture({
             </div>
           </div>
 
-          <div className="pt-2 border-t border-zinc-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-zinc-500 text-center sm:text-left">
+          <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 text-center sm:text-left">
             <span>Live transcript stays hidden during Blind Capture so you speak naturally without editing mid-sentence.</span>
             <SarvamAttribution
               tone="dark"
               prefix="Saaras v4 ·"
               size={10}
               className="justify-center sm:justify-end shrink-0"
-              prefixClassName="text-[11px] text-zinc-500"
+              prefixClassName="text-[11px] text-slate-500"
             />
           </div>
         </div>
@@ -193,7 +193,7 @@ export function BlindCapture({
                 : 'Live Coach Prompt'}
             </span>
           </div>
-          <span className="text-[19px] text-zinc-950 fm-quote-serif">
+          <span className="text-[19px] text-slate-950 fm-quote-serif">
             &ldquo;{interruptionEvent?.text || liveNudge}&rdquo;
           </span>
         </div>

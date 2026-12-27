@@ -44,7 +44,7 @@ function preloadRouteByPath(path = '') {
 
 function RouteLoadingCard({ label = 'Loading view…' }) {
   return (
-    <div className="max-w-3xl mx-auto my-8 card p-6 text-center text-xs text-zinc-500 fade-in">
+    <div className="max-w-3xl mx-auto my-8 card p-6 text-center text-xs text-slate-500 fade-in">
       {label}
     </div>
   );
@@ -1178,7 +1178,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
                 e.preventDefault();
                 onNavigate('/');
               }}
-              className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-950 no-underline shrink-0"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-slate-950 no-underline shrink-0"
             >
               <span className="w-2.5 h-2.5 rounded-full border-2 border-blue-600" />
               <span>Fluency Mirror</span>
@@ -1226,8 +1226,8 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
                   }}
                   className={`px-2 sm:px-2.5 py-1.5 rounded-md no-underline whitespace-nowrap transition-colors ${
                     active
-                      ? 'bg-zinc-900 text-white'
-                      : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950'
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
                   }`}
                 >
                   {nav.label}
@@ -1277,25 +1277,25 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
               <button
                 type="button"
                 onClick={handleReturnToPracticeDrills}
-                className="inline-flex items-center gap-1 font-medium text-zinc-700 hover:text-zinc-950 transition-colors"
+                className="inline-flex items-center gap-1 font-medium text-slate-700 hover:text-slate-950 transition-colors"
               >
                 <span aria-hidden="true">&larr;</span>
                 <span>Back to Practice Drills</span>
               </button>
-              <span className="text-zinc-300 select-none" aria-hidden="true">/</span>
+              <span className="text-slate-300 select-none" aria-hidden="true">/</span>
               <a
                 href="/"
                 onClick={(e) => {
                   e.preventDefault();
                   onNavigate('/');
                 }}
-                className="font-medium text-zinc-500 hover:text-zinc-950 no-underline transition-colors"
+                className="font-medium text-slate-600 hover:text-slate-950 no-underline transition-colors"
               >
                 Overview
               </a>
               {currentCrumbLabel && (
                 <>
-                  <span className="text-zinc-300 select-none" aria-hidden="true">/</span>
+                  <span className="text-slate-300 select-none" aria-hidden="true">/</span>
                   <span className="font-medium text-slate-600 truncate max-w-[200px] sm:max-w-none">
                     {currentCrumbLabel}
                   </span>
@@ -1309,8 +1309,8 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
               onClick={handleToggleHowItWorks}
               className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium border shadow-sm transition-all shrink-0 ${
                 isGuideVisible
-                  ? 'bg-zinc-900 text-white border-zinc-900'
-                  : 'bg-white text-zinc-700 border-zinc-200/90 hover:border-zinc-300 hover:text-zinc-950'
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-white text-slate-700 border-slate-200/90 hover:border-slate-300 hover:text-slate-950'
               }`}
             >
               <span className="font-semibold" aria-hidden="true">?</span>
@@ -1320,10 +1320,10 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
 
           {isOnAppStudio && (
             <div className="mt-2.5">
-              <h1 className="text-2xl sm:text-[28px] font-bold text-zinc-950 tracking-tight leading-tight">
+              <h1 className="text-2xl sm:text-[28px] font-bold text-slate-950 tracking-tight leading-tight">
                 Fluency Mirror
               </h1>
-              <p className="text-xs sm:text-sm text-zinc-500 mt-0.5">
+              <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
                 Think clearly. Speak precisely.
               </p>
             </div>
@@ -1426,7 +1426,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
                     <span className="badge bg-blue-600 text-white">60-Second Daily Warm-Up</span>
                     <span className="text-xs font-mono text-blue-800">30s Blind + 30s Crisp Re-Speak</span>
                   </div>
-                  <p className="text-xs text-zinc-700">
+                  <p className="text-xs text-slate-700">
                     Today&apos;s quick drill is pre-loaded below ({selectedScenario?.category}).
                   </p>
                 </div>
@@ -1582,12 +1582,12 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
                   <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50/75 px-4 py-3 flex flex-wrap items-center justify-between gap-3 fade-in">
                     <div className="space-y-0.5 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="badge bg-zinc-950 text-white">20s Counterpart Defense</span>
+                        <span className="badge bg-slate-950 text-white">20s Counterpart Defense</span>
                         {defenseState?.focus && (
                           <span className="badge bg-white border border-blue-200 text-blue-800">{defenseState.focus}</span>
                         )}
                       </div>
-                      <p className="text-xs text-zinc-700 truncate">
+                      <p className="text-xs text-slate-700 truncate">
                         Original drill ({selectedScenario?.title} · Attempt {attemptNumber}) is safely preserved.
                       </p>
                     </div>

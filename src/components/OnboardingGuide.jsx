@@ -54,14 +54,14 @@ export function OnboardingGuide({
   return (
     <section
       aria-label="Page guide"
-      className="mb-6 rounded-xl border border-zinc-200/90 bg-white px-5 py-4 sm:px-6 sm:py-5 fade-in"
+      className="mb-6 rounded-xl border border-slate-200/90 bg-white px-5 py-4 sm:px-6 sm:py-5 fade-in"
     >
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-        <div className="max-w-2xl space-y-1">
-          <h2 className="text-sm font-semibold text-zinc-950 tracking-tight">
+        <div className="max-w-[62ch] space-y-1">
+          <h2 className="text-sm font-semibold text-slate-950 tracking-tight">
             {page.title}
           </h2>
-          <p className="text-[13px] text-zinc-600 leading-relaxed">
+          <p className="text-[13px] text-slate-600 leading-relaxed">
             {page.body}
           </p>
         </div>
@@ -71,7 +71,7 @@ export function OnboardingGuide({
             <button
               type="button"
               onClick={onOpenTour}
-              className="font-medium text-zinc-900 hover:text-blue-700 underline decoration-zinc-300 underline-offset-4 hover:decoration-blue-600 transition-colors"
+              className="font-medium text-slate-900 hover:text-blue-700 underline decoration-slate-300 underline-offset-4 hover:decoration-blue-600 transition-colors"
             >
               Quick walkthrough
             </button>
@@ -79,14 +79,14 @@ export function OnboardingGuide({
           <button
             type="button"
             onClick={onDismiss}
-            className="text-zinc-500 hover:text-zinc-900 transition-colors"
+            className="text-slate-500 hover:text-slate-900 transition-colors"
           >
             Dismiss
           </button>
         </div>
       </div>
 
-      <div className="mt-4 pt-3.5 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="mt-4 pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
         <nav aria-label="Where to go" className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {DESTINATIONS.map((item) => {
             const active = Boolean(item.prefix && pathname.startsWith(item.prefix));
@@ -103,8 +103,8 @@ export function OnboardingGuide({
                 }}
                 className={`pb-0.5 transition-colors border-b ${
                   active
-                    ? 'font-semibold text-zinc-950 border-zinc-950'
-                    : 'text-zinc-500 border-transparent hover:text-zinc-950 hover:border-zinc-300'
+                    ? 'font-semibold text-slate-950 border-slate-950'
+                    : 'text-slate-500 border-transparent hover:text-slate-950 hover:border-slate-300'
                 }`}
               >
                 {item.label}
@@ -120,7 +120,7 @@ export function OnboardingGuide({
                 type="button"
                 onClick={onLoadDemoProfile}
                 disabled={analyzing || contextLoading}
-                className="text-zinc-500 hover:text-zinc-900 transition-colors disabled:opacity-50"
+                className="text-slate-500 hover:text-slate-900 transition-colors disabled:opacity-50"
               >
                 {contextLoading ? 'Loading sample profile…' : 'Load sample resume'}
               </button>
