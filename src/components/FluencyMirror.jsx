@@ -124,6 +124,8 @@ export function FluencyMirror({
   onDictateNotesReady,
 }) {
   const audioRef = useRef(null);
+  const track1StageRef = useRef(null);
+  const highlightTimerRef = useRef(null);
   const stumbleTimerRef = useRef(null);
   const clonedAudioRef = useRef(null);
   const cloneUrlRef = useRef('');
@@ -138,6 +140,7 @@ export function FluencyMirror({
   const [hoverTime, setHoverTime] = useState(null);
   const [hoveredEventId, setHoveredEventId] = useState(null);
   const [stumbleNotice, setStumbleNotice] = useState('');
+  const [waveformHighlighted, setWaveformHighlighted] = useState(false);
   const [waveBars, setWaveBars] = useState(() =>
     buildFallbackBars(analysis?.events, Number(analysis?.durationSec) || 26)
   );
@@ -360,7 +363,7 @@ export function FluencyMirror({
     setAbState({ active: false, preparing: false, phase: '', notice: '' });
   };
 
-  const handleScrub = (sec, eventId = null, window3Sec = false) => {
+  const handleScrub = (sec, eventId = null, window3Sec = false, opts = {}) => {
     stopAbCompare();
     const rawTs = Number(sec) || 0;
     const startSec = window3Sec ? Math.max(0, rawTs - 1.5) : Math.max(0, rawTs);
@@ -378,6 +381,22 @@ export function FluencyMirror({
       );
     } else {
       setStumbleNotice('');
+    }
+
+    if (opts?.scrollToTrack && track1StageRef.current) {
+      const prefersReduced =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      track1StageRef.current.scrollIntoView({
+        behavior: prefersReduced ? 'auto' : 'smooth',
+        block: 'start',
+      });
+      setWaveformHighlighted(true);
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = setTimeout(() => {
+        setWaveformHighlighted(false);
+      }, 1250);
     }
 
     if (audioRef.current && audioUrl) {
@@ -1017,7 +1036,12 @@ export function FluencyMirror({
       )}
 
       {/* Stacked Mirror Diff Waveform inside Sky-Grain Studio Frame */}
-      <div className="fm-grain-stage rounded-xl sm:rounded-2xl p-2 sm:p-4 min-w-0">
+      <div
+        ref={track1StageRef}
+        className={`fm-grain-stage rounded-xl sm:rounded-2xl p-2 sm:p-4 min-w-0 scroll-mt-28 sm:scroll-mt-24 transition-shadow duration-300 ${
+          waveformHighlighted ? 'ring-2 ring-blue-500/55 shadow-lg' : ''
+        }`}
+      >
         <div className="card overflow-hidden shadow-md min-w-0">
           <audio
             ref={audioRef}
@@ -1102,6 +1126,14 @@ export function FluencyMirror({
                 {analysis.wordsPerMin || 0} WPM
               </span>
             </div>
+
+            {(stumbleNotice || inspectedEvent) && (
+              <div className="w-full md:hidden pt-1">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border bg-blue-50 text-blue-800 border-blue-200">
+                  {stumbleNotice || `${inspectedEvent.timestampSec}s · ${inspectedEvent.word}`}
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="p-3 sm:px-5 sm:py-4 space-y-3 bg-white">
@@ -1365,7 +1397,7 @@ export function FluencyMirror({
                         aria-label="Tightened crisp self playback timeline"
                         onClick={handleCrispTrackClick}
                         style={{ width: showSavedTail ? `${crispWidthPct}%` : '100%' }}
-                        className={`relative shrink-0 h-11 rounded-lg bg-white border border-emerald-200 px-2.5 py-1.5 flex items-center justify-between gap-[2px] ${
+                        className={`relative min-w-0 h-11 rounded-lg bg-white border border-emerald-200 px-2.5 py-1.5 flex items-center justify-between gap-[2px] ${
                           cloneState.audioUrl ? 'cursor-pointer' : ''
                         }`}
                       >
@@ -1398,10 +1430,10 @@ export function FluencyMirror({
                             backgroundImage:
                               'repeating-linear-gradient(-45deg, rgba(16,185,129,0.06), rgba(16,185,129,0.06) 6px, transparent 6px, transparent 12px)',
                           }}
-                          className="flex-1 min-w-0 h-11 rounded-lg border border-dashed border-emerald-300/90 flex items-center justify-center px-2"
+                          className="flex-1 min-w-[46px] sm:min-w-[82px] h-11 rounded-lg border border-dashed border-emerald-300/90 flex items-center justify-center px-1.5 sm:px-2"
                         >
-                          <span className="text-[11px] font-medium tabular-nums text-emerald-800 whitespace-nowrap truncate">
-                            −{timeSavedSec}s saved
+                          <span className="text-[11px] font-medium tabular-nums text-emerald-800 whitespace-nowrap">
+                            −{timeSavedSec}s<span className="hidden sm:inline"> saved</span>
                           </span>
                         </div>
                       )}
@@ -1481,7 +1513,7 @@ export function FluencyMirror({
                         setTranslateTarget(e.target.value);
                         setTranslationState((prev) => ({ ...prev, result: null, error: '' }));
                       }}
-                      className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                      className="w-full bg-white border border-slate-200 rounded-lg pl-3 pr-9 py-2 sm:py-1.5 text-xs text-slate-900 truncate focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                     >
                       {TRANSLATE_TARGETS.map((lang) => (
                         <option key={lang.code} value={lang.code}>
@@ -1491,7 +1523,7 @@ export function FluencyMirror({
                     </select>
                   </div>
 
-                  <div className="min-w-[140px] flex-1 sm:flex-none">
+                  <div className="min-w-full sm:min-w-[165px] flex-1 sm:flex-none">
                     <label htmlFor="fm-translate-mode" className="block text-[11px] font-medium text-slate-600 mb-1">
                       Speaking Tone
                     </label>
@@ -1500,7 +1532,7 @@ export function FluencyMirror({
                       name="translateMode"
                       value={translateMode}
                       onChange={(e) => setTranslateMode(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                      className="w-full bg-white border border-slate-200 rounded-lg pl-3 pr-9 py-2 sm:py-1.5 text-xs text-slate-900 truncate focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                     >
                       <option value="modern-colloquial">Modern Colloquial</option>
                       <option value="code-mixed">Code-Mixed (Natural)</option>
@@ -1716,8 +1748,8 @@ export function FluencyMirror({
                     <button
                       key={ev.id}
                       type="button"
-                      onClick={() => handleScrub(ev.timestampSec, ev.id, true)}
-                      title={`Replay 3s window around ${ev.timestampSec}s`}
+                      onClick={() => handleScrub(ev.timestampSec, ev.id, true, { scrollToTrack: true })}
+                      title={`Jump to audio and replay 3s window around ${ev.timestampSec}s`}
                       className={`w-full text-left px-2.5 py-2 rounded-lg border transition-all flex items-center justify-between gap-2 ${rowBg}`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
@@ -1741,7 +1773,7 @@ export function FluencyMirror({
           </div>
 
           <p className="text-[11px] text-slate-500">
-            Click any marker to play the 3-second audio window around that stumble.
+            Click any marker to jump to that part of the audio and replay 3 seconds.
           </p>
         </div>
 
