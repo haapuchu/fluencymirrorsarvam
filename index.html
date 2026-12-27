@@ -184,14 +184,20 @@
       }
 
       .hero--split .hero__media {
-        min-height: 270px;
-        margin-top: 6px;
+        min-height: 380px;
+        margin-top: 8px;
         flex: none;
       }
 
       .hero--split .hero__media>.panel {
-        min-height: 270px;
-        --p-h: 270px;
+        min-height: 380px;
+        --p-h: 380px;
+      }
+
+      .fm-teaser-tab,
+      .fm-teaser-play {
+        min-height: 34px;
+        padding: 5px 9px;
       }
 
       .at-center {
@@ -313,6 +319,15 @@
     }
 
     @media (max-width: 375px) {
+      .nav:not(.is-open) .nav__bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        padding-inline: 16px;
+        box-sizing: border-box;
+      }
+
       .nav:not(.is-open) .nav__actions {
         display: none;
       }
@@ -1650,12 +1665,12 @@
 
     @media (max-width: 767px) {
       .fm-showcase-stage {
-        height: 368px;
+        height: 276px;
       }
 
       .fm-showcase-caption {
-        padding: 18px 16px 16px;
-        gap: 14px;
+        padding: 16px 14px 14px;
+        gap: 12px;
       }
 
       .fm-showcase-caption__body {
@@ -1666,7 +1681,34 @@
 
       .fm-showcase-cta {
         width: 100%;
+        min-height: 44px;
         justify-content: center;
+      }
+
+      .fm-showcase-navbtn {
+        width: 40px;
+        height: 40px;
+      }
+
+      .fm-showcase-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-top: 12px;
+        padding-bottom: 4px;
+        margin-inline: -4px;
+        padding-inline: 4px;
+      }
+
+      .fm-showcase-chips::-webkit-scrollbar {
+        display: none;
+      }
+
+      .fm-showcase-chip {
+        flex: none;
+        white-space: nowrap;
+        min-height: 36px;
       }
 
       .fm-showcase-title {
@@ -1680,7 +1722,7 @@
 
     @media (max-width: 519px) {
       .fm-showcase-stage {
-        height: 360px;
+        height: 248px;
       }
     }
   </style>

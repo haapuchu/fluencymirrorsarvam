@@ -1195,7 +1195,13 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
             <div className="flex items-center gap-2 sm:hidden shrink-0">
               <button
                 type="button"
-                onClick={() => setShowKeyPanel((v) => !v)}
+                onClick={() => {
+                  if (showKeyPanel) {
+                    setShowKeyPanel(false);
+                  } else {
+                    openSettingsAndScroll();
+                  }
+                }}
                 className="status-pill"
                 title="Configure Sarvam AI Indus Key & Voice Settings"
               >
@@ -1206,7 +1212,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
             </div>
           </div>
 
-          <nav className="order-3 w-full border-t border-slate-200/70 py-1.5 flex items-center justify-between sm:order-none sm:w-auto sm:border-t-0 sm:py-0 sm:justify-start sm:gap-1 sm:ml-3 sm:mr-auto text-xs font-medium">
+          <nav className="order-3 w-full border-t border-slate-200/70 py-1.5 flex items-center justify-between gap-1 sm:order-none sm:w-auto sm:border-t-0 sm:py-0 sm:justify-start sm:gap-1 sm:ml-3 sm:mr-auto text-xs font-medium">
             {[
               { path: '/app', label: 'Studio' },
               { path: '/scenarios', label: 'Scenarios' },
@@ -1224,7 +1230,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
                     e.preventDefault();
                     onNavigate(nav.path);
                   }}
-                  className={`px-2 sm:px-2.5 py-1.5 rounded-md no-underline whitespace-nowrap transition-colors ${
+                  className={`flex-1 sm:flex-none inline-flex items-center justify-center min-h-[38px] sm:min-h-0 px-2 sm:px-2.5 py-1.5 rounded-md no-underline whitespace-nowrap transition-colors ${
                     active
                       ? 'bg-slate-900 text-white'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
@@ -1307,7 +1313,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
               type="button"
               aria-expanded={isGuideVisible}
               onClick={handleToggleHowItWorks}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium border shadow-sm transition-all shrink-0 ${
+              className={`inline-flex items-center gap-1.5 rounded-full min-h-[36px] sm:min-h-0 px-3.5 py-1.5 text-xs font-medium border shadow-sm transition-all shrink-0 ml-auto sm:ml-0 ${
                 isGuideVisible
                   ? 'bg-slate-900 text-white border-slate-900'
                   : 'bg-white text-slate-700 border-slate-200/90 hover:border-slate-300 hover:text-slate-950'
@@ -1679,7 +1685,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
         </div>
       </main>
 
-      <footer className="max-w-6xl mx-auto px-4 sm:px-6 pb-8 pt-2 fm-no-print">
+      <footer className="max-w-6xl mx-auto px-4 sm:px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-2 fm-no-print">
         <div className="pt-5 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex flex-wrap items-center gap-3">
             <SarvamAttribution

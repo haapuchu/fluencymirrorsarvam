@@ -998,7 +998,7 @@ export function FluencyMirror({
             </button>
           )}
           {!defenseMode && attemptNumber === 1 && onRunSampleRespeak && (
-            <button type="button" onClick={onRunSampleRespeak} className="btn btn-accent btn-sm justify-center min-h-[38px] sm:min-h-0">
+            <button type="button" onClick={onRunSampleRespeak} className="btn btn-accent btn-sm col-span-2 sm:col-span-1 w-full sm:w-auto justify-center min-h-[40px] sm:min-h-0">
               Preview Sample Attempt 2
             </button>
           )}
@@ -1067,10 +1067,10 @@ export function FluencyMirror({
               </button>
 
               <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-                <button type="button" onClick={() => skipBy(-5)} disabled={!audioUrl} className="px-1.5 sm:px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium tabular-nums text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 disabled:opacity-40">
+                <button type="button" onClick={() => skipBy(-5)} disabled={!audioUrl} className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center px-2 py-1 rounded-md text-xs font-medium tabular-nums text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 disabled:opacity-40">
                   -5s
                 </button>
-                <button type="button" onClick={() => skipBy(5)} disabled={!audioUrl} className="px-1.5 sm:px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium tabular-nums text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 disabled:opacity-40">
+                <button type="button" onClick={() => skipBy(5)} disabled={!audioUrl} className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center px-2 py-1 rounded-md text-xs font-medium tabular-nums text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 disabled:opacity-40">
                   +5s
                 </button>
               </div>

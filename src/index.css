@@ -423,8 +423,22 @@
   .fm-app .metric-value { font-size: 24px; }
   .fm-app .timer-display { font-size: 36px; }
   .fm-app .mic-ring { width: 64px; height: 64px; font-size: 22px; }
-  .fm-app .btn-lg { min-height: 44px; padding: 12px 18px; }
-  .fm-app .status-pill { max-width: 100%; padding: 6px 11px; }
+  .fm-app .btn { min-height: 42px; }
+  .fm-app .btn-sm { min-height: 38px; padding: 8px 14px; font-size: 12.5px; }
+  .fm-app .btn-lg { min-height: 46px; padding: 12px 18px; }
+  .fm-app .cat-pill { min-height: 36px; padding: 7px 14px; display: inline-flex; align-items: center; }
+  .fm-app .status-pill { max-width: 100%; min-height: 36px; padding: 6px 12px; }
+  .fm-app input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .fm-app select,
+  .fm-app textarea { font-size: 16px !important; }
+}
+
+.fm-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.fm-no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .fm-app .fade-in { animation: fm-slide-in 300ms ease both; }

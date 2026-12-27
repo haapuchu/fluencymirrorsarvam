@@ -403,7 +403,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                 <button
                   type="button"
                   onClick={() => setFormat('landscape')}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+                  className={`min-h-[36px] sm:min-h-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-md text-xs font-medium transition-all ${
                     format === 'landscape'
                       ? 'bg-white text-slate-950 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
@@ -414,7 +414,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                 <button
                   type="button"
                   onClick={() => setFormat('square')}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+                  className={`min-h-[36px] sm:min-h-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-md text-xs font-medium transition-all ${
                     format === 'square'
                       ? 'bg-white text-slate-950 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
@@ -425,7 +425,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                 <button
                   type="button"
                   onClick={() => setFormat('portrait')}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+                  className={`min-h-[36px] sm:min-h-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-md text-xs font-medium transition-all ${
                     format === 'portrait'
                       ? 'bg-white text-slate-950 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
@@ -444,7 +444,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                 <button
                   type="button"
                   onClick={() => setTheme('obsidian')}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+                  className={`min-h-[36px] sm:min-h-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-md text-xs font-medium transition-all ${
                     theme === 'obsidian'
                       ? 'bg-slate-900 text-white shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
@@ -455,7 +455,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                 <button
                   type="button"
                   onClick={() => setTheme('ivory')}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+                  className={`min-h-[36px] sm:min-h-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-md text-xs font-medium transition-all ${
                     theme === 'ivory'
                       ? 'bg-[#f5f2eb] text-slate-950 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
@@ -466,7 +466,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                 <button
                   type="button"
                   onClick={() => setTheme('transparent')}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+                  className={`min-h-[36px] sm:min-h-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-md text-xs font-medium transition-all ${
                     theme === 'transparent'
                       ? 'bg-white text-slate-950 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
@@ -491,7 +491,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
                     key={opt.key}
                     type="button"
                     onClick={() => setHeroStat(opt.key)}
-                    className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+                    className={`min-h-[36px] sm:min-h-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-md text-xs font-medium transition-all ${
                       heroStat === opt.key
                         ? 'bg-white text-slate-950 shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'

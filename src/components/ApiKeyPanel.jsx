@@ -309,27 +309,29 @@ export function ApiKeyPanel({
         highlighted ? 'border-blue-400 ring-2 ring-blue-600/25' : 'border-slate-300'
       }`}
     >
-      <div className="flex items-start justify-between gap-3 pb-3 mb-4 border-b border-slate-100">
-        <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/90 flex items-center justify-center shrink-0 mt-0.5">
-            <SarvamLogomark tone="dark" size={20} />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-semibold text-slate-900">Sarvam Engine &amp; Capture Settings</h2>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide bg-blue-50 text-blue-700 border border-blue-200/80">
-                Single Key · Full Stack
-              </span>
-              <SarvamAttribution tone="dark" prefix="" size={11} />
+      <div className="pb-3 mb-4 border-b border-slate-100">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/90 flex items-center justify-center shrink-0">
+              <SarvamLogomark tone="dark" size={20} />
             </div>
-            <p className="text-xs text-slate-500 mt-1">
-              One unified Sarvam AI (Indus) API key powers Saaras v4 STT, Instant Voice Cloning, Bulbul v4, Mayura Translate, Dictate, Sarvam 105B, Token Factory open-weight critiques, Sarvam Prism, and Document AI.
-            </p>
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-slate-900 leading-snug">Sarvam Engine &amp; Capture Settings</h2>
+              <div className="flex flex-wrap items-center gap-2 mt-1">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide bg-blue-50 text-blue-700 border border-blue-200/80">
+                  Single Key · Full Stack
+                </span>
+                <SarvamAttribution tone="dark" prefix="" size={11} />
+              </div>
+            </div>
           </div>
+          <button type="button" onClick={onClose} className="btn btn-ghost btn-sm shrink-0">
+            Done
+          </button>
         </div>
-        <button type="button" onClick={onClose} className="btn btn-ghost btn-sm shrink-0">
-          Done
-        </button>
+        <p className="text-xs text-slate-500 mt-2.5 leading-relaxed">
+          One unified Sarvam AI (Indus) API key powers Saaras v4 STT, Instant Voice Cloning, Bulbul v4, Mayura Translate, Dictate, Sarvam 105B, Token Factory open-weight critiques, Sarvam Prism, and Document AI.
+        </p>
       </div>
 
       {!hasActiveKey ? (
@@ -393,10 +395,10 @@ export function ApiKeyPanel({
               onChange={(e) => onChange({ ...settings, sarvamApiKey: e.target.value })}
               placeholder={
                 hasEnvKey
-                  ? 'Configured via server .env (paste to override)'
-                  : 'sk_... (paste your Sarvam Indus key)'
+                  ? 'Paste key to override server .env'
+                  : 'sk_... (paste Sarvam Indus key)'
               }
-              className={`w-full bg-white border rounded-lg pl-3 pr-14 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 ${
+              className={`w-full bg-white border rounded-lg pl-3 pr-16 py-2.5 sm:py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 ${
                 focusTarget === 'sarvam-key' && !hasActiveKey
                   ? 'border-blue-400 ring-2 ring-blue-600/15'
                   : 'border-slate-200'
@@ -405,7 +407,7 @@ export function ApiKeyPanel({
             <button
               type="button"
               onClick={() => setShowKey((v) => !v)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-medium text-slate-500 hover:text-slate-900 px-1.5 py-0.5 rounded"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[34px] text-[11px] font-medium text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded"
             >
               {showKey ? 'Hide' : 'Show'}
             </button>
@@ -420,7 +422,7 @@ export function ApiKeyPanel({
             id="fm-lang-select"
             value={settings.languageCode}
             onChange={(e) => onChange({ ...settings, languageCode: e.target.value })}
-            className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+            className="w-full bg-white border border-slate-200 rounded-lg pl-3 pr-9 py-2.5 sm:py-2 text-sm text-slate-900 truncate focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
           >
             {LANGUAGES.map((l) => (
               <option key={l.code} value={l.code}>
@@ -438,9 +440,9 @@ export function ApiKeyPanel({
             id="fm-tts-model-select"
             value={settings.ttsModel}
             onChange={(e) => onChange({ ...settings, ttsModel: e.target.value })}
-            className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+            className="w-full bg-white border border-slate-200 rounded-lg pl-3 pr-9 py-2.5 sm:py-2 text-sm text-slate-900 truncate focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
           >
-            <option value="bulbul:v4-pro">Sarvam&apos;s Latest TTS Model (Expressive Beta)</option>
+            <option value="bulbul:v4-pro">Sarvam&apos;s Latest TTS Model (Beta)</option>
             <option value="bulbul:v4-flash">Bulbul v4 Flash (Low Latency)</option>
           </select>
         </div>
@@ -453,7 +455,7 @@ export function ApiKeyPanel({
             id="fm-speaker-select"
             value={settings.speaker}
             onChange={(e) => onChange({ ...settings, speaker: e.target.value })}
-            className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+            className="w-full bg-white border border-slate-200 rounded-lg pl-3 pr-9 py-2.5 sm:py-2 text-sm text-slate-900 truncate focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
           >
             {V4_SPEAKERS.map((sp) => (
               <option key={sp.id} value={sp.id}>

@@ -138,50 +138,52 @@ export function BouncingDotTabs({
   }, [activeKey]);
 
   return (
-    <div
-      ref={wrapRef}
-      role="tablist"
-      aria-label={ariaLabel}
-      className={`relative inline-flex flex-wrap items-center gap-x-1.5 gap-y-3 pb-3 ${className}`}
-    >
-      {tabs.map((tab) => {
-        const isActive = activeKey === tab.key;
-        return (
-          <button
-            key={tab.key}
-            ref={(el) => {
-              if (el) btnRefs.current.set(tab.key, el);
-              else btnRefs.current.delete(tab.key);
-            }}
-            type="button"
-            role="tab"
-            aria-selected={isActive}
-            onClick={() => onChange?.(tab.key)}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors inline-flex items-center gap-1.5 border ${
-              isActive
-                ? 'bg-slate-950 text-white border-slate-950 shadow-sm'
-                : 'bg-white/90 text-slate-600 border-slate-200 hover:border-slate-400 hover:text-slate-950'
-            }`}
-          >
-            <span>{tab.label}</span>
-            {tab.count ? (
-              <span
-                className={`text-[11px] font-semibold px-1.5 rounded-full tabular-nums ${
-                  isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
-                }`}
-              >
-                {tab.count}
-              </span>
-            ) : null}
-          </button>
-        );
-      })}
-      <span
-        ref={dotRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute w-1.5 h-1.5 rounded-full bg-slate-950"
-        style={{ opacity: 0, left: 0, top: 0 }}
-      />
+    <div className={`max-w-full overflow-x-auto fm-no-scrollbar -mx-0.5 px-0.5 ${className}`}>
+      <div
+        ref={wrapRef}
+        role="tablist"
+        aria-label={ariaLabel}
+        className="relative inline-flex flex-nowrap sm:flex-wrap items-center gap-x-1.5 gap-y-3 pb-3"
+      >
+        {tabs.map((tab) => {
+          const isActive = activeKey === tab.key;
+          return (
+            <button
+              key={tab.key}
+              ref={(el) => {
+                if (el) btnRefs.current.set(tab.key, el);
+                else btnRefs.current.delete(tab.key);
+              }}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => onChange?.(tab.key)}
+              className={`shrink-0 whitespace-nowrap min-h-[36px] sm:min-h-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors inline-flex items-center gap-1.5 border ${
+                isActive
+                  ? 'bg-slate-950 text-white border-slate-950 shadow-sm'
+                  : 'bg-white/90 text-slate-600 border-slate-200 hover:border-slate-400 hover:text-slate-950'
+              }`}
+            >
+              <span>{tab.label}</span>
+              {tab.count ? (
+                <span
+                  className={`text-[11px] font-semibold px-1.5 rounded-full tabular-nums ${
+                    isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+        <span
+          ref={dotRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute w-1.5 h-1.5 rounded-full bg-slate-950"
+          style={{ opacity: 0, left: 0, top: 0 }}
+        />
+      </div>
     </div>
   );
 }
