@@ -147,7 +147,7 @@ export function RespeakComparison({ attempt1, attempt2, onCreateShareCard }) {
                   <RollingCounter value={d.v2} decimals={1} duration={640} />
                 </span>
                 {diff !== 0 && (
-                  <span className={`text-[10px] font-semibold ${diff > 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                  <span className={`text-[11px] font-semibold ${diff > 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
                     ({diff > 0 ? `+${diff}` : diff})
                   </span>
                 )}

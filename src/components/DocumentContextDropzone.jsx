@@ -126,7 +126,7 @@ export function DocumentContextDropzone({
             <h2 className="text-base font-semibold text-zinc-950 tracking-tight">
               Document AI &amp; Context Sync
             </h2>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide bg-blue-50 text-blue-700 border border-blue-200/80">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide bg-blue-50 text-blue-700 border border-blue-200/80">
               Sarvam Vision
             </span>
           </div>
@@ -290,7 +290,7 @@ export function DocumentContextDropzone({
               Target Role / Counterpart Brief
             </label>
             {jobText.trim() && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700">
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Ready
               </span>
             )}

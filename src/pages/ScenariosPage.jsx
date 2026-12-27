@@ -449,7 +449,7 @@ export function ScenariosPage({
                       {item.tags.slice(0, 4).map((tag) => (
                         <span
                           key={tag}
-                          className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-zinc-100 text-zinc-600"
+                          className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-zinc-100 text-zinc-600"
                         >
                           {tag}
                         </span>

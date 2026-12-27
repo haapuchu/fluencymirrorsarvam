@@ -114,7 +114,7 @@ function MiniTrendChart({
               strokeWidth="1"
             />
             {goalLabel && (
-              <text x={width - padX} y={goalY - 4} textAnchor="end" fontSize="9.5" fill="#64748b">
+              <text x={width - padX} y={goalY - 5} textAnchor="end" fontSize="11" fill="#64748b">
                 {goalLabel}
               </text>
             )}
@@ -131,9 +131,9 @@ function MiniTrendChart({
             </circle>
             <text
               x={c.x}
-              y={c.y - 9}
+              y={c.y - 10}
               textAnchor="middle"
-              fontSize="10"
+              fontSize="11"
               fill="#334155"
               fontWeight="600"
             >
@@ -450,7 +450,7 @@ export function DashboardPage({ onNavigate }) {
                 >
                   {day.count > 0 ? day.count : '-'}
                 </div>
-                <div className={`text-[10px] ${day.isToday ? 'font-bold text-blue-700' : 'text-zinc-500'}`}>
+                <div className={`text-[11px] ${day.isToday ? 'font-bold text-blue-700' : 'text-zinc-500'}`}>
                   {day.shortLabel}
                 </div>
               </div>

@@ -219,6 +219,8 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
 
   const [envKeys, setEnvKeys] = useState({ sarvam: false });
   const [showKeyPanel, setShowKeyPanel] = useState(false);
+  const [settingsScrollTick, setSettingsScrollTick] = useState(0);
+  const [settingsHighlighted, setSettingsHighlighted] = useState(false);
   const [showGuide, setShowGuide] = useState(() => !loadOnboardingDismissed());
   const [guideOpenOverride, setGuideOpenOverride] = useState(null); // null follows setup default; boolean overrides anywhere
 
@@ -291,11 +293,49 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
       .catch(() => {});
   }, []);
 
+  const openSettingsAndScroll = useCallback(() => {
+    setShowKeyPanel(true);
+    setSettingsScrollTick((n) => n + 1);
+  }, []);
+
   useEffect(() => {
     if (openSettingsTick > 0) {
-      setShowKeyPanel(true);
+      openSettingsAndScroll();
     }
-  }, [openSettingsTick]);
+  }, [openSettingsTick, openSettingsAndScroll]);
+
+  useEffect(() => {
+    if (!search) return;
+    const params = new URLSearchParams(search);
+    if (params.get('settings') === '1') {
+      openSettingsAndScroll();
+    }
+  }, [search, openSettingsAndScroll]);
+
+  useEffect(() => {
+    if (settingsScrollTick === 0 || !showKeyPanel) return;
+    let rafId = 0;
+    let clearTimer = 0;
+    rafId = window.requestAnimationFrame(() => {
+      const panel = document.getElementById('fm-capture-settings');
+      if (!panel) return;
+      const prefersReduced =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      panel.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
+      try {
+        panel.focus({ preventScroll: true });
+      } catch {
+        // Ignore non-focusable environments
+      }
+      setSettingsHighlighted(true);
+      clearTimer = window.setTimeout(() => setSettingsHighlighted(false), 1200);
+    });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (clearTimer) window.clearTimeout(clearTimer);
+    };
+  }, [settingsScrollTick, showKeyPanel]);
 
   const handleUpdateSettings = (next) => {
     setSettings(next);
@@ -1208,7 +1248,13 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
 
             <button
               type="button"
-              onClick={() => setShowKeyPanel((v) => !v)}
+              onClick={() => {
+                if (showKeyPanel) {
+                  setShowKeyPanel(false);
+                } else {
+                  openSettingsAndScroll();
+                }
+              }}
               className="status-pill"
               title="Configure Sarvam AI Indus Key & Voice Settings"
             >
@@ -1300,11 +1346,12 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
           contextLoading={contextLoading}
           hasRoleContext={Boolean(dictionaryContext.length || resumeText || jobText)}
           hasSarvamKey={hasSarvamKey}
-          onOpenSettings={() => setShowKeyPanel(true)}
+          onOpenSettings={openSettingsAndScroll}
         />
 
         <ApiKeyPanel
           isOpen={showKeyPanel}
+          highlighted={settingsHighlighted}
           onClose={() => setShowKeyPanel(false)}
           settings={settings}
           onChange={handleUpdateSettings}
@@ -1341,7 +1388,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
               scenarios={scenarios}
               selectedScenarioId={selectedScenario?.id}
               hasSarvamKey={hasSarvamKey}
-              onOpenSettings={() => setShowKeyPanel(true)}
+              onOpenSettings={openSettingsAndScroll}
               dictionaryContext={dictionaryContext}
               resumeText={resumeText}
               onChangeResumeText={setResumeText}
@@ -1431,7 +1478,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
                     setInVoiceAgentMode(false);
                     setStep(voiceAgentOriginStep);
                   }}
-                  onOpenSettings={() => setShowKeyPanel(true)}
+                  onOpenSettings={openSettingsAndScroll}
                   onUpdateSettings={handleUpdateSettings}
                 />
               </Suspense>
@@ -1456,7 +1503,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
                 onLocalizePrompt={handleLocalizePrompt}
                 onClearLocalizedPrompt={() => setLocalizedPrompt(null)}
                 hasSarvamKey={hasSarvamKey}
-                onOpenSettings={() => setShowKeyPanel(true)}
+                onOpenSettings={openSettingsAndScroll}
                 onOpenScenarios={() => onNavigate('/scenarios')}
                 dictionaryContext={dictionaryContext}
                 resumeText={resumeText}
@@ -1614,7 +1661,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
                     setSampleMedia(null);
                     setStep('setup');
                   }}
-                  onOpenSettings={() => setShowKeyPanel(true)}
+                  onOpenSettings={openSettingsAndScroll}
                   onDictateNotesReady={({ notesText, model }) => {
                     setDictateNotesState({ notesText, model });
                     if (activeSessionIdRef.current) {

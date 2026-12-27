@@ -396,7 +396,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-zinc-100 pb-4">
           <div className="flex flex-wrap items-end gap-4">
             <div>
-              <span className="block text-[10.5px] font-mono uppercase tracking-wider text-zinc-500 mb-1.5">
+              <span className="block text-[11px] font-mono uppercase tracking-wider text-zinc-500 mb-1.5">
                 Format
               </span>
               <div className="inline-flex rounded-lg bg-zinc-100 p-0.5 border border-zinc-200">
@@ -437,7 +437,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             </div>
 
             <div>
-              <span className="block text-[10.5px] font-mono uppercase tracking-wider text-zinc-500 mb-1.5">
+              <span className="block text-[11px] font-mono uppercase tracking-wider text-zinc-500 mb-1.5">
                 Edition
               </span>
               <div className="inline-flex rounded-lg bg-zinc-100 p-0.5 border border-zinc-200">
@@ -478,7 +478,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             </div>
 
             <div>
-              <span className="block text-[10.5px] font-mono uppercase tracking-wider text-zinc-500 mb-1.5">
+              <span className="block text-[11px] font-mono uppercase tracking-wider text-zinc-500 mb-1.5">
                 Hero Stat
               </span>
               <div className="inline-flex rounded-lg bg-zinc-100 p-0.5 border border-zinc-200">
@@ -506,7 +506,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             <div className="min-w-[190px]">
               <label
                 htmlFor="fm-speaker-handle"
-                className="block text-[10.5px] font-mono uppercase tracking-wider text-zinc-500 mb-1.5"
+                className="block text-[11px] font-mono uppercase tracking-wider text-zinc-500 mb-1.5"
               >
                 Attribution Tag
               </label>
@@ -585,7 +585,7 @@ export function ShareCardPage({ shareId = 'demo', onNavigate }) {
             <button
               type="button"
               onClick={() => backdropInputRef.current?.click()}
-              className="px-2.5 py-1 rounded-md border border-zinc-200 bg-white text-[11.5px] font-medium text-zinc-800 hover:border-zinc-900"
+              className="px-2.5 py-1 rounded-md border border-zinc-200 bg-white text-xs font-medium text-zinc-800 hover:border-zinc-900"
             >
               {backdropObj ? 'Change Photo' : 'Upload Photo Backdrop'}
             </button>

@@ -1195,7 +1195,7 @@ export function FluencyMirror({
 
                 {hoverTime !== null && (
                   <div style={{ left: `${Math.min(97, Math.max(3, (hoverTime / totalDurationSec) * 100))}%` }} className="hidden sm:block absolute inset-y-1 w-px bg-zinc-400/80 pointer-events-none z-10">
-                    <span className="absolute -top-6 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-zinc-900 text-white text-[10px] font-medium tabular-nums shadow">
+                    <span className="absolute -top-6 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-zinc-900 text-white text-[11px] font-medium tabular-nums shadow">
                       {hoverTime}s
                     </span>
                   </div>
@@ -1261,7 +1261,7 @@ export function FluencyMirror({
                           }`}
                         >
                           <span className="line-through decoration-zinc-500/60">{tok.text}</span>
-                          <span className="text-[10px] font-mono opacity-80">{ev.timestampSec}s</span>
+                          <span className="text-[11px] font-mono opacity-80">{ev.timestampSec}s</span>
                         </button>
                       );
                     })}
@@ -1344,7 +1344,7 @@ export function FluencyMirror({
                 >
                   <span>{abState.notice}</span>
                   {abState.active && (
-                    <span className="font-mono uppercase text-[10px]">
+                    <span className="font-mono uppercase text-[11px]">
                       {abState.phase === 'raw' ? 'A: RAW' : 'B: CLONED CRISP'}
                     </span>
                   )}
@@ -1390,12 +1390,12 @@ export function FluencyMirror({
                 <p className="mt-2 text-xs text-zinc-800 leading-relaxed line-clamp-2">
                   {analysis.tightenedScript}
                 </p>
-                <div className="mt-2 pt-2 border-t border-emerald-200/60 flex items-center justify-between gap-2 text-[10.5px] text-emerald-800">
+                <div className="mt-2 pt-2 border-t border-emerald-200/60 flex items-center justify-between gap-2 text-[11px] text-emerald-800">
                   <SarvamAttribution
                     tone="dark"
                     prefix="Instant Voice Cloning ·"
                     size={10}
-                    prefixClassName="text-[10.5px] text-emerald-800"
+                    prefixClassName="text-[11px] text-emerald-800"
                   />
                   <span className="font-mono text-emerald-700">16 kHz Mirror</span>
                 </div>
@@ -1448,7 +1448,7 @@ export function FluencyMirror({
 
                 <div className="flex flex-wrap items-end gap-2 text-xs">
                   <div className="min-w-[165px] flex-1 sm:flex-none">
-                    <label htmlFor="fm-translate-lang" className="block text-[10.5px] font-medium text-zinc-600 mb-1">
+                    <label htmlFor="fm-translate-lang" className="block text-[11px] font-medium text-zinc-600 mb-1">
                       Target Language
                     </label>
                     <select
@@ -1470,7 +1470,7 @@ export function FluencyMirror({
                   </div>
 
                   <div className="min-w-[140px] flex-1 sm:flex-none">
-                    <label htmlFor="fm-translate-mode" className="block text-[10.5px] font-medium text-zinc-600 mb-1">
+                    <label htmlFor="fm-translate-mode" className="block text-[11px] font-medium text-zinc-600 mb-1">
                       Speaking Tone
                     </label>
                     <select
@@ -1566,7 +1566,7 @@ export function FluencyMirror({
                               key={i}
                               className="p-2 rounded-lg bg-white border border-blue-100 text-zinc-800 leading-snug"
                             >
-                              <span className="block text-[9.5px] font-semibold uppercase tracking-wider text-blue-700 mb-0.5">
+                              <span className="block text-[11px] font-semibold uppercase tracking-wider text-blue-700 mb-0.5">
                                 {BEAT_STAGES[i] || `BEAT ${i + 1}`}
                               </span>
                               {b}
@@ -1606,7 +1606,7 @@ export function FluencyMirror({
                 <RollingCounter value={analysis.timeToPointSec} decimals={1} suffix="s" duration={600} />
               </div>
               <div className="text-right">
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500 block">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500 block">
                   Sarvam Prism
                 </span>
                 <span className="font-mono text-lg font-bold text-blue-700">
@@ -1649,7 +1649,7 @@ export function FluencyMirror({
 
           {analysis.roleFeedback && (
             <div className="p-3 rounded-lg bg-slate-50/90 border border-slate-200 border-l-2 border-l-blue-600 text-xs text-zinc-700 leading-relaxed">
-              <div className="font-semibold text-zinc-900 uppercase tracking-wide text-[10px] mb-1">
+              <div className="font-semibold text-zinc-900 uppercase tracking-wide text-[11px] mb-1">
                 Role Calibration
               </div>
               {analysis.roleFeedback}
@@ -1708,7 +1708,7 @@ export function FluencyMirror({
                           {ev.suggestion && <span className="text-zinc-500 font-normal"> -&gt; {ev.suggestion}</span>}
                         </span>
                       </div>
-                      <span className="text-[10px] font-medium text-blue-600 shrink-0">Replay 3s</span>
+                      <span className="text-[11px] font-medium text-blue-600 shrink-0">Replay 3s</span>
                     </button>
                   );
                 })}
@@ -1744,7 +1744,7 @@ export function FluencyMirror({
               {(analysis.anchorBeats || []).map((beat, i) => (
                 <div key={i} className="p-2.5 rounded-lg bg-zinc-50/90 border border-zinc-200/80 space-y-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200/70">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200/70">
                       {BEAT_STAGES[i] || `BEAT ${i + 1}`}
                     </span>
                   </div>
@@ -1755,7 +1755,7 @@ export function FluencyMirror({
 
             {showFullScript && (
               <div className="p-3 bg-blue-50/40 rounded-lg text-xs text-zinc-800 leading-relaxed border border-blue-200/70 fade-in">
-                <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-blue-700 mb-1">
+                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-blue-700 mb-1">
                   <span>Tightened 30s Target</span>
                   <span className="tabular-nums">{scriptWords} words</span>
                 </div>
@@ -1801,7 +1801,7 @@ export function FluencyMirror({
                 <SarvamLogomark tone="dark" size={14} />
                 <div className="min-w-0">
                   <h3 className="section-heading">Document AI Keyterms Hit Tracker</h3>
-                  <p className="text-[11.5px] text-zinc-500">
+                  <p className="text-xs text-zinc-500">
                     Compares your uploaded PDF / note keyterms against what you actually said aloud via Saaras v4.
                   </p>
                 </div>
@@ -1824,7 +1824,7 @@ export function FluencyMirror({
 
             <div className="grid gap-3 md:grid-cols-2 text-xs">
               <div className="p-3 rounded-xl bg-emerald-50/50 border border-emerald-200/80 space-y-2">
-                <div className="text-[10.5px] font-semibold uppercase tracking-wide text-emerald-800">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800">
                   Spoken Aloud ({resolved.hitTerms.length})
                 </div>
                 {resolved.hitTerms.length > 0 ? (
@@ -1848,7 +1848,7 @@ export function FluencyMirror({
 
               <div className="p-3 rounded-xl bg-slate-50 border border-zinc-200 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10.5px] font-semibold uppercase tracking-wide text-zinc-600">
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-600">
                     Ready to Pull Into Attempt 2 ({resolved.missedTerms.length})
                   </span>
                   {resolved.missedTerms.length > 10 && (
@@ -1894,7 +1894,7 @@ export function FluencyMirror({
               <SarvamLogomark tone="dark" size={14} />
               <div className="min-w-0">
                 <h3 className="section-heading">Clean Bullet Notes · Sarvam Dictate</h3>
-                <p className="text-[11.5px] text-zinc-500">
+                <p className="text-xs text-zinc-500">
                   Converts raw filler-heavy speech directly into clean summary notes keeping exact numbers.
                 </p>
               </div>
@@ -1965,7 +1965,7 @@ export function FluencyMirror({
               <SarvamLogomark tone="dark" size={14} />
               <div className="min-w-0">
                 <h3 className="section-heading">Second Opinion · Token Factory</h3>
-                <p className="text-[11.5px] text-zinc-500">
+                <p className="text-xs text-zinc-500">
                   Cross-check Sarvam 105B coaching with an open-weight model on Sarvam&apos;s V2 API.
                 </p>
               </div>
@@ -1974,7 +1974,7 @@ export function FluencyMirror({
 
           <div className="flex flex-wrap items-end gap-2 text-xs">
             <div className="flex-1 min-w-[180px]">
-              <label htmlFor="fm-token-factory-select" className="block text-[10.5px] font-medium text-zinc-600 mb-1">
+              <label htmlFor="fm-token-factory-select" className="block text-[11px] font-medium text-zinc-600 mb-1">
                 Open-Weight Model
               </label>
               <select

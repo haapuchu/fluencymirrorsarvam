@@ -166,7 +166,7 @@ export function BouncingDotTabs({
             <span>{tab.label}</span>
             {tab.count ? (
               <span
-                className={`text-[10px] font-semibold px-1.5 rounded-full tabular-nums ${
+                className={`text-[11px] font-semibold px-1.5 rounded-full tabular-nums ${
                   isActive ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-700'
                 }`}
               >

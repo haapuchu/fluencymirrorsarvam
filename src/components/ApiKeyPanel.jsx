@@ -11,6 +11,7 @@ function formatTtsModelLabel(modelId = '') {
 
 export function ApiKeyPanel({
   isOpen,
+  highlighted = false,
   onClose,
   settings,
   onChange,
@@ -301,7 +302,13 @@ export function ApiKeyPanel({
   };
 
   return (
-    <div id="fm-capture-settings" className="card p-5 mb-6 fade-in border-zinc-300 scroll-mt-6">
+    <div
+      id="fm-capture-settings"
+      tabIndex={-1}
+      className={`card p-5 mb-6 fade-in scroll-mt-28 sm:scroll-mt-24 outline-none transition-shadow duration-300 ${
+        highlighted ? 'border-blue-400 ring-2 ring-blue-600/25' : 'border-zinc-300'
+      }`}
+    >
       <div className="flex items-start justify-between gap-3 pb-3 mb-4 border-b border-zinc-100">
         <div className="flex items-start gap-3">
           <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/90 flex items-center justify-center shrink-0 mt-0.5">
@@ -310,7 +317,7 @@ export function ApiKeyPanel({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-sm font-semibold text-zinc-900">Sarvam Engine &amp; Capture Settings</h2>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide bg-blue-50 text-blue-700 border border-blue-200/80">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide bg-blue-50 text-blue-700 border border-blue-200/80">
                 Single Key · Full Stack
               </span>
               <SarvamAttribution tone="dark" prefix="" size={11} />
@@ -368,7 +375,7 @@ export function ApiKeyPanel({
               SARVAM_API_KEY (Indus Key)
             </label>
             <span
-              className={`text-[10.5px] font-semibold px-2 py-0.5 rounded-full ${
+              className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
                 hasActiveKey
                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
                   : 'bg-amber-50 text-amber-800 border border-amber-200/80'
@@ -513,7 +520,7 @@ export function ApiKeyPanel({
             </span>
             {activeDictId && (
               <span
-                className={`px-2 py-0.5 rounded-full text-[10.5px] font-mono border ${
+                className={`px-2 py-0.5 rounded-full text-[11px] font-mono border ${
                   isLiveDictId
                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                     : 'bg-zinc-100 text-zinc-700 border-zinc-200'
@@ -534,7 +541,7 @@ export function ApiKeyPanel({
 
         {dictOpen && (
           <div className="p-3.5 rounded-xl bg-slate-50 border border-zinc-200 space-y-3 fade-in">
-            <p className="text-[11.5px] text-zinc-600">
+            <p className="text-xs text-zinc-600">
               Teach Bulbul voices exact pronunciations for Indian names, company acronyms, or technical jargon (applied to spoken follow-up probes and live interruptions).
             </p>
 
@@ -570,13 +577,13 @@ export function ApiKeyPanel({
 
             {docTermsPreview.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                <span className="text-[10.5px] font-medium text-zinc-500">Loaded PDF/Resume terms:</span>
+                <span className="text-[11px] font-medium text-zinc-500">Loaded PDF/Resume terms:</span>
                 {docTermsPreview.map((term) => (
                   <button
                     key={term}
                     type="button"
                     onClick={() => handlePreviewVoice('term', `In production, we rely on ${term}.`)}
-                    className="px-2 py-0.5 rounded-full bg-blue-50/70 border border-blue-200/80 text-[10.5px] font-medium text-blue-800 hover:bg-blue-100"
+                    className="px-2 py-0.5 rounded-full bg-blue-50/70 border border-blue-200/80 text-[11px] font-medium text-blue-800 hover:bg-blue-100"
                   >
                     Hear {term}
                   </button>
@@ -586,7 +593,7 @@ export function ApiKeyPanel({
 
             <div className="grid gap-2 sm:grid-cols-12 items-end">
               <div className="sm:col-span-4">
-                <label htmlFor="fm-dict-term" className="block text-[10.5px] font-medium text-zinc-600 mb-1">
+                <label htmlFor="fm-dict-term" className="block text-[11px] font-medium text-zinc-600 mb-1">
                   Word / Acronym
                 </label>
                 <input
@@ -601,7 +608,7 @@ export function ApiKeyPanel({
                 />
               </div>
               <div className="sm:col-span-5">
-                <label htmlFor="fm-dict-phonetic" className="block text-[10.5px] font-medium text-zinc-600 mb-1">
+                <label htmlFor="fm-dict-phonetic" className="block text-[11px] font-medium text-zinc-600 mb-1">
                   Spoken As
                 </label>
                 <input
@@ -629,7 +636,7 @@ export function ApiKeyPanel({
 
             <div className="pt-1 space-y-2 border-t border-zinc-200/70">
               <div>
-                <label htmlFor="fm-dict-preview-phrase" className="block text-[10.5px] font-medium text-zinc-600 mb-1">
+                <label htmlFor="fm-dict-preview-phrase" className="block text-[11px] font-medium text-zinc-600 mb-1">
                   1-Click Audio Preview Phrase (Off vs On Comparison)
                 </label>
                 <input

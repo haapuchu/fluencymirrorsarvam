@@ -38,7 +38,7 @@ export function CrutchMemoryBar({ memory, onReset }) {
                 key={word}
                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-medium"
               >
-                &ldquo;{word}&rdquo; <span className="font-mono text-[10px] opacity-75">{count}x</span>
+                &ldquo;{word}&rdquo; <span className="font-mono text-[11px] opacity-75">{count}x</span>
               </span>
             ))}
           </div>

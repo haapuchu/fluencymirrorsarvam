@@ -224,7 +224,7 @@ export function ScenarioSetup({
                 </div>
                 <div className="grid gap-2 sm:grid-cols-12 items-end text-xs">
                   <div className="sm:col-span-5">
-                    <label htmlFor="fm-custom-title" className="block text-[10.5px] font-medium text-zinc-600 mb-1">
+                    <label htmlFor="fm-custom-title" className="block text-[11px] font-medium text-zinc-600 mb-1">
                       Short Label (optional)
                     </label>
                     <input
@@ -239,7 +239,7 @@ export function ScenarioSetup({
                     />
                   </div>
                   <div className="sm:col-span-4">
-                    <label htmlFor="fm-custom-category" className="block text-[10.5px] font-medium text-zinc-600 mb-1">
+                    <label htmlFor="fm-custom-category" className="block text-[11px] font-medium text-zinc-600 mb-1">
                       Category
                     </label>
                     <select
@@ -257,7 +257,7 @@ export function ScenarioSetup({
                     </select>
                   </div>
                   <div className="sm:col-span-3">
-                    <label htmlFor="fm-custom-duration" className="block text-[10.5px] font-medium text-zinc-600 mb-1">
+                    <label htmlFor="fm-custom-duration" className="block text-[11px] font-medium text-zinc-600 mb-1">
                       Target Timer
                     </label>
                     <select
@@ -329,15 +329,15 @@ export function ScenarioSetup({
                         {String(item.category || '').split('|')[0].trim()}
                       </span>
                       {item.group && !item.isTailored && (
-                        <span className="text-[10px] font-medium text-zinc-500">{item.group}</span>
+                        <span className="text-[11px] font-medium text-zinc-500">{item.group}</span>
                       )}
                       {item.isCustom && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide bg-emerald-50 text-emerald-800 border border-emerald-200">
                           Custom
                         </span>
                       )}
                       {item.isTailored && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide bg-blue-50 text-blue-700 border border-blue-200">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide bg-blue-50 text-blue-700 border border-blue-200">
                           Document AI
                         </span>
                       )}
@@ -429,7 +429,7 @@ export function ScenarioSetup({
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span className="text-xs font-medium text-zinc-900">Whisper Mode</span>
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                    <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
                       3.2x
                     </span>
                   </span>
@@ -447,7 +447,7 @@ export function ScenarioSetup({
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span className="text-xs font-medium text-zinc-900">&ldquo;Cut Me Off&rdquo; Live</span>
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                    <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
                       Bulbul v4
                     </span>
                   </span>
@@ -536,7 +536,7 @@ export function ScenarioSetup({
 
                 {localizedPrompt?.scenarioId === selectedScenario?.id && localizedPrompt?.translatedPrompt && (
                   <div className="p-2.5 rounded-lg bg-blue-50/50 border border-blue-200/80 space-y-1 fade-in">
-                    <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
                       <span className="font-mono font-semibold text-blue-800">
                         {localizedPrompt.model || 'mayura:v1'} · {localizedPrompt.targetLang}
                         {localizedPrompt.roman ? ' (Roman)' : ''}
@@ -555,7 +555,7 @@ export function ScenarioSetup({
                       {localizedPrompt.translatedPrompt}
                     </p>
                     {localizedPrompt.notice && (
-                      <p className="text-[10.5px] text-zinc-500">{localizedPrompt.notice}</p>
+                      <p className="text-[11px] text-zinc-500">{localizedPrompt.notice}</p>
                     )}
                   </div>
                 )}
