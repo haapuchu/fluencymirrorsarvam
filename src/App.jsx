@@ -1250,7 +1250,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
               {currentCrumbLabel && (
                 <>
                   <span className="text-zinc-300 select-none" aria-hidden="true">/</span>
-                  <span className="font-medium text-zinc-400 truncate max-w-[200px] sm:max-w-none">
+                  <span className="font-medium text-slate-600 truncate max-w-[200px] sm:max-w-none">
                     {currentCrumbLabel}
                   </span>
                 </>

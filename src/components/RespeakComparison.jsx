@@ -110,7 +110,7 @@ export function RespeakComparison({ attempt1, attempt2, onCreateShareCard }) {
             <div className="metric-label !mb-0 sm:!mb-1 shrink-0">{m.label}</div>
             <div className="text-xs sm:text-sm text-zinc-500 tabular-nums shrink-0">
               <span className="font-mono">{m.before}</span>
-              <span className="mx-1 sm:mx-1.5 text-zinc-400">-&gt;</span>
+              <span className="mx-1 sm:mx-1.5 text-zinc-500">-&gt;</span>
               <span className="font-mono text-sm sm:text-base font-bold text-zinc-900">
                 <RollingCounter
                   value={m.afterVal}
@@ -142,7 +142,7 @@ export function RespeakComparison({ attempt1, attempt2, onCreateShareCard }) {
               >
                 <span className="text-zinc-500">{d.label}:</span>
                 <span className="font-mono text-zinc-600">{d.v1.toFixed(1)}</span>
-                <span className="text-zinc-400">-&gt;</span>
+                <span className="text-zinc-500">-&gt;</span>
                 <span className="font-mono font-semibold text-zinc-950">
                   <RollingCounter value={d.v2} decimals={1} duration={640} />
                 </span>
@@ -157,7 +157,7 @@ export function RespeakComparison({ attempt1, attempt2, onCreateShareCard }) {
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-zinc-200/90">
             <span className="text-zinc-500">Recovery:</span>
             <span className="font-mono text-zinc-600">{rec1 ? 'Yes' : 'Stalled'}</span>
-            <span className="text-zinc-400">-&gt;</span>
+            <span className="text-zinc-500">-&gt;</span>
             <span className={`font-semibold ${rec2 ? 'text-emerald-700' : 'text-amber-700'}`}>
               {rec2 ? 'Recovered' : 'Needs Cue'}
             </span>

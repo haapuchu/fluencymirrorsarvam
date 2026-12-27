@@ -313,7 +313,7 @@ export function ScenariosPage({
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none"
             >
               <circle cx="11" cy="11" r="8" />
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
@@ -326,7 +326,7 @@ export function ScenariosPage({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search salary, landlord, pitch, Hinglish…"
               aria-label="Search scenarios"
-              className="w-full bg-white border border-zinc-200 rounded-lg pl-8 pr-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+              className="w-full bg-white border border-zinc-200 rounded-lg pl-8 pr-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
             />
           </div>
         </div>
@@ -420,7 +420,7 @@ export function ScenariosPage({
                           type="button"
                           aria-label={`Delete custom drill ${item.title}`}
                           onClick={() => onDeleteCustomScenario(item.id)}
-                          className="text-xs font-bold text-zinc-400 hover:text-red-600 px-1"
+                          className="text-xs font-bold text-zinc-500 hover:text-red-600 px-1"
                         >
                           ×
                         </button>

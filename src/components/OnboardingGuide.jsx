@@ -79,7 +79,7 @@ export function OnboardingGuide({
           <button
             type="button"
             onClick={onDismiss}
-            className="text-zinc-400 hover:text-zinc-800 transition-colors"
+            className="text-zinc-500 hover:text-zinc-900 transition-colors"
           >
             Dismiss
           </button>

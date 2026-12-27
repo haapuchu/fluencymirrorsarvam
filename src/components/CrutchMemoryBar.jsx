@@ -48,7 +48,7 @@ export function CrutchMemoryBar({ memory, onReset }) {
       <button
         type="button"
         onClick={onReset}
-        className="text-xs text-zinc-400 hover:text-zinc-800 font-medium shrink-0"
+        className="text-xs text-zinc-500 hover:text-zinc-800 font-medium shrink-0"
       >
         Reset
       </button>

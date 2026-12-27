@@ -974,7 +974,7 @@ export function FluencyMirror({
                 + Add Indus Key for Live Sarvam AI
               </button>
             )}
-            <span className="text-[11px] sm:text-xs text-zinc-400 tabular-nums">
+            <span className="text-[11px] sm:text-xs text-zinc-500 tabular-nums">
               {wordCount} words · {analysis.wordsPerMin || 0} WPM
             </span>
           </div>
@@ -1079,7 +1079,7 @@ export function FluencyMirror({
 
               <div className="text-[11px] sm:text-xs tabular-nums flex items-baseline gap-1 shrink-0">
                 <span className="font-semibold text-zinc-900">{formatClock(currentTime)}</span>
-                <span className="text-zinc-400">/ {formatClock(totalDurationSec)}</span>
+                <span className="text-zinc-500">/ {formatClock(totalDurationSec)}</span>
               </div>
 
               {(stumbleNotice || inspectedEvent) && (
@@ -1673,7 +1673,7 @@ export function FluencyMirror({
 
             <div className="metric-value text-zinc-900 tabular-nums">
               {analysis.crutchesPerMin}
-              <span className="text-base font-medium text-zinc-400 ml-0.5">/min</span>
+              <span className="text-base font-medium text-zinc-500 ml-0.5">/min</span>
             </div>
 
             {analysis.events?.length > 0 ? (
@@ -1718,7 +1718,7 @@ export function FluencyMirror({
             )}
           </div>
 
-          <p className="text-[11px] text-zinc-400">
+          <p className="text-[11px] text-zinc-500">
             Click any marker to play the 3-second audio window around that stumble.
           </p>
         </div>
@@ -1764,7 +1764,7 @@ export function FluencyMirror({
             )}
           </div>
 
-          <p className="text-[11px] text-zinc-400">
+          <p className="text-[11px] text-zinc-500">
             Speak from these 3 beats on Attempt 2 instead of memorizing word for word.
           </p>
         </div>

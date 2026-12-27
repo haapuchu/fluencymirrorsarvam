@@ -303,7 +303,7 @@ export function DocumentContextDropzone({
               value={jobUrl}
               onChange={(e) => onChangeJobUrl(e.target.value)}
               placeholder="https://... public JD or brief URL"
-              className="flex-1 min-w-0 bg-white border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+              className="flex-1 min-w-0 bg-white border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
             />
             <button
               type="button"
@@ -332,7 +332,7 @@ export function DocumentContextDropzone({
             value={jobText}
             onChange={(e) => onChangeJobText(e.target.value)}
             placeholder="Paste job description, salary band notes, or counterpart brief…"
-            className="w-full bg-white border border-zinc-200 rounded-lg p-2.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 resize-y"
+            className="w-full bg-white border border-zinc-200 rounded-lg p-2.5 text-xs text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 resize-y"
           />
         </div>
 
@@ -365,7 +365,7 @@ export function DocumentContextDropzone({
               value={resumeText}
               onChange={(e) => onChangeResumeText(e.target.value)}
               placeholder="Paste your resume bullets, pitch points, rental/doctor agreement notes, or let Document AI populate this field…"
-              className="w-full bg-white border border-zinc-200 rounded-lg p-2.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 resize-y"
+              className="w-full bg-white border border-zinc-200 rounded-lg p-2.5 text-xs text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 resize-y"
             />
           )}
           {!notesExpanded && !resumeText.trim() && variant === 'directory' && (

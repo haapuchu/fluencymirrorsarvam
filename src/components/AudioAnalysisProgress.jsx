@@ -187,7 +187,7 @@ export function AudioAnalysisProgress({
                       ? 'text-emerald-600'
                       : active
                         ? 'text-blue-700 font-semibold'
-                        : 'text-zinc-400'
+                        : 'text-zinc-500'
                   }`}
                 >
                   {done ? '✓' : item.num}
@@ -198,7 +198,7 @@ export function AudioAnalysisProgress({
                       ? 'text-zinc-600'
                       : active
                         ? 'text-zinc-950 font-medium'
-                        : 'text-zinc-400'
+                        : 'text-zinc-500'
                   }`}
                 >
                   {item.title}
@@ -208,7 +208,7 @@ export function AudioAnalysisProgress({
               <div className="flex items-center gap-2 shrink-0">
                 <span
                   className={`font-mono text-[11px] ${
-                    active ? 'text-zinc-700' : 'text-zinc-400'
+                    active ? 'text-zinc-700' : 'text-zinc-500'
                   }`}
                 >
                   {item.model}

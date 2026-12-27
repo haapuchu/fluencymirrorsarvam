@@ -553,13 +553,13 @@ export function ApiKeyPanel({
                     >
                       <span>{term}</span>
                     </button>
-                    <span className="text-zinc-400">-&gt;</span>
+                    <span className="text-zinc-500">-&gt;</span>
                     <span className="font-mono text-blue-700">{spoken}</span>
                     <button
                       type="button"
                       aria-label={`Remove pronunciation rule for ${term}`}
                       onClick={() => handleRemoveRule(term)}
-                      className="text-zinc-400 hover:text-red-600 ml-0.5 font-bold"
+                      className="text-zinc-500 hover:text-red-600 ml-0.5 font-bold"
                     >
                       ×
                     </button>

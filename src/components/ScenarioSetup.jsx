@@ -219,7 +219,7 @@ export function ScenarioSetup({
                     placeholder="Type the question or conversation (e.g., Asking my manager for remote work Friday, or 45s standup on auth migration)"
                     value={customPrompt}
                     onChange={(e) => setCustomPrompt(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-zinc-200 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-zinc-200 text-xs text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                   />
                 </div>
                 <div className="grid gap-2 sm:grid-cols-12 items-end text-xs">
@@ -351,7 +351,7 @@ export function ScenarioSetup({
                             e.stopPropagation();
                             onDeleteCustomScenario(item.id);
                           }}
-                          className="text-[11px] font-bold text-zinc-400 hover:text-red-600 px-1"
+                          className="text-[11px] font-bold text-zinc-500 hover:text-red-600 px-1"
                         >
                           ×
                         </button>
@@ -403,7 +403,7 @@ export function ScenarioSetup({
                   prefix="·"
                   size={10}
                   className="hidden sm:inline-flex"
-                  prefixClassName="text-zinc-400"
+                  prefixClassName="text-zinc-500"
                 />
               </div>
               <button

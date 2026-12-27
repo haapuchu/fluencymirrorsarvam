@@ -445,7 +445,7 @@ export function DashboardPage({ onNavigate }) {
                       ? 'bg-emerald-500 text-white border-emerald-600'
                       : day.isToday
                         ? 'bg-blue-50 text-blue-700 border-blue-300 border-dashed'
-                        : 'bg-zinc-50 text-zinc-400 border-zinc-200'
+                        : 'bg-zinc-50 text-zinc-500 border-zinc-200'
                   }`}
                 >
                   {day.count > 0 ? day.count : '-'}
@@ -497,7 +497,7 @@ export function DashboardPage({ onNavigate }) {
               <button
                 type="button"
                 onClick={() => setMemory(clearCrutchMemory())}
-                className="text-xs text-zinc-400 hover:text-red-600 font-medium"
+                className="text-xs text-zinc-500 hover:text-red-600 font-medium"
               >
                 Reset
               </button>
@@ -533,7 +533,7 @@ export function DashboardPage({ onNavigate }) {
               <button
                 type="button"
                 onClick={() => setSessions(clearSessions())}
-                className="text-xs text-zinc-400 hover:text-red-600 font-medium"
+                className="text-xs text-zinc-500 hover:text-red-600 font-medium"
               >
                 Clear
               </button>
