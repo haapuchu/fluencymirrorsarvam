@@ -668,12 +668,14 @@ html:not([data-tone="dark"]) :is(.frame--cta, .frame--lit, .footer--statement) {
   position: relative; display: inline-flex; align-items: center; gap: var(--s-1); height: 36px; padding: 0 var(--s-3); border-radius: var(--r-sm);
   font-size: 15px; font-weight: 500; color: var(--ink); white-space: nowrap; transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
 }
-/* a small laptop (1024-1279): the words sit closer, so a bar of four words never wraps or reaches the logo */
-@media (min-width: 1024px) and (max-width: 1279px) {
-  .nav__bar { gap: var(--s-6); }
-  .nav__link { padding: 0 var(--s-2); }
+/* a small laptop (1024-1360): the words sit closer, so a six-link bar never crowds or overlaps actions */
+@media (min-width: 1024px) and (max-width: 1360px) {
+  .nav__bar { gap: var(--s-5); }
+  .nav__link { padding: 0 var(--s-2); font-size: 14px; }
   .nav__link::before, .nav__link[aria-current="page"]::after { left: var(--s-2); right: var(--s-2); }
-  .nav__links { gap: 0; }
+  .nav__links { gap: 2px; }
+  .nav__actions { gap: var(--s-2); }
+  .nav__actions .btn { padding-inline: var(--s-4); font-size: 14px; }
 }
 /* the words take no pill or fill (ST-08, ST-11): a 2px line draws under the word from the left on hover and focus and leaves to the right */
 .nav__link::before { content: ""; position: absolute; left: var(--s-3); right: var(--s-3); bottom: -2px; height: 2px; border-radius: 2px; background: currentColor;

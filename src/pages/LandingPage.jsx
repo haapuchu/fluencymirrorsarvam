@@ -122,33 +122,57 @@ const SHOWCASE_SLIDES = [
 ];
 
 const HERO_DIAGNOSTIC_EVENTS = [
-  { id: 'h-1', sec: '1.5s', kind: 'filler', tag: 'Filler', label: 'actually', fix: 'lead cleanly' },
-  { id: 'h-2', sec: '3.6s', kind: 'hinglish', tag: 'Hinglish', label: 'matlab', fix: 'cut bridge' },
-  { id: 'h-3', sec: '7.2s', kind: 'freeze', tag: 'Freeze', label: '1.9s pause', fix: 'breathe 0.5s' },
+  { id: 'h-1', sec: '0.3s', timeSec: 0.3, kind: 'filler', tag: 'Filler', label: 'basically', fix: 'cut filler' },
+  { id: 'h-2', sec: '6.9s', timeSec: 6.9, kind: 'freeze', tag: 'Freeze', label: '1.5s pause', fix: 'breathe 0.5s' },
+  { id: 'h-3', sec: '8.6s', timeSec: 8.6, kind: 'hinglish', tag: 'Hinglish', label: 'matlab', fix: 'that means' },
 ];
 
 const HERO_WAVE_BARS = [
-  { h: '28%' }, { h: '52%' }, { h: '84%' }, { h: '68%' }, { h: '92%' }, { h: '60%' },
-  { h: '44%' }, { h: '80%', kind: 'crutch', evId: 'h-1' }, { h: '54%' }, { h: '36%' }, { h: '76%' },
-  { h: '62%' }, { h: '88%', kind: 'crutch', evId: 'h-2' }, { h: '46%' },
-  { h: '12%', kind: 'freeze', evId: 'h-3' }, { h: '10%', kind: 'freeze', evId: 'h-3' }, { h: '11%', kind: 'freeze', evId: 'h-3' }, { h: '14%', kind: 'freeze', evId: 'h-3' },
-  { h: '64%' }, { h: '94%' }, { h: '78%' }, { h: '56%' }, { h: '86%' }, { h: '48%' },
-  { h: '72%' }, { h: '90%' }, { h: '66%' }, { h: '42%' }, { h: '74%' }, { h: '58%' },
-  { h: '40%' }, { h: '62%' }, { h: '34%' }, { h: '24%' },
+  { h: 28 }, { h: 52, kind: 'crutch', evId: 'h-1' }, { h: 84 }, { h: 68 }, { h: 92 }, { h: 60 },
+  { h: 44 }, { h: 80 }, { h: 54 }, { h: 36 }, { h: 76 },
+  { h: 12, kind: 'freeze', evId: 'h-2' }, { h: 10, kind: 'freeze', evId: 'h-2' }, { h: 11, kind: 'freeze', evId: 'h-2' },
+  { h: 68, kind: 'crutch', evId: 'h-3' }, { h: 86, kind: 'crutch', evId: 'h-3' }, { h: 54 }, { h: 72 },
+  { h: 64 }, { h: 94 }, { h: 78 }, { h: 56 }, { h: 86 }, { h: 48 },
+  { h: 72 }, { h: 90 }, { h: 66 }, { h: 42 }, { h: 74 }, { h: 58 },
+  { h: 40 }, { h: 62 }, { h: 34 }, { h: 24 },
 ];
 
 const HERO_CLEAN_BARS = [
-  { h: '46%' }, { h: '72%' }, { h: '86%' }, { h: '64%' }, { h: '78%' }, { h: '90%' },
-  { h: '66%' }, { h: '74%' }, { h: '58%' }, { h: '82%' }, { h: '68%' }, { h: '88%' },
-  { h: '62%' }, { h: '76%' }, { h: '70%' }, { h: '84%' }, { h: '56%' }, { h: '72%' },
-  { h: '88%' }, { h: '74%' }, { h: '64%' }, { h: '80%' }, { h: '68%' }, { h: '76%' },
-  { h: '60%' }, { h: '52%' }, { h: '44%' }, { h: '36%' },
+  { h: 46 }, { h: 72 }, { h: 86 }, { h: 64 }, { h: 78 }, { h: 90 },
+  { h: 66 }, { h: 74 }, { h: 58 }, { h: 82 }, { h: 68 }, { h: 88 },
+  { h: 62 }, { h: 76 }, { h: 70 }, { h: 84 }, { h: 56 }, { h: 72 },
+  { h: 88 }, { h: 74 }, { h: 64 }, { h: 80 }, { h: 68 }, { h: 76 },
+  { h: 60 }, { h: 52 }, { h: 44 }, { h: 36 },
 ];
 
+const HERO_TEASER_DEFAULTS = {
+  before: {
+    url: '/assets/samples/placement-project-raw.mp3',
+    durationSec: 20.8,
+    speaker: 'shubh_enhi_companion',
+    pace: 0.94,
+    text: 'So basically hi sir, actually my final year project is on campus clinic queue management. Matlab students wait 45 minutes so toh we built like a web app using React and Node and basically it sends SMS alerts so waiting time dropped by 60 percent.',
+  },
+  crisp: {
+    url: '/assets/samples/placement-project-crisp.mp3',
+    durationSec: 11.0,
+    speaker: 'simran_en_customer',
+    pace: 1.06,
+    text: 'My final-year project is a campus clinic queue web app built with React and Node. It sends automated SMS turn alerts, cutting student wait times from 45 minutes by 60 percent.',
+  },
+};
+
+function formatTeaserClock(sec = 0) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const m = Math.floor(s / 60);
+  const rem = String(s % 60).padStart(2, '0');
+  return `${m}:${rem}`;
+}
+
 const HERO_ANCHOR_BEATS = [
-  { key: 'LEAD', text: 'Targeting 24 LPA base based on distributed payments scale.' },
-  { key: 'PROOF', text: 'Cut checkout API latency by 38% across peak traffic.' },
-  { key: 'IMPACT', text: 'Ready to sign this week once base aligns.' },
+  { key: 'LEAD', text: 'Campus clinic queue web app built with React and Node.' },
+  { key: 'PROOF', text: 'Sends automated SMS turn alerts to waiting students.' },
+  { key: 'IMPACT', text: 'Cut student wait times from 45 minutes by 60%.' },
 ];
 
 const DIAGRAM_SPEC = JSON.stringify({
@@ -160,7 +184,7 @@ const DIAGRAM_SPEC = JSON.stringify({
   motion: { cycle: 2.6, speed: 1.35, rest: 0.45 },
   alt: '16 kHz audio flows through Saaras v4 and Fluency Mirror into Sarvam 105B, Instant Voice Cloning, Bulbul v4, and Sarvam Prism Delta output.',
   input: { label: 'Saaras v4', icon: 'saaras', meta: 'Verbatim + Words', kindCompact: 'pill' },
-  core: { label: 'Fluency Mirror', icon: 'react', kindCompact: 'core-pill' },
+  core: { label: 'Fluency Mirror', icon: 'fluency-ring', kindCompact: 'core-pill' },
   lanes: [
     { label: 'Sarvam 105B', meta: '3 Anchor Beats', icon: 'sarvam', kindCompact: 'pill' },
     { label: 'Voice Clone', meta: 'Crisp Self 30s', icon: 'voice-clone', kindCompact: 'pill' },
@@ -180,11 +204,23 @@ function ArrowGlyph() {
 
 export function LandingPage({ onNavigateApp, onOpenTour }) {
   const [activeHeroEvent, setActiveHeroEvent] = useState(null);
+  const [hoveredHeroEvent, setHoveredHeroEvent] = useState(null);
   const [teaserMode, setTeaserMode] = useState('before'); // before | crisp
   const [playingTeaser, setPlayingTeaser] = useState(false);
+  const [teaserTime, setTeaserTime] = useState(0);
+  const [teaserDuration, setTeaserDuration] = useState(HERO_TEASER_DEFAULTS.before.durationSec);
+  const [liveBarLevels, setLiveBarLevels] = useState(() => HERO_WAVE_BARS.map((b) => b.h));
   const [activeSlide, setActiveSlide] = useState(0);
   const [slideDir, setSlideDir] = useState(1);
   const activeSlideRef = useRef(0);
+  const playRunRef = useRef(0);
+  const teaserTimeRef = useRef(0);
+  const speechTickerRef = useRef(null);
+  const audioCtxRef = useRef(null);
+  const analyserRef = useRef(null);
+  const freqBinsRef = useRef(null);
+  const mediaSourceElRef = useRef(null);
+  const waveTrackRef = useRef(null);
   const selectSlide = (nextRaw) => {
     const n = SHOWCASE_SLIDES.length;
     const prev = activeSlideRef.current;
@@ -377,7 +413,7 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
       try {
         const firstImport = !window.__fmKitMounted;
         window.__fmKitMounted = true;
-        const loadKit = (url) => import(/* @vite-ignore */ url);
+        const loadKit = (url) => new Function('u', 'return import(u)')(url);
         const [sysMod, motionMod, layoutMod, dgMod] = await Promise.all([
           loadKit('/assets/system.js'),
           loadKit('/assets/motion/motion.js'),
@@ -429,35 +465,271 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
     onNavigateApp(path);
   };
 
-  const handlePlayHeroTeaser = async () => {
-    if (playingTeaser && audioRef.current && !audioRef.current.paused) {
-      audioRef.current.pause();
-      setPlayingTeaser(false);
+  const teaserConfig = HERO_TEASER_DEFAULTS[teaserMode] || HERO_TEASER_DEFAULTS.before;
+  const baseTeaserBars = teaserMode === 'before' ? HERO_WAVE_BARS : HERO_CLEAN_BARS;
+  const effectiveDuration = Math.max(0.5, teaserDuration || teaserConfig.durationSec);
+  const teaserProgress = Math.max(0, Math.min(1, teaserTime / effectiveDuration));
+  const visualActiveEvent = hoveredHeroEvent || activeHeroEvent;
+
+  useEffect(() => {
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const bars = teaserMode === 'before' ? HERO_WAVE_BARS : HERO_CLEAN_BARS;
+    if (!playingTeaser && reduced) {
+      setLiveBarLevels(bars.map((b) => b.h));
+      return undefined;
+    }
+
+    let rafId = 0;
+    let lastStateSyncMs = 0;
+    const renderBars = (nowMs) => {
+      const tSec = nowMs * 0.001;
+      const aud = audioRef.current;
+      let curT = teaserTimeRef.current;
+      let durT = HERO_TEASER_DEFAULTS[teaserMode]?.durationSec || 20.8;
+      if (aud && Number.isFinite(aud.duration) && aud.duration > 0) {
+        durT = aud.duration;
+      }
+      if (playingTeaser && aud && !aud.paused && Number.isFinite(aud.currentTime)) {
+        curT = aud.currentTime;
+        teaserTimeRef.current = curT;
+        if (nowMs - lastStateSyncMs >= 48) {
+          lastStateSyncMs = nowMs;
+          setTeaserTime(curT);
+          if (durT > 0) setTeaserDuration(durT);
+          if (teaserMode === 'before') {
+            if (curT >= 8.35 && curT <= 11.0) setActiveHeroEvent('h-3');
+            else if (curT >= 6.65 && curT < 8.35) setActiveHeroEvent('h-2');
+            else if (curT >= 0.15 && curT <= 2.4) setActiveHeroEvent('h-1');
+            else setActiveHeroEvent(null);
+          } else {
+            setActiveHeroEvent(null);
+          }
+        }
+      }
+
+      let hasFftSignal = false;
+      const analyser = analyserRef.current;
+      const bins = freqBinsRef.current;
+      if (playingTeaser && analyser && bins && audioCtxRef.current?.state === 'running') {
+        analyser.getByteFrequencyData(bins);
+        for (let k = 0; k < Math.min(20, bins.length); k += 1) {
+          if (bins[k] > 4) {
+            hasFftSignal = true;
+            break;
+          }
+        }
+      }
+
+      const barCount = bars.length;
+      const pctIdx = (curT / Math.max(0.5, durT)) * barCount;
+
+      setLiveBarLevels(
+        bars.map((bar, idx) => {
+          if (playingTeaser) {
+            if (hasFftSignal && bins) {
+              const binIdx = Math.min(bins.length - 1, Math.floor((idx / barCount) * Math.min(bins.length, 28)));
+              const energy = bins[binIdx] / 255;
+              const focusBoost = Math.max(0, 1 - Math.abs(idx - pctIdx) * 0.22);
+              const val =
+                bar.kind === 'freeze'
+                  ? 10 + energy * 10
+                  : Math.min(98, Math.max(18, bar.h * (0.58 + energy * 0.85 + focusBoost * 0.16)));
+              return Number(val.toFixed(1));
+            }
+            const dist = Math.abs(idx - pctIdx);
+            const activeWave = Math.abs(Math.sin(curT * 8.4 + idx * 0.72));
+            const pulse =
+              bar.kind === 'freeze'
+                ? 10 + 3 * Math.sin(tSec * 4 + idx)
+                : bar.h * (0.68 + 0.38 * activeWave + (dist < 2.2 ? 0.22 : 0));
+            return Number(Math.min(98, Math.max(16, pulse)).toFixed(1));
+          }
+
+          if (bar.kind === 'freeze') return bar.h;
+          const idleRipple = 0.88 + 0.14 * Math.sin(tSec * 2.4 - idx * 0.42);
+          return Number(Math.min(96, Math.max(14, bar.h * idleRipple)).toFixed(1));
+        })
+      );
+
+      rafId = window.requestAnimationFrame(renderBars);
+    };
+
+    rafId = window.requestAnimationFrame(renderBars);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [playingTeaser, teaserMode]);
+
+  useEffect(() => () => {
+    if (speechTickerRef.current) clearInterval(speechTickerRef.current);
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+      audioCtxRef.current.close().catch(() => {});
+    }
+  }, []);
+
+  const ensureAudioAnalyser = () => {
+    const aud = audioRef.current;
+    if (!aud || typeof window === 'undefined') return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new Ctx();
+      }
+      if (audioCtxRef.current.state === 'suspended') {
+        audioCtxRef.current.resume().catch(() => {});
+      }
+      if (!analyserRef.current) {
+        const analyser = audioCtxRef.current.createAnalyser();
+        analyser.fftSize = 128;
+        analyser.smoothingTimeConstant = 0.72;
+        analyserRef.current = analyser;
+        freqBinsRef.current = new Uint8Array(analyser.frequencyBinCount);
+      }
+      if (mediaSourceElRef.current !== aud) {
+        const srcNode = audioCtxRef.current.createMediaElementSource(aud);
+        srcNode.connect(analyserRef.current);
+        analyserRef.current.connect(audioCtxRef.current.destination);
+        mediaSourceElRef.current = aud;
+      }
+    } catch {
+      // Safe fallback to time-modulated bar animation if Web Audio cannot attach
+    }
+  };
+
+  const stopAllTeaserPlayback = () => {
+    playRunRef.current += 1;
+    if (speechTickerRef.current) {
+      clearInterval(speechTickerRef.current);
+      speechTickerRef.current = null;
+    }
+    if (audioRef.current) {
+      try {
+        audioRef.current.pause();
+      } catch {
+        // ignore pause errors
+      }
+    }
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    setPlayingTeaser(false);
+  };
+
+  const switchTeaserMode = (nextMode) => {
+    if (nextMode === teaserMode) return;
+    stopAllTeaserPlayback();
+    setHoveredHeroEvent(null);
+    setActiveHeroEvent(null);
+    teaserTimeRef.current = 0;
+    setTeaserTime(0);
+    setTeaserDuration(HERO_TEASER_DEFAULTS[nextMode].durationSec);
+    setTeaserMode(nextMode);
+    if (audioRef.current) {
+      audioRef.current.src = HERO_TEASER_DEFAULTS[nextMode].url;
+      audioRef.current.currentTime = 0;
+      audioRef.current.load();
+    }
+  };
+
+  const startSpeechFallback = (runId, startAtSec = 0) => {
+    const cfg = HERO_TEASER_DEFAULTS[teaserMode] || HERO_TEASER_DEFAULTS.before;
+    const dur = cfg.durationSec;
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(cfg.text);
+      utter.lang = 'en-IN';
+      utter.rate = teaserMode === 'before' ? 0.92 : 1.04;
+      const startedAt = performance.now() - startAtSec * 1000;
+      if (speechTickerRef.current) clearInterval(speechTickerRef.current);
+      speechTickerRef.current = setInterval(() => {
+        if (playRunRef.current !== runId) return;
+        const elapsed = (performance.now() - startedAt) / 1000;
+        if (elapsed >= dur) {
+          clearInterval(speechTickerRef.current);
+          speechTickerRef.current = null;
+          setTeaserTime(0);
+          setActiveHeroEvent(null);
+          setPlayingTeaser(false);
+        } else {
+          setTeaserTime(elapsed);
+        }
+      }, 60);
+      utter.onend = () => {
+        if (speechTickerRef.current) clearInterval(speechTickerRef.current);
+        speechTickerRef.current = null;
+        if (playRunRef.current === runId) {
+          setTeaserTime(0);
+          setActiveHeroEvent(null);
+          setPlayingTeaser(false);
+        }
+      };
+      utter.onerror = () => {
+        if (speechTickerRef.current) clearInterval(speechTickerRef.current);
+        speechTickerRef.current = null;
+        if (playRunRef.current === runId) setPlayingTeaser(false);
+      };
+      setPlayingTeaser(true);
+      window.speechSynthesis.speak(utter);
       return;
     }
 
-    setPlayingTeaser(true);
-    const sampleText =
-      teaserMode === 'before'
-        ? 'Uh hi, actually thanks for the offer, matlab I checked bands and yaar given my work, basically could we move to 24 LPA?'
-        : 'Thank you for extending the offer. Based on three years cutting checkout API latency by 38 percent, I am targeting 24 LPA base and ready to sign this week.';
+    const fallback = buildSampleCadenceWav({ pauses: teaserMode === 'before', durationSec: dur });
+    if (audioRef.current) {
+      audioRef.current.src = fallback.audioUrl;
+      audioRef.current.play().catch(() => {
+        if (playRunRef.current === runId) setPlayingTeaser(false);
+      });
+    }
+  };
 
-    const staticUrl =
-      teaserMode === 'before'
-        ? '/assets/samples/salary-negotiation-raw.mp3'
-        : '/assets/samples/salary-negotiation-crisp.mp3';
+  const handlePlayHeroTeaser = async (overrideSeekSec = null) => {
+    const isSeeking = typeof overrideSeekSec === 'number' && Number.isFinite(overrideSeekSec);
+    if (!isSeeking && (playingTeaser || (audioRef.current && !audioRef.current.paused) || window.speechSynthesis?.speaking)) {
+      stopAllTeaserPlayback();
+      return;
+    }
 
-    try {
-      const headRes = await fetch(staticUrl, { method: 'HEAD' });
-      const ct = headRes.headers?.get('content-type') || '';
-      if (headRes.ok && !/text\/html/i.test(ct) && audioRef.current) {
-        audioRef.current.src = staticUrl;
-        audioRef.current.onended = () => setPlayingTeaser(false);
-        await audioRef.current.play();
-        return;
+    const runId = ++playRunRef.current;
+    const cfg = HERO_TEASER_DEFAULTS[teaserMode] || HERO_TEASER_DEFAULTS.before;
+    const aud = audioRef.current;
+
+    if (!aud) {
+      startSpeechFallback(runId, isSeeking ? overrideSeekSec : teaserTime);
+      return;
+    }
+
+    ensureAudioAnalyser();
+    if (speechTickerRef.current) {
+      clearInterval(speechTickerRef.current);
+      speechTickerRef.current = null;
+    }
+    window.speechSynthesis?.cancel();
+
+    const expectedPath = cfg.url;
+    if (!aud.getAttribute('src') || !aud.src.includes(expectedPath)) {
+      aud.src = expectedPath;
+    }
+    if (isSeeking) {
+      try {
+        const clamped = Math.max(0, Math.min(overrideSeekSec, (aud.duration || cfg.durationSec) - 0.15));
+        aud.currentTime = clamped;
+        teaserTimeRef.current = clamped;
+        setTeaserTime(clamped);
+      } catch {
+        // ignore if metadata not yet loaded
       }
-    } catch {
-      // fall through cleanly to live Sarvam TTS
+    } else if (aud.ended || (Number.isFinite(aud.duration) && aud.currentTime >= aud.duration - 0.15)) {
+      aud.currentTime = 0;
+      teaserTimeRef.current = 0;
+      setTeaserTime(0);
+    }
+
+    setPlayingTeaser(true);
+    try {
+      await aud.play();
+      return;
+    } catch (err) {
+      if (playRunRef.current !== runId || err?.name === 'AbortError') return;
     }
 
     try {
@@ -466,18 +738,17 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
         method: 'POST',
         headers: getSarvamHeaders(settings),
         body: JSON.stringify({
-          text: sampleText,
+          text: cfg.text,
           languageCode: 'en-IN',
           model: settings.ttsModel || 'bulbul:v4-pro',
-          speaker: teaserMode === 'before' ? 'shubh_enhi_companion' : 'simran_en_customer',
-          pace: teaserMode === 'before' ? 0.94 : 1.06,
+          speaker: cfg.speaker,
+          pace: cfg.pace,
         }),
       });
+      if (playRunRef.current !== runId) return;
       const data = await res.json();
       if (data.audioBase64 && audioRef.current) {
-        const url = base64ToBlobUrl(data.audioBase64, data.mimeType || 'audio/wav');
-        audioRef.current.src = url;
-        audioRef.current.onended = () => setPlayingTeaser(false);
+        audioRef.current.src = base64ToBlobUrl(data.audioBase64, data.mimeType || 'audio/wav');
         await audioRef.current.play();
         return;
       }
@@ -485,27 +756,53 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
       // fall through cleanly
     }
 
-    if (window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(sampleText);
-      utter.lang = 'en-IN';
-      utter.rate = teaserMode === 'before' ? 0.92 : 1.04;
-      utter.onend = () => setPlayingTeaser(false);
-      window.speechSynthesis.speak(utter);
-      return;
+    if (playRunRef.current === runId) {
+      startSpeechFallback(runId, isSeeking ? overrideSeekSec : teaserTime);
     }
+  };
 
-    const fallback = buildSampleCadenceWav({ pauses: teaserMode === 'before', durationSec: 4.5 });
-    if (audioRef.current) {
-      audioRef.current.src = fallback.audioUrl;
-      audioRef.current.onended = () => setPlayingTeaser(false);
-      audioRef.current.play().catch(() => setPlayingTeaser(false));
+  const handleSeekWaveTrack = (e) => {
+    const track = waveTrackRef.current;
+    if (!track) return;
+    const rect = track.getBoundingClientRect();
+    if (!rect.width) return;
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const targetSec = ratio * effectiveDuration;
+    teaserTimeRef.current = targetSec;
+    setTeaserTime(targetSec);
+    if (audioRef.current && Number.isFinite(audioRef.current.duration) && audioRef.current.duration > 0) {
+      audioRef.current.currentTime = targetSec;
+    }
+    if (!playingTeaser) {
+      handlePlayHeroTeaser(targetSec);
     }
   };
 
   return createPortal(
     <>
-      <audio ref={audioRef} className="hidden" />
+      <audio
+        ref={audioRef}
+        src={teaserConfig.url}
+        preload="metadata"
+        style={{ display: 'none' }}
+        onLoadedMetadata={(e) => {
+          const d = e.currentTarget.duration;
+          if (Number.isFinite(d) && d > 0) setTeaserDuration(d);
+        }}
+        onTimeUpdate={(e) => {
+          const t = e.currentTarget.currentTime;
+          teaserTimeRef.current = t;
+          setTeaserTime(t);
+        }}
+        onPlay={() => setPlayingTeaser(true)}
+        onPause={() => setPlayingTeaser(false)}
+        onEnded={() => {
+          setPlayingTeaser(false);
+          setActiveHeroEvent(null);
+          teaserTimeRef.current = 0;
+          setTeaserTime(0);
+        }}
+      />
 
       <header className="nav">
         <div className="wrap nav__bar">
@@ -630,12 +927,7 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                               type="button"
                               className="fm-teaser-tab"
                               data-active={teaserMode === 'before' ? 'true' : undefined}
-                              onClick={() => {
-                                audioRef.current?.pause();
-                                window.speechSynthesis?.cancel();
-                                setPlayingTeaser(false);
-                                setTeaserMode('before');
-                              }}
+                              onClick={() => switchTeaserMode('before')}
                             >
                               Attempt 1 (Raw)
                             </button>
@@ -643,26 +935,33 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                               type="button"
                               className="fm-teaser-tab"
                               data-active={teaserMode === 'crisp' ? 'true' : undefined}
-                              onClick={() => {
-                                audioRef.current?.pause();
-                                window.speechSynthesis?.cancel();
-                                setPlayingTeaser(false);
-                                setTeaserMode('crisp');
-                              }}
+                              onClick={() => switchTeaserMode('crisp')}
                             >
-                              Crisp Self (13s)
+                              Crisp Self (11s)
                             </button>
                           </div>
                           <span className="ui-spacer" />
                           <button
                             type="button"
-                            onClick={handlePlayHeroTeaser}
+                            onClick={() => handlePlayHeroTeaser()}
                             className="fm-teaser-play"
+                            data-playing={playingTeaser ? 'true' : undefined}
+                            aria-pressed={playingTeaser}
                           >
-                            {playingTeaser ? 'Pause' : 'Listen'}
+                            {playingTeaser ? (
+                              <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
+                                <rect x="1.5" y="1.5" width="2.4" height="7" rx="0.6" />
+                                <rect x="6.1" y="1.5" width="2.4" height="7" rx="0.6" />
+                              </svg>
+                            ) : (
+                              <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
+                                <path d="M2.2 1.6l6.2 3.4-6.2 3.4z" />
+                              </svg>
+                            )}
+                            <span>{playingTeaser ? 'Pause' : 'Listen'}</span>
                           </button>
                           <span className="fm-kpi">
-                            <strong>{teaserMode === 'before' ? '17.3s' : '2.1s'}</strong>
+                            <strong>{teaserMode === 'before' ? '4.5s' : '2.1s'}</strong>
                             <span>to point</span>
                           </span>
                         </div>
@@ -670,47 +969,78 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                         <div className="fm-mock-body">
                           <div className="fm-wave-box">
                             <div className="fm-wave-meta">
-                              <span>0:00</span>
+                              <span>
+                                {formatTeaserClock(teaserTime)} / {formatTeaserClock(effectiveDuration)}
+                              </span>
                               <span className="fm-wave-codec">
                                 <SarvamLogomark tone="dark" size={11} />
                                 {teaserMode === 'before' ? 'Saaras v4 · 16 kHz PCM' : 'Instant Voice Cloning'}
                               </span>
-                              <span>{teaserMode === 'before' ? 'Prism 46/100' : 'Prism 91/100'}</span>
+                              <span>{teaserMode === 'before' ? 'Prism 66/100' : 'Prism 70/100'}</span>
                             </div>
-                            <div className="fm-wave-track" aria-hidden="true">
+                            <div
+                              ref={waveTrackRef}
+                              className="fm-wave-track"
+                              role="slider"
+                              tabIndex={0}
+                              aria-label="Hero audio playback progress — click to seek"
+                              aria-valuemin={0}
+                              aria-valuemax={Math.round(effectiveDuration)}
+                              aria-valuenow={Math.round(teaserTime)}
+                              onClick={handleSeekWaveTrack}
+                              onKeyDown={(e) => {
+                                if (e.key === 'ArrowRight') handlePlayHeroTeaser(Math.min(effectiveDuration - 0.2, teaserTime + 2));
+                                else if (e.key === 'ArrowLeft') handlePlayHeroTeaser(Math.max(0, teaserTime - 2));
+                                else if (e.key === ' ') { e.preventDefault(); handlePlayHeroTeaser(); }
+                              }}
+                            >
                               {teaserMode === 'before' && (
                                 <span
                                   className="fm-freeze-band"
-                                  data-active={activeHeroEvent === 'h-3' ? 'true' : undefined}
+                                  data-active={visualActiveEvent === 'h-2' ? 'true' : undefined}
                                 />
                               )}
-                              <span className="fm-wave-scan" />
-                              {(teaserMode === 'before' ? HERO_WAVE_BARS : HERO_CLEAN_BARS).map((bar, idx) => (
-                                <i
-                                  key={idx}
-                                  className={`fm-wave-bar${
-                                    teaserMode === 'crisp'
-                                      ? ' fm-wave-bar--clean'
-                                      : bar.kind
-                                        ? ` fm-wave-bar--${bar.kind}`
-                                        : ''
-                                  }`}
-                                  data-active={teaserMode === 'before' && activeHeroEvent && bar.evId === activeHeroEvent ? 'true' : undefined}
-                                  data-dim={teaserMode === 'before' && activeHeroEvent && bar.evId !== activeHeroEvent ? 'true' : undefined}
-                                  style={{ '--h': bar.h }}
-                                />
-                              ))}
+                              <span
+                                className="fm-wave-playhead"
+                                style={{
+                                  left: `${(teaserProgress * 100).toFixed(2)}%`,
+                                  opacity: playingTeaser || teaserTime > 0 ? 1 : 0.45,
+                                }}
+                              />
+                              {baseTeaserBars.map((bar, idx) => {
+                                const barFraction = (idx + 0.5) / baseTeaserBars.length;
+                                const isPlayed = teaserTime > 0 && barFraction <= teaserProgress;
+                                const barH = liveBarLevels[idx] ?? bar.h;
+                                return (
+                                  <i
+                                    key={idx}
+                                    className={`fm-wave-bar${
+                                      teaserMode === 'crisp'
+                                        ? ' fm-wave-bar--clean'
+                                        : bar.kind
+                                          ? ` fm-wave-bar--${bar.kind}`
+                                          : ''
+                                    }`}
+                                    data-played={isPlayed ? 'true' : undefined}
+                                    data-active={teaserMode === 'before' && visualActiveEvent && bar.evId === visualActiveEvent ? 'true' : undefined}
+                                    data-dim={teaserMode === 'before' && visualActiveEvent && bar.evId !== visualActiveEvent ? 'true' : undefined}
+                                    style={{ '--h': `${barH}%` }}
+                                  />
+                                );
+                              })}
                             </div>
                           </div>
 
-                          <div className="fm-ev-list" onMouseLeave={() => setActiveHeroEvent(null)}>
+                          <div className="fm-ev-list" onMouseLeave={() => setHoveredHeroEvent(null)}>
                             {teaserMode === 'before' ? (
                               HERO_DIAGNOSTIC_EVENTS.map((ev) => (
-                                <div
+                                <button
                                   key={ev.id}
+                                  type="button"
                                   className="fm-ev-row"
-                                  data-active={activeHeroEvent === ev.id ? 'true' : undefined}
-                                  onMouseEnter={() => setActiveHeroEvent(ev.id)}
+                                  data-active={visualActiveEvent === ev.id ? 'true' : undefined}
+                                  onMouseEnter={() => setHoveredHeroEvent(ev.id)}
+                                  onClick={() => handlePlayHeroTeaser(Math.max(0, ev.timeSec - 0.15))}
                                 >
                                   <span className="fm-ev-time">{ev.sec}</span>
                                   <span className={`fm-ev-tag${ev.kind === 'freeze' ? ' fm-ev-tag--freeze' : ''}`}>
@@ -719,7 +1049,7 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                                   <span className="fm-ev-copy">
                                     <strong>{ev.label}</strong> <span>→ {ev.fix}</span>
                                   </span>
-                                </div>
+                                </button>
                               ))
                             ) : (
                               <div
@@ -732,7 +1062,7 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                                   color: 'var(--u-ink)',
                                 }}
                               >
-                                &ldquo;Thank you for extending the offer. Based on three years cutting checkout API latency by 38%, I am targeting 24 LPA base and ready to sign this week.&rdquo;
+                                &ldquo;My final-year project is a campus clinic queue web app built with React and Node. It sends automated SMS turn alerts, cutting student wait times from 45 minutes by 60 percent.&rdquo;
                               </div>
                             )}
                           </div>
@@ -989,7 +1319,7 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                           </div>
                           <div className="fm-blind-stat">
                             <span>Hostel Whisper</span>
-                            <strong>3.2x gain</strong>
+                            <strong>3.2× gain</strong>
                           </div>
                         </div>
                       </div>
@@ -1320,6 +1650,15 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                 <h3>Verify</h3>
                 <ul>
                   <li><a href="/share/demo" onClick={handleNav('/share/demo')}>Sample Delta Card</a></li>
+                  <li>
+                    <a
+                      href="https://github.com/haapuchu/fluencymirrorsarvam"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      GitHub Repo
+                    </a>
+                  </li>
                   <li><a href="/credits.html">Photo credits</a></li>
                 </ul>
               </div>

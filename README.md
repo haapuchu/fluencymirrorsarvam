@@ -6,7 +6,7 @@
 
 | Field | Details |
 |---|---|
-| **Author** | Yuvnam Adit Singh |
+| **Author** | Yumnam Adit Singh |
 | **Event** | Sarvam AI Year-End Hackathon (December 25–30, 2026) |
 | **Track** | Upskill — Learn a New Skill |
 | **Live App** | [fluencymirrorsarvam.onrender.com](https://fluencymirrorsarvam.onrender.com/) |
@@ -233,4 +233,4 @@ docker compose up --build
 
 Fluency Mirror is actively being refined during the **Sarvam AI Year-End Hackathon (Dec 25–30, 2026)**. Further polish based on tester feedback, remaining edge-case hardening, and final demo video packaging are scoped through Day 5 (Dec 30, 2026).
 
-Built by **Yuvnam Adit Singh** for the **Sarvam AI Year-End Hackathon**.
+Built by **Yumnam Adit Singh** for the **Sarvam AI Year-End Hackathon**.

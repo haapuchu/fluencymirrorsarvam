@@ -401,12 +401,14 @@
 
     .fm-wave-track {
       position: relative;
-      height: 32px;
+      height: 36px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 3px;
       overflow: hidden;
+      cursor: pointer;
+      user-select: none;
     }
 
     .fm-wave-track::before {
@@ -426,13 +428,19 @@
       flex: 1 1 0;
       max-width: 4px;
       height: var(--h, 40%);
+      min-height: 4px;
       border-radius: 2px;
-      background: color-mix(in oklab, var(--u-ink) 48%, var(--u-bg));
-      transition: transform 180ms var(--ease), opacity 180ms var(--ease);
+      background: color-mix(in oklab, var(--u-ink) 34%, var(--u-bg));
+      transition: background-color 140ms var(--ease), opacity 140ms var(--ease), height 75ms linear;
+      will-change: height, transform;
+    }
+
+    .fm-wave-bar[data-played="true"] {
+      background: var(--u-ink);
     }
 
     .fm-wave-bar[data-active="true"] {
-      transform: scaleY(1.22);
+      transform: scaleY(1.18);
     }
 
     .fm-wave-bar[data-dim="true"] {
@@ -443,18 +451,30 @@
       background: #d97706;
     }
 
+    .fm-wave-bar--crutch[data-played="true"] {
+      background: #b45309;
+    }
+
     .fm-wave-bar--freeze {
       background: rgba(220, 38, 38, 0.55);
     }
 
+    .fm-wave-bar--freeze[data-played="true"] {
+      background: #dc2626;
+    }
+
     .fm-wave-bar--clean {
+      background: color-mix(in oklab, #059669 48%, var(--u-bg));
+    }
+
+    .fm-wave-bar--clean[data-played="true"] {
       background: #059669;
     }
 
     .fm-freeze-band {
       position: absolute;
-      left: 41.5%;
-      width: 11.5%;
+      left: 32.8%;
+      width: 9%;
       top: 0;
       bottom: 0;
       border-radius: 4px;
@@ -508,43 +528,21 @@
       .fm-eq i { animation: none; transform: scaleY(0.6); }
     }
 
-    .fm-wave-scan {
+    .fm-wave-playhead {
       position: absolute;
       top: 1px;
       bottom: 1px;
-      left: 0;
-      width: 100%;
-      pointer-events: none;
-      z-index: 2;
-      transform: translateX(-82%);
-      animation: fmWaveSweep 5.6s linear infinite;
-    }
-
-    .fm-wave-scan::after {
-      content: '';
-      position: absolute;
-      right: 0;
-      top: 0;
-      bottom: 0;
       width: 2px;
+      margin-left: -1px;
       border-radius: 2px;
       background: var(--u-accent);
-      opacity: 0.72;
-      box-shadow: -6px 0 10px color-mix(in oklab, var(--u-accent) 26%, transparent);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.65), -4px 0 8px color-mix(in oklab, var(--u-accent) 28%, transparent);
+      pointer-events: none;
+      z-index: 3;
+      transition: opacity 150ms var(--ease);
     }
 
-    @keyframes fmWaveSweep {
-      0% { transform: translateX(-98%); }
-      100% { transform: translateX(0%); }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .fm-wave-scan { animation: none; transform: translateX(-68%); }
-    }
-
-    .panel:has(> .loop-pause.is-paused) .fm-wave-scan,
     .panel:has(> .loop-pause.is-paused) .fm-eq i,
-    .panel[data-paused="true"] .fm-wave-scan,
     .panel[data-paused="true"] .fm-eq i {
       animation-play-state: paused !important;
     }
@@ -603,11 +601,23 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
+      transition: border-color 140ms var(--ease), color 140ms var(--ease), background-color 140ms var(--ease);
     }
 
     .fm-teaser-play:hover {
       border-color: var(--u-accent);
       color: var(--u-accent);
+    }
+
+    .fm-teaser-play[data-playing="true"] {
+      background: var(--u-accent);
+      border-color: var(--u-accent);
+      color: #ffffff;
+    }
+
+    .fm-teaser-play[data-playing="true"]:hover {
+      color: #ffffff;
+      filter: brightness(0.95);
     }
 
     @media (hover: hover) {
@@ -627,6 +637,11 @@
       grid-template-columns: 44px 66px minmax(0, 1fr);
       align-items: center;
       gap: 8px;
+      width: 100%;
+      border: 0;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
       padding: 6px 10px;
       font-size: 12.5px;
       line-height: 17px;
