@@ -426,8 +426,9 @@ export function createApp() {
           });
         }
 
+        let docRes = null;
         if (apiKey) {
-          const docRes = await parseDocumentSarvam({
+          docRes = await parseDocumentSarvam({
             apiKey,
             fileBuffer: buffer,
             filename,
@@ -443,10 +444,23 @@ export function createApp() {
 
         if (extractionSource === 'text') {
           if (isImage) {
-            return res.status(400).json({
-              error: 'IMAGE_REQUIRES_SARVAM_KEY',
-              message:
-                'Reading scanned images requires SARVAM_API_KEY (Sarvam Document AI). Upload a digital PDF or paste text directly in zero-key mode.',
+            if (!apiKey) {
+              return res.status(400).json({
+                error: 'IMAGE_REQUIRES_SARVAM_KEY',
+                message:
+                  'Reading photos or scanned images requires a configured SARVAM_API_KEY (Sarvam Document AI). Upload a digital PDF or paste text below.',
+              });
+            }
+            if (docRes?.source === 'sarvam-vision-empty') {
+              return res.status(400).json({
+                error: 'EMPTY_IMAGE_TEXT',
+                message:
+                  'Sarvam Document AI did not detect readable text in this image. Try a sharper, well-lit photo with clear text or paste your notes below.',
+              });
+            }
+            return res.status(502).json({
+              error: 'DOC_AI_IMAGE_FAILED',
+              message: `Sarvam Document AI could not process this image (${docRes?.error || 'no text returned'}). Please try again or paste your notes below.`,
             });
           }
           try {
@@ -454,8 +468,9 @@ export function createApp() {
             if (!pdfText) {
               return res.status(400).json({
                 error: 'EMPTY_PDF_TEXT',
-                message:
-                  'Could not extract selectable text from this PDF without Document AI. Add SARVAM_API_KEY for OCR or paste your notes below.',
+                message: apiKey
+                  ? 'Could not extract readable text from this PDF. Try a sharper scan or paste your notes below.'
+                  : 'Could not extract selectable text from this PDF. Configure SARVAM_API_KEY for OCR or paste your notes below.',
               });
             }
             resumeText = pdfText;

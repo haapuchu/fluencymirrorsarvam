@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { SCENARIOS } from './data/scenarios.js';
+import { DEMO_PACKS } from './data/demoPacks.js';
 import { useVoiceSession } from './audio/useVoiceSession.js';
 import { buildSampleCadenceWav, loadSpeechSampleAsWav } from './audio/wavUtils.js';
 import { ApiKeyPanel } from './components/ApiKeyPanel.jsx';
@@ -12,6 +13,7 @@ import { CrutchMemoryBar } from './components/CrutchMemoryBar.jsx';
 import { OnboardingGuide } from './components/OnboardingGuide.jsx';
 import { QuickTourModal } from './components/QuickTourModal.jsx';
 import { AudioAnalysisProgress } from './components/AudioAnalysisProgress.jsx';
+import { DocumentSyncProgress } from './components/DocumentSyncProgress.jsx';
 import { SarvamAttribution, SarvamLogomark, SarvamMotif } from './components/SarvamBrand.jsx';
 
 const loadLandingPage = () => import('./pages/LandingPage.jsx').then((m) => ({ default: m.LandingPage }));
@@ -256,6 +258,17 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
   const [docMeta, setDocMeta] = useState(initialRoleProfile.docMeta || null);
   const [docError, setDocError] = useState('');
   const [contextLoading, setContextLoading] = useState(false);
+  const [contextStage, setContextStage] = useState('document');
+  const [contextOverlayOpen, setContextOverlayOpen] = useState(false);
+  const [contextOverlayMeta, setContextOverlayMeta] = useState({
+    filename: '',
+    fileSize: 0,
+    hasFile: false,
+    startedAtMs: 0,
+  });
+  const [contextOverlayResult, setContextOverlayResult] = useState(null);
+  const contextTimersRef = useRef([]);
+  const contextCloseTimerRef = useRef(null);
 
   const [attempt1Analysis, setAttempt1Analysis] = useState(null);
   const [attempt2Analysis, setAttempt2Analysis] = useState(null);
@@ -267,6 +280,8 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
   const [inVoiceAgentMode, setInVoiceAgentMode] = useState(false);
   const [voiceAgentOriginStep, setVoiceAgentOriginStep] = useState('mirror');
   const [sampleMedia, setSampleMedia] = useState(null);
+  const [isSampleRun, setIsSampleRun] = useState(false);
+  const [sampleSaved, setSampleSaved] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisStage, setAnalysisStage] = useState('stt');
   const [analysisMeta, setAnalysisMeta] = useState({
@@ -280,6 +295,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
   const [isWarmupMode, setIsWarmupMode] = useState(false);
   const activeSessionIdRef = useRef('');
   const activeShareIdRef = useRef('');
+  const sampleRunSeqRef = useRef(0);
 
   const voice = useVoiceSession();
 
@@ -400,8 +416,10 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'Analysis failed.');
 
-        const nextMem = recordCrutchesToMemory(data.events || []);
-        setCrutchMemory(nextMem);
+        if (!isSample) {
+          const nextMem = recordCrutchesToMemory(data.events || []);
+          setCrutchMemory(nextMem);
+        }
 
         if (isDefense) {
           setDefenseState((prev) => ({
@@ -425,6 +443,8 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
           setDictateNotesState({ notesText: '', model: '' });
           activeShareIdRef.current = '';
           if (!isSample) {
+            setIsSampleRun(false);
+            setSampleSaved(false);
             const nextSessId = `sess_${Date.now().toString(36)}`;
             activeSessionIdRef.current = nextSessId;
             recordPracticeSession({
@@ -448,70 +468,74 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
         } else {
           setAttempt2Analysis(data);
           setAttempt2Transcripts({ raw: rawTranscript, clean: cleanedTranscript });
-          const sessId = activeSessionIdRef.current || `sess_${Date.now().toString(36)}`;
-          activeSessionIdRef.current = sessId;
-          const beats = attempt1Analysis?.anchorBeats || data.anchorBeats || [];
-          const script = attempt1Analysis?.tightenedScript || data.tightenedScript || '';
-          const streakInfo = computeDailyStreak();
-          const autoShareId = saveShareCard({
-            id: activeShareIdRef.current || undefined,
-            scenarioTitle: selectedScenario?.title || category,
-            category: category || 'Daily Clarity',
-            languageCode: settings.languageCode,
-            streakDays: Math.max(1, streakInfo.currentStreak || 1),
-            attempt1: {
-              durationSec: attempt1Analysis?.durationSec || 0,
-              timeToPointSec: attempt1Analysis?.timeToPointSec || 0,
-              crutchesPerMin: attempt1Analysis?.crutchesPerMin || 0,
-              freezeCount: attempt1Analysis?.freezeCount || 0,
-              wordsPerMin: attempt1Analysis?.wordsPerMin || 0,
-              prismScore: attempt1Analysis?.prism?.clarityScore || 0,
-              prism: attempt1Analysis?.prism || null,
-              events: (attempt1Analysis?.events || []).slice(0, 14),
-              keytermCoverage: attempt1Analysis?.keytermCoverage || null,
-              rawTranscript: attempt1Transcripts.raw || selectedScenario?.sampleRaw || '',
-            },
-            attempt2: {
-              durationSec: data.durationSec || 0,
-              timeToPointSec: data.timeToPointSec || 0,
-              crutchesPerMin: data.crutchesPerMin || 0,
-              freezeCount: data.freezeCount || 0,
-              wordsPerMin: data.wordsPerMin || 0,
-              prismScore: data.prism?.clarityScore || 0,
-              prism: data.prism || null,
-              keytermCoverage: data.keytermCoverage || null,
-              cleanedTranscript: cleanedTranscript || rawTranscript || '',
-            },
-            anchorBeats: beats,
-            tightenedScript: script,
-            dictateNotes: dictateNotesState.notesText || '',
-            dictateModel: dictateNotesState.model || '',
-          });
-          activeShareIdRef.current = autoShareId;
-          recordPracticeSession({
-            id: sessId,
-            scenarioId: selectedScenario?.id,
-            scenarioTitle: selectedScenario?.title || category,
-            category,
-            languageCode: settings.languageCode,
-            shareId: autoShareId,
-            anchorBeats: beats,
-            tightenedScript: script,
-            dictateNotes: dictateNotesState.notesText || '',
-            dictateModel: dictateNotesState.model || '',
-            attempt1: {
-              timeToPointSec: attempt1Analysis?.timeToPointSec || 0,
-              crutchesPerMin: attempt1Analysis?.crutchesPerMin || 0,
-              freezeCount: attempt1Analysis?.freezeCount || 0,
-              prismScore: attempt1Analysis?.prism?.clarityScore || 0,
-            },
-            attempt2: {
-              timeToPointSec: data.timeToPointSec,
-              crutchesPerMin: data.crutchesPerMin,
-              freezeCount: data.freezeCount,
-              prismScore: data.prism?.clarityScore || 0,
-            },
-          });
+          if (!isSample) {
+            setIsSampleRun(false);
+            setSampleSaved(false);
+            const sessId = activeSessionIdRef.current || `sess_${Date.now().toString(36)}`;
+            activeSessionIdRef.current = sessId;
+            const beats = attempt1Analysis?.anchorBeats || data.anchorBeats || [];
+            const script = attempt1Analysis?.tightenedScript || data.tightenedScript || '';
+            const streakInfo = computeDailyStreak();
+            const autoShareId = saveShareCard({
+              id: activeShareIdRef.current || undefined,
+              scenarioTitle: selectedScenario?.title || category,
+              category: category || 'Daily Clarity',
+              languageCode: settings.languageCode,
+              streakDays: Math.max(1, streakInfo.currentStreak || 1),
+              attempt1: {
+                durationSec: attempt1Analysis?.durationSec || 0,
+                timeToPointSec: attempt1Analysis?.timeToPointSec || 0,
+                crutchesPerMin: attempt1Analysis?.crutchesPerMin || 0,
+                freezeCount: attempt1Analysis?.freezeCount || 0,
+                wordsPerMin: attempt1Analysis?.wordsPerMin || 0,
+                prismScore: attempt1Analysis?.prism?.clarityScore || 0,
+                prism: attempt1Analysis?.prism || null,
+                events: (attempt1Analysis?.events || []).slice(0, 14),
+                keytermCoverage: attempt1Analysis?.keytermCoverage || null,
+                rawTranscript: attempt1Transcripts.raw || selectedScenario?.sampleRaw || '',
+              },
+              attempt2: {
+                durationSec: data.durationSec || 0,
+                timeToPointSec: data.timeToPointSec || 0,
+                crutchesPerMin: data.crutchesPerMin || 0,
+                freezeCount: data.freezeCount || 0,
+                wordsPerMin: data.wordsPerMin || 0,
+                prismScore: data.prism?.clarityScore || 0,
+                prism: data.prism || null,
+                keytermCoverage: data.keytermCoverage || null,
+                cleanedTranscript: cleanedTranscript || rawTranscript || '',
+              },
+              anchorBeats: beats,
+              tightenedScript: script,
+              dictateNotes: dictateNotesState.notesText || '',
+              dictateModel: dictateNotesState.model || '',
+            });
+            activeShareIdRef.current = autoShareId;
+            recordPracticeSession({
+              id: sessId,
+              scenarioId: selectedScenario?.id,
+              scenarioTitle: selectedScenario?.title || category,
+              category,
+              languageCode: settings.languageCode,
+              shareId: autoShareId,
+              anchorBeats: beats,
+              tightenedScript: script,
+              dictateNotes: dictateNotesState.notesText || '',
+              dictateModel: dictateNotesState.model || '',
+              attempt1: {
+                timeToPointSec: attempt1Analysis?.timeToPointSec || 0,
+                crutchesPerMin: attempt1Analysis?.crutchesPerMin || 0,
+                freezeCount: attempt1Analysis?.freezeCount || 0,
+                prismScore: attempt1Analysis?.prism?.clarityScore || 0,
+              },
+              attempt2: {
+                timeToPointSec: data.timeToPointSec,
+                crutchesPerMin: data.crutchesPerMin,
+                freezeCount: data.freezeCount,
+                prismScore: data.prism?.clarityScore || 0,
+              },
+            });
+          }
         }
         if (prismStageTimerRef.current) {
           clearTimeout(prismStageTimerRef.current);
@@ -549,27 +573,99 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
     ]
   );
 
+  const runSampleProgressSequence = useCallback(async (runId, { audioDurationSec = 0, attemptLabel = 'Attempt 1' } = {}) => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const isStale = () => sampleRunSeqRef.current !== runId;
+
+    setAnalysisMeta({
+      startedAtMs: Date.now(),
+      audioDurationSec: Number(audioDurationSec) || 0,
+      attemptLabel,
+      isSample: true,
+    });
+    setAnalyzing(true);
+    setAnalysisStage('stt');
+    await wait(prefersReduced ? 100 : 600);
+    if (isStale()) return false;
+
+    setAnalysisStage('llm');
+    await wait(prefersReduced ? 100 : 750);
+    if (isStale()) return false;
+
+    setAnalysisStage('prism');
+    await wait(prefersReduced ? 100 : 700);
+    if (isStale()) return false;
+
+    setAnalysisStage('complete');
+    await wait(prefersReduced ? 80 : 300);
+    return !isStale();
+  }, []);
+
   const handleRunSampleForScenario = useCallback(
     async (sc, { attempt = 1 } = {}) => {
       const target = sc || selectedScenario || SCENARIOS[0];
+      const pack = DEMO_PACKS[target.id] || null;
+      const runId = ++sampleRunSeqRef.current;
       setGuideOpenOverride(false);
       setInDefenseMode(false);
       setDefenseState(null);
       setSelectedScenario(target);
+      setIsSampleRun(true);
+      setSampleSaved(false);
       if (!pathname.startsWith('/app')) {
         onNavigate('/app');
       }
 
       if (attempt === 2) {
-        setAnalyzing(true);
         setErrorBanner('');
+        setAttemptNumber(2);
+        const crispUrl =
+          target.sampleCrispAudioUrl ||
+          (SCENARIOS.some((s) => s.id === target.id)
+            ? `/assets/samples/${target.id}-crisp.mp3`
+            : '');
+
+        if (pack?.attempt2Analysis) {
+          try {
+            const mediaPromise = loadSpeechSampleAsWav(crispUrl, {
+              durationSec: pack.attempt2Analysis.durationSec || 12.5,
+              pauses: false,
+              freezeWindows: [],
+            });
+            const [media, ok] = await Promise.all([
+              mediaPromise,
+              runSampleProgressSequence(runId, {
+                audioDurationSec: pack.attempt2Analysis.durationSec || 12.5,
+                attemptLabel: 'Sample Attempt 2',
+              }),
+            ]);
+            if (!ok || sampleRunSeqRef.current !== runId) return;
+            setSampleMedia(media);
+            setAttempt2Analysis(pack.attempt2Analysis);
+            setAttempt2Transcripts({
+              raw: target.sampleClean || '',
+              clean: target.sampleClean || '',
+            });
+            setStep('mirror');
+          } catch (err) {
+            if (sampleRunSeqRef.current === runId) {
+              setErrorBanner(err.message || 'Could not load sample Attempt 2.');
+            }
+          } finally {
+            if (sampleRunSeqRef.current === runId) {
+              setAnalyzing(false);
+              setAnalysisMeta((prev) => ({ ...prev, startedAtMs: 0 }));
+            }
+          }
+          return;
+        }
+
+        setAnalyzing(true);
         try {
-          setAttemptNumber(2);
-          const crispUrl =
-            target.sampleCrispAudioUrl ||
-            (SCENARIOS.some((s) => s.id === target.id)
-              ? `/assets/samples/${target.id}-crisp.mp3`
-              : '');
           const media = await loadSpeechSampleAsWav(crispUrl, {
             durationSec: 12.5,
             pauses: false,
@@ -614,7 +710,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
             silenceFreezes: [],
             wordTimestamps: sttWords,
             attempt: 2,
-            isSample: false,
+            isSample: true,
           });
         } catch (err) {
           setErrorBanner(err.message || 'Could not simulate Attempt 2 re-speak.');
@@ -626,12 +722,48 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
       setAttemptNumber(1);
       setAttempt2Analysis(null);
       setAttempt2Transcripts({ raw: '', clean: '' });
+      setDictateNotesState({ notesText: '', model: '' });
+      activeSessionIdRef.current = '';
+      activeShareIdRef.current = '';
       const rawUrl =
         target.sampleRawAudioUrl ||
         (SCENARIOS.some((s) => s.id === target.id)
           ? `/assets/samples/${target.id}-raw.mp3`
           : '');
       const targetFreezes = target.sampleFreezes || [{ startSec: 7.2, durationSec: 1.7 }];
+
+      if (pack?.attempt1Analysis) {
+        try {
+          const mediaPromise = loadSpeechSampleAsWav(rawUrl, {
+            durationSec: target.sampleDurationSec || 19,
+            pauses: true,
+            freezeWindows: targetFreezes,
+          });
+          const [media, ok] = await Promise.all([
+            mediaPromise,
+            runSampleProgressSequence(runId, {
+              audioDurationSec: target.sampleDurationSec || 19,
+              attemptLabel: 'Sample Attempt 1',
+            }),
+          ]);
+          if (!ok || sampleRunSeqRef.current !== runId) return;
+          setSampleMedia(media);
+          setAttempt1Analysis(pack.attempt1Analysis);
+          setAttempt1Transcripts({ raw: target.sampleRaw, clean: target.sampleClean });
+          setStep('mirror');
+        } catch (err) {
+          if (sampleRunSeqRef.current === runId) {
+            setErrorBanner(err.message || 'Could not load sample Attempt 1.');
+          }
+        } finally {
+          if (sampleRunSeqRef.current === runId) {
+            setAnalyzing(false);
+            setAnalysisMeta((prev) => ({ ...prev, startedAtMs: 0 }));
+          }
+        }
+        return;
+      }
+
       const media = await loadSpeechSampleAsWav(rawUrl, {
         durationSec: target.sampleDurationSec || 19,
         pauses: true,
@@ -653,8 +785,99 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
         isSample: true,
       });
     },
-    [dictionaryContext, onNavigate, pathname, runAnalysis, selectedScenario, settings]
+    [dictionaryContext, onNavigate, pathname, runAnalysis, runSampleProgressSequence, selectedScenario, settings]
   );
+
+  const handleSaveSampleToProgress = useCallback(() => {
+    if (!attempt1Analysis) return;
+    const nextMem = recordCrutchesToMemory(attempt1Analysis.events || []);
+    setCrutchMemory(nextMem);
+
+    const category = selectedScenario?.category || 'Daily Clarity';
+    const sessId = activeSessionIdRef.current || `sess_${Date.now().toString(36)}`;
+    activeSessionIdRef.current = sessId;
+    const beats = attempt1Analysis?.anchorBeats || attempt2Analysis?.anchorBeats || [];
+    const script = attempt1Analysis?.tightenedScript || attempt2Analysis?.tightenedScript || '';
+
+    let autoShareId = activeShareIdRef.current || '';
+    if (attempt2Analysis) {
+      const streakInfo = computeDailyStreak();
+      autoShareId = saveShareCard({
+        id: autoShareId || undefined,
+        scenarioTitle: selectedScenario?.title || category,
+        category,
+        languageCode: settings.languageCode,
+        streakDays: Math.max(1, streakInfo.currentStreak || 1),
+        attempt1: {
+          durationSec: attempt1Analysis?.durationSec || 0,
+          timeToPointSec: attempt1Analysis?.timeToPointSec || 0,
+          crutchesPerMin: attempt1Analysis?.crutchesPerMin || 0,
+          freezeCount: attempt1Analysis?.freezeCount || 0,
+          wordsPerMin: attempt1Analysis?.wordsPerMin || 0,
+          prismScore: attempt1Analysis?.prism?.clarityScore || 0,
+          prism: attempt1Analysis?.prism || null,
+          events: (attempt1Analysis?.events || []).slice(0, 14),
+          keytermCoverage: attempt1Analysis?.keytermCoverage || null,
+          rawTranscript: attempt1Transcripts.raw || selectedScenario?.sampleRaw || '',
+        },
+        attempt2: {
+          durationSec: attempt2Analysis?.durationSec || 0,
+          timeToPointSec: attempt2Analysis?.timeToPointSec || 0,
+          crutchesPerMin: attempt2Analysis?.crutchesPerMin || 0,
+          freezeCount: attempt2Analysis?.freezeCount || 0,
+          wordsPerMin: attempt2Analysis?.wordsPerMin || 0,
+          prismScore: attempt2Analysis?.prism?.clarityScore || 0,
+          prism: attempt2Analysis?.prism || null,
+          keytermCoverage: attempt2Analysis?.keytermCoverage || null,
+          cleanedTranscript: attempt2Transcripts.clean || selectedScenario?.sampleClean || '',
+        },
+        anchorBeats: beats,
+        tightenedScript: script,
+        dictateNotes: dictateNotesState.notesText || '',
+        dictateModel: dictateNotesState.model || '',
+      });
+      activeShareIdRef.current = autoShareId;
+    }
+
+    recordPracticeSession({
+      id: sessId,
+      scenarioId: selectedScenario?.id,
+      scenarioTitle: selectedScenario?.title || category,
+      category,
+      languageCode: settings.languageCode,
+      shareId: autoShareId || undefined,
+      anchorBeats: beats,
+      tightenedScript: script,
+      dictateNotes: dictateNotesState.notesText || '',
+      dictateModel: dictateNotesState.model || '',
+      attempt1: {
+        timeToPointSec: attempt1Analysis?.timeToPointSec || 0,
+        crutchesPerMin: attempt1Analysis?.crutchesPerMin || 0,
+        freezeCount: attempt1Analysis?.freezeCount || 0,
+        prismScore: attempt1Analysis?.prism?.clarityScore || 0,
+      },
+      ...(attempt2Analysis
+        ? {
+            attempt2: {
+              timeToPointSec: attempt2Analysis?.timeToPointSec || 0,
+              crutchesPerMin: attempt2Analysis?.crutchesPerMin || 0,
+              freezeCount: attempt2Analysis?.freezeCount || 0,
+              prismScore: attempt2Analysis?.prism?.clarityScore || 0,
+            },
+          }
+        : {}),
+    });
+    setSampleSaved(true);
+  }, [
+    attempt1Analysis,
+    attempt1Transcripts.raw,
+    attempt2Analysis,
+    attempt2Transcripts.clean,
+    dictateNotesState.model,
+    dictateNotesState.notesText,
+    selectedScenario,
+    settings.languageCode,
+  ]);
 
   useEffect(() => {
     const params = new URLSearchParams(search || '');
@@ -692,7 +915,9 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
       }
     } else if (isSample && pathname.startsWith('/app')) {
       const flagshipSample =
-        scenarios.find((s) => Boolean(s.sampleRawAudioUrl)) || SCENARIOS[0];
+        scenarios.find((s) => s.id === 'placement-project') ||
+        scenarios.find((s) => Boolean(s.sampleRawAudioUrl)) ||
+        SCENARIOS[0];
       handleRunSampleForScenario(flagshipSample);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -762,6 +987,8 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
       setInDefenseMode(false);
       setDefenseState(null);
       setSampleMedia(null);
+      setIsSampleRun(false);
+      setSampleSaved(false);
       setAttemptNumber(nextAttempt);
       if (nextAttempt === 1) {
         setAttempt1Analysis(null);
@@ -827,6 +1054,36 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
     setContextLoading(true);
     setDocError('');
     setErrorBanner('');
+    contextTimersRef.current.forEach((t) => clearTimeout(t));
+    contextTimersRef.current = [];
+    if (contextCloseTimerRef.current) {
+      clearTimeout(contextCloseTimerRef.current);
+      contextCloseTimerRef.current = null;
+    }
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    setContextOverlayResult(null);
+    setContextOverlayMeta({
+      filename: filename || 'Role & Notes Context',
+      fileSize: Number(fileSize) || 0,
+      hasFile: Boolean(fileBase64 || filename),
+      startedAtMs: Date.now(),
+    });
+    setContextStage('document');
+    setContextOverlayOpen(true);
+
+    const tKeyterms = setTimeout(() => {
+      setContextStage((prev) => (prev === 'document' ? 'keyterms' : prev));
+    }, prefersReduced ? 120 : 850);
+    const tScenarios = setTimeout(() => {
+      setContextStage((prev) => (prev === 'complete' ? prev : 'scenarios'));
+    }, prefersReduced ? 240 : 1850);
+    contextTimersRef.current = [tKeyterms, tScenarios];
+
+    let succeeded = false;
     try {
       const res = await fetch('/api/resume-context', {
         method: 'POST',
@@ -888,11 +1145,32 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
         customQuestions: customQs,
         docMeta: nextDocMeta,
       });
+
+      succeeded = true;
+      contextTimersRef.current.forEach((t) => clearTimeout(t));
+      contextTimersRef.current = [];
+      setContextOverlayResult({
+        keyterms: data.dictionaryContext || [],
+        drillCount: customQs.length,
+        drillTitles: customQs.map((q) => q.title),
+      });
+      setContextStage('complete');
+      contextCloseTimerRef.current = setTimeout(() => {
+        setContextOverlayOpen(false);
+        contextCloseTimerRef.current = null;
+      }, prefersReduced ? 500 : 1450);
     } catch (err) {
+      contextTimersRef.current.forEach((t) => clearTimeout(t));
+      contextTimersRef.current = [];
+      setContextOverlayOpen(false);
       const msg = err.message || 'Document context failed.';
       setDocError(msg);
       setErrorBanner(msg);
     } finally {
+      if (!succeeded) {
+        contextTimersRef.current.forEach((t) => clearTimeout(t));
+        contextTimersRef.current = [];
+      }
       setContextLoading(false);
     }
   };
@@ -1584,6 +1862,46 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
 
             {!analyzing && !inVoiceAgentMode && step === 'mirror' && activeAnalysis && (
               <div>
+                {!inDefenseMode && isSampleRun && (
+                  <div className="mb-4 rounded-xl border border-slate-200/90 bg-white/95 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm fade-in">
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="badge bg-slate-900 text-white">Sample Preview</span>
+                        <span className="text-[11px] font-medium text-emerald-700">
+                          {DEMO_PACKS[selectedScenario?.id] ? 'Instant Sarvam AI pack' : 'Pre-recorded audio'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600">
+                        {DEMO_PACKS[selectedScenario?.id]
+                          ? 'Pre-generated with Sarvam AI so you can test every feature without a mic. Not saved to Progress unless you save it.'
+                          : 'Try every feature with pre-recorded audio. Not saved to Progress unless you save it.'}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {sampleSaved ? (
+                        <>
+                          <span className="badge badge-success">Saved to Progress</span>
+                          <button
+                            type="button"
+                            onClick={() => onNavigate('/dashboard')}
+                            className="btn btn-ghost btn-sm bg-white"
+                          >
+                            View Progress →
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleSaveSampleToProgress}
+                          className="btn btn-primary btn-sm"
+                        >
+                          Save Sample to Progress
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {inDefenseMode ? (
                   <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50/75 px-4 py-3 flex flex-wrap items-center justify-between gap-3 fade-in">
                     <div className="space-y-0.5 min-w-0">
@@ -1615,6 +1933,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
                   )
                 )}
                 <FluencyMirror
+                  key={`${selectedScenario?.id || 'sc'}-${inDefenseMode ? 'def' : attemptNumber}-${isSampleRun ? 'sample' : 'live'}`}
                   scenario={inDefenseMode && defenseState?.scenario ? defenseState.scenario : selectedScenario}
                   attemptNumber={inDefenseMode ? 'Defense' : attemptNumber}
                   defenseMode={inDefenseMode}
@@ -1624,6 +1943,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
                   audioUrl={activeMirrorAudioUrl}
                   audioBase64={activeMirrorAudioBase64}
                   isSample={inDefenseMode ? Boolean(defenseState?.isSample) : Boolean(sampleMedia)}
+                  demoPack={inDefenseMode || !isSampleRun ? null : DEMO_PACKS[selectedScenario?.id] || null}
                   settings={settings}
                   hasRoleContext={Boolean(dictionaryContext.length || resumeText || jobText)}
                   dictionaryContext={dictionaryContext}
@@ -1665,6 +1985,8 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
                   onBackToSetup={() => {
                     setInDefenseMode(false);
                     setSampleMedia(null);
+                    setIsSampleRun(false);
+                    setSampleSaved(false);
                     setStep('setup');
                   }}
                   onOpenSettings={openSettingsAndScroll}
@@ -1702,6 +2024,23 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
           <SarvamMotif tone="dark" width={92} />
         </div>
       </footer>
+
+      <DocumentSyncProgress
+        isOpen={contextOverlayOpen}
+        stage={contextStage}
+        filename={contextOverlayMeta.filename}
+        fileSize={contextOverlayMeta.fileSize}
+        hasFile={contextOverlayMeta.hasFile}
+        startedAtMs={contextOverlayMeta.startedAtMs}
+        resultSummary={contextOverlayResult}
+        onContinue={() => {
+          if (contextCloseTimerRef.current) {
+            clearTimeout(contextCloseTimerRef.current);
+            contextCloseTimerRef.current = null;
+          }
+          setContextOverlayOpen(false);
+        }}
+      />
     </div>
   );
 }

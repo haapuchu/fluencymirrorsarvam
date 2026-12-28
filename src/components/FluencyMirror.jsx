@@ -110,6 +110,7 @@ export function FluencyMirror({
   audioUrl,
   audioBase64,
   isSample = false,
+  demoPack = null,
   settings,
   hasRoleContext,
   dictionaryContext = [],
@@ -257,10 +258,10 @@ export function FluencyMirror({
     setCloneState({ loading: false, audioUrl: '', cloned: false, model: '', notice: '' });
     abPhaseRef.current = '';
     setAbState({ active: false, preparing: false, phase: '', notice: '' });
-    if (translatedUrlRef.current) {
+    if (translatedUrlRef.current && translatedUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(translatedUrlRef.current);
-      translatedUrlRef.current = '';
     }
+    translatedUrlRef.current = '';
     setTranslationState({
       loading: false,
       error: '',
@@ -677,6 +678,30 @@ export function FluencyMirror({
       return;
     }
 
+    if (isSample && demoPack?.probeAudioUrls?.[idx] && probeAudioRef.current) {
+      const staticUrl = demoPack.probeAudioUrls[idx];
+      if (probeUrlRef.current && probeUrlRef.current.startsWith('blob:')) {
+        URL.revokeObjectURL(probeUrlRef.current);
+      }
+      probeUrlRef.current = staticUrl;
+      probeAudioRef.current.src = staticUrl;
+      probeAudioRef.current
+        .play()
+        .then(() =>
+          setProbeState({
+            loadingIdx: -1,
+            activeIdx: idx,
+            playing: true,
+            notice: 'Sample preview · Pre-generated with Sarvam TTS.',
+          })
+        )
+        .catch(() => {
+          setProbeState({ loadingIdx: -1, activeIdx: idx, playing: false, notice: '' });
+          speakBrowser(qText);
+        });
+      return;
+    }
+
     setProbeState({ loadingIdx: idx, activeIdx: -1, playing: false, notice: '' });
     try {
       const res = await fetch('/api/sarvam/tts', {
@@ -725,10 +750,34 @@ export function FluencyMirror({
     if (translatedAudioRef.current && !translatedAudioRef.current.paused) {
       translatedAudioRef.current.pause();
     }
-    if (translatedUrlRef.current) {
+    if (translatedUrlRef.current && translatedUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(translatedUrlRef.current);
-      translatedUrlRef.current = '';
     }
+    translatedUrlRef.current = '';
+
+    if (
+      isSample &&
+      demoPack?.translationHi &&
+      translateTarget === 'hi-IN' &&
+      translateMode === 'modern-colloquial' &&
+      !romanScript
+    ) {
+      const hiAudioUrl = demoPack.translationHiAudioUrl || '';
+      if (hiAudioUrl) translatedUrlRef.current = hiAudioUrl;
+      setTranslationState({
+        loading: false,
+        error: '',
+        result: demoPack.translationHi,
+        audioLoading: false,
+        audioUrl: hiAudioUrl,
+        cloned: false,
+        model: hiAudioUrl ? 'bulbul:v4-flash' : '',
+        notice: demoPack.translationHi.notice || 'Sample preview · Pre-generated with Mayura Translate.',
+        playing: false,
+      });
+      return;
+    }
+
     setTranslationState({
       loading: true,
       error: '',
@@ -873,6 +922,20 @@ export function FluencyMirror({
 
   const handleExtractDictateNotes = async () => {
     if (dictateState.loading) return;
+    if (isSample && demoPack?.dictate?.notesText) {
+      setDictateState({
+        loading: false,
+        notesText: demoPack.dictate.notesText,
+        model: demoPack.dictate.model || 'dictate-v1',
+        notice: demoPack.dictate.notice || 'Sample preview · Pre-generated with Sarvam Dictate.',
+        error: '',
+      });
+      onDictateNotesReady?.({
+        notesText: demoPack.dictate.notesText,
+        model: demoPack.dictate.model || 'dictate-v1',
+      });
+      return;
+    }
     setDictateState({ loading: true, notesText: '', model: '', notice: '', error: '' });
     try {
       const res = await fetch('/api/sarvam/dictate', {
@@ -912,6 +975,18 @@ export function FluencyMirror({
 
   const handleRunSecondOpinion = async () => {
     if (secondOpinionState.loading) return;
+    if (
+      isSample &&
+      demoPack?.secondOpinion &&
+      tokenFactoryModel === (demoPack.secondOpinion.model || 'gemma4')
+    ) {
+      setSecondOpinionState({
+        loading: false,
+        result: demoPack.secondOpinion,
+        error: '',
+      });
+      return;
+    }
     setSecondOpinionState({ loading: true, result: null, error: '' });
     try {
       const res = await fetch('/api/sarvam/second-opinion', {

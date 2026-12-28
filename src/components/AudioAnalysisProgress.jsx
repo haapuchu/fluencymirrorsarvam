@@ -228,7 +228,11 @@ export function AudioAnalysisProgress({
       <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
         <span>{langLabel}</span>
         <span>
-          {keytermsCount > 0 ? `${keytermsCount} keyterms applied` : '16 kHz PCM capture'}
+          {isSample
+            ? 'Sample preview · Pre-generated Sarvam AI diagnostics'
+            : keytermsCount > 0
+              ? `${keytermsCount} keyterms applied`
+              : '16 kHz PCM capture'}
         </span>
       </div>
     </section>
