@@ -19,59 +19,70 @@
 
 Most people can write a clear, confident answer when given two minutes to think and backspace. Put them in a live room — a campus placement interview, salary negotiation, client standup, founder pitch, or tough everyday conversation — and clarity breaks down. They open with ten seconds of preamble, lean on bilingual filler bridges (`matlab`, `yaar`, `toh`, `basically`, `actually`), or stall into silent freezes.
 
-Existing tools fail to fix this for two reasons:
+Existing tools miss this for two reasons:
 1. **They polish text instead of speaking habits.** Standard transcription tools silently strip fillers and hesitations, hiding the exact moments that caused a speaker to lose momentum.
 2. **They display live captions while recording.** Reading your own words mid-sentence encourages mental editing rather than real-time spoken recall.
 
-**Fluency Mirror** flips the model into a repeatable **90-second closed loop**:
+**Fluency Mirror** turns spoken clarity into a repeatable **90-second closed loop**:
 
 **Context Sync → Blind Capture → Own-Voice Acoustic Mirror → Calibrated Re-Speak → Live 3-Turn Voice Agent → Proof Artifact**
 
-Every stage runs directly on **Sarvam AI** models and APIs using a single unified `SARVAM_API_KEY`. The output of one Sarvam service feeds straight into the next — document understanding primes speech recognition vocabulary, verbatim timestamps drive waveform scrubbing, reasoning compresses rambling speech into speakable beats, voice cloning replays that tighter version in your own voice, and calibrated rubric scoring quantifies measurable delta between Attempt 1 and Attempt 2.
+Every stage runs directly on **Sarvam AI** models and APIs using a single unified `SARVAM_API_KEY`. The output of one Sarvam service feeds straight into the next — document understanding primes speech recognition vocabulary, verbatim timestamps drive waveform scrubbing, reasoning compresses rambling speech into speakable beats, voice cloning replays that tighter version in your own voice, and calibrated rubric scoring quantifies measurable improvement between Attempt 1 and Attempt 2.
 
 ---
 
-## Working Product Screenshots
+## What Makes It Different
 
-All screenshots below are captured directly from the live application and stored locally in `public/assets/showcase/`.
-
-| Stacked Acoustic Mirror & Own-Voice Clone | Live 3-Turn Voice Agent Sparring |
-|---|---|
-| ![Stacked Acoustic Mirror and Own-Voice Clone](public/assets/showcase/acoustic-mirror.jpg) | ![Live 3-Turn Voice Agent Sparring](public/assets/showcase/voice-agent.jpg) |
-| `Saaras v4` word timestamps pin every filler and `>1.2s` freeze on Track 1 for 3-second stumble replay. Track 2 plays your tightened script via **Instant Voice Cloning** beside a dashed saved-time lane, paired with **Mayura Translate**. | Real-time conversational sparring powered by **Saaras v4 Streaming** (WebSocket toggle), `sarvam-105b-conversations`, expressive counterpart TTS with `dict_id`, and an end-of-call **Sarvam Prism** scorecard. |
-
-| Document AI & Tailored Drill Sync | Sarvam Dictate & Token Factory V2 |
-|---|---|
-| ![Document AI and Tailored Drill Sync](public/assets/showcase/document-ai.jpg) | ![Sarvam Dictate and Token Factory V2](public/assets/showcase/dictate-token-factory.jpg) |
-| Upload a resume PDF, pitch deck, or handwritten note photo. **Document AI (Sarvam Vision)** extracts text through a live page-scanning modal, arms up to `50` custom `saaras:v4` keyterms, and generates 3 tailored speaking drills. | **Sarvam Dictate** (`dictate-v1`) distills filler-heavy audio into clean Markdown bullet notes while preserving numbers. **Token Factory V2** provides an open-weight second opinion (`gemma4`, `qwen38-27b`, `glm5.3-flash`). |
-
-| Editorial Delta Share Card (`1200×630`, `1080×1080`, `1080×1350`) | Clear Overlay & Custom Photo Backdrop |
-|---|---|
-| ![Editorial Delta Share Card](public/assets/showcase/share-card.jpg) | ![Clear Overlay and Custom Photo Backdrop](public/assets/showcase/overlay-backdrop.jpg) |
-| Client-side 2× hi-DPI Canvas export with real Attempt 1 vs. Attempt 2 waveforms, **Sarvam Prism** deltas, 7-day habit dots, WPM, corner QR code, and portable `#d=` share URLs. | Transparent PNG overlay mode keeps drop shadows strictly on text so metrics sit cleanly over any uploaded workspace photo with an adjustable vertical scrim slider. |
-
-| Progress Tracker & Habit Trends | Engine Settings, Whisper Mode & Pronunciation Dict |
-|---|---|
-| ![Progress Tracker and Habit Trends](public/assets/showcase/progress-dashboard.jpg) | ![Engine Settings and Pronunciation Dictionary](public/assets/showcase/engine-settings.jpg) |
-| Starts completely blank for first-time visitors. Persists daily streaks, 7-day cadence, SVG trend charts (`Time-to-Point`, `Crutches/Min`, `Sarvam Prism`), Indic crutch heatmaps, and `.md` session exports locally in IndexedDB. | Single unified `SARVAM_API_KEY` controls 12 language presets, selectable TTS engine, counterpart personas, **Hostel Whisper Mode (`3.2×` gain)**, spoken **Cut Me Off** interruptions, and **Pronunciation Dictionary (`dict_id`)** A/B audio previews. |
+- **Blind Capture (No Teleprompter Crutch):** Live transcripts stay hidden while speaking, exposing real pacing and `>1.2s` mid-sentence freezes instead of letting speakers edit sentences on screen.
+- **Hear Your Crisp Self (Own-Voice Cloning):** Rather than playing model answers in a stranger's voice, Fluency Mirror extracts clean vocal frames from Attempt 1 and speaks the tightened script back in the speaker's own cloned voice.
+- **Interactive Stumble Replay:** Every filler, Hinglish crutch, and pause maps to `saaras:v4` word timestamps. Clicking any row in **Crutch & Pause Map** smoothly scrolls the page to Track 1, highlights the exact marker, and replays the 3-second audio window around that stumble.
+- **Hostel Whisper Mode (`3.2×` Gain) & Spoken "Cut Me Off" Interruptions:** Designed for students and builders practicing quietly in shared rooms while still facing real-time audible interruption when preamble exceeds `15s` or silence hits `2.4s`.
+- **Context-Grounded Vocabulary & Pronunciation:** Uploaded resumes, pitch decks, and note photos seed up to `50` custom `saaras:v4` keyterms and 3 tailored drills, paired with live **Pronunciation Dictionary (`dict_id`)** A/B audio previews.
+- **Zero Accent Policing:** Evaluates structure, directness, filler habits, and recovery across 12 Indian language and code-mix presets rather than penalizing Indian accents.
 
 ---
 
-## Alignment With the Hackathon Rubric (50 Points)
+## Product Walkthrough
 
-| Criterion (0–10) | How Fluency Mirror Delivers |
-|---|---|
-| **Does it work?** | Fully deployed live at [fluencymirrorsarvam.onrender.com](https://fluencymirrorsarvam.onrender.com/). Evaluators can complete the entire loop end to end with a live microphone **or** through instant **Sample Preview** packs (Campus Placement, Salary Negotiation, 60-Second Pitch) pre-generated live from Sarvam AI. Automated offline and mocked SDK checks pass via `npm run test:smoke`. |
-| **Sarvam depth** | Integrates **13 Sarvam AI capabilities** across **14 Express API endpoints** on one `SARVAM_API_KEY` — not a single chat wrapper. Every major stage depends structurally on Sarvam: Document AI feeds Saaras keyterms, Saaras verbatim timestamps feed Mirror scrubbing, Sarvam 105B feeds Voice Cloning, Bulbul + Pronunciation Dictionary drive live interruptions and Voice Agents, and Sarvam Prism produces deterministic rubric deltas. |
-| **Usefulness** | Built squarely for the **Upskill (Learn a New Skill)** resolution track. Turns *"speak clearly under pressure"* into a daily 90-second habit covering real Indian situations — campus placements, salary negotiations, client standups, 60-second pitches, landlord/clinic pushback, and regional-to-English call recaps — across 12 Indian language and code-mix presets without accent policing. |
-| **Originality** | Combines five distinct mechanics rarely seen together: (1) **Blind Capture** hiding captions mid-speech, (2) **Hear Your Crisp Self** replaying the tightened script in the user's own cloned voice, (3) **3-second stumble replay** with Crutch & Pause Map auto-scroll to the waveform, (4) **Hostel Whisper Mode (`3.2×` gain)** with live spoken **Cut Me Off** interruptions, and (5) **Document AI → 50 Saaras keyterms + Pronunciation Dictionary A/B audio checks** paired with Strava-style `#d=` portable delta cards. |
-| **Polish** | Responsive across desktop and mobile (`360px`–`1440px+`) with touch-sized controls and iOS input zoom protection, WCAG 2.2 AA muted-text contrast (`#5c6b7e`), `11px` type floor, 9 **Noto Sans Indic** `unicode-range` script fallbacks, italic **Instrument Serif** spoken quotes, paced **Sample Analysis** and **Document AI scanning** modals, interactive **Quick Tour**, Coverflow showcase, route-aware Open Graph / WhatsApp link previews, and clear local setup instructions below. |
+Full-resolution captures (`1440×900`) taken directly from the working application.
+
+### 1. Stacked Acoustic Mirror & Own-Voice Clone
+![Stacked Acoustic Mirror and Own-Voice Clone](public/assets/readme/01-acoustic-mirror.jpg)
+*`Saaras v4` word timestamps pin every filler and `>1.2s` freeze on Track 1 for 3-second stumble replay. Track 2 plays your tightened script via **Instant Voice Cloning** beside a proportional dashed saved-time lane (`−9s saved`), paired with **Mayura Translate**.*
+
+### 2. Sarvam Dictate, Token Factory V2 & Follow-Up Probes
+![Sarvam Dictate, Token Factory V2, and Follow-Up Probes](public/assets/readme/02-dictate-token-factory.jpg)
+*`Sarvam Dictate` (`dictate-v1-2026-11-11`) turns filler-heavy speech into structured Markdown notes while keeping exact numbers intact. `Token Factory V2` adds an independent open-weight hiring-manager critique (`gemma4`, `qwen38-27b`, `glm5.3-flash`). Below, `Sarvam 105B` generates 3 spoken follow-up probes with 1-click **Hear** playback and 20-second Live Defense drills.*
+
+### 3. Attempt 1 → Attempt 2 Re-Speak Delta Matrix
+![Attempt 1 to Attempt 2 Re-Speak Delta Matrix](public/assets/readme/03-respeak-delta.jpg)
+*Objective before/after progress across Time-to-Point (`4.5s → 2.1s`), Crutches/Min (`17.3 → 0.0`), Freezes (`1 → 0`), and **Sarvam Prism** (`66 → 70/100`), with a transparent **Sample Preview** bar that leaves browser history untouched until you click **Save Sample to Progress**.*
+
+### 4. Document AI (Sarvam Vision) Scanning & Keyterm Extraction
+![Document AI Scanning Modal with 50 Keyterms Armed](public/assets/readme/04-document-ai-modal.jpg)
+*Drop a resume PDF, pitch deck, or photo of handwritten notes. **Document AI** scans the material through a live page-scanning dialog, arms up to `50` custom `saaras:v4` keyterms, and drafts 3 tailored speaking prompts grounded in your own work.*
+
+### 5. Live 3-Turn Voice Agent Sparring
+![Live 3-Turn Voice Agent Sparring](public/assets/readme/06-voice-agent.jpg)
+*Real-time conversational sparring powered by **Saaras v4 Streaming** (WebSocket toggle), `sarvam-105b-conversations`, expressive counterpart TTS with `dict_id`, and a live reactive Mirror Orb — finishing with a calibrated **Sarvam Prism** Counterpart Pressure Scorecard.*
+
+### 6. Sarvam Engine Settings & Pronunciation Dictionary (`dict_id`)
+![Sarvam Engine Settings and Pronunciation Dictionary](public/assets/readme/05-engine-settings.jpg)
+*One unified `SARVAM_API_KEY` controls 12 language presets, TTS model choice, counterpart personas, **Hostel Whisper Mode (`3.2×` gain)**, spoken **Cut Me Off** interruptions, WebSocket streaming STT, and **Pronunciation Dictionary** rules with loaded PDF term quick-tests.*
+
+### 7. Progress Tracker & Longitudinal Habits
+![Progress Tracker and Habit Trends](public/assets/readme/07-progress-dashboard.jpg)
+*Starts completely blank for first-time visitors. Tracks daily streaks, 7-day cadence, SVG trend lines (`Time-to-Point`, `Crutches/Min`, `Sarvam Prism`) with white label halos, Indic crutch heatmaps, and session exports (`.md` notes and Share Card re-links) locally in IndexedDB.*
+
+### 8. Editorial Share Card Studio (`1200×630`, `1080×1080`, `1080×1350`)
+![Editorial Share Card Studio](public/assets/readme/08-share-card-studio.jpg)
+*Client-side 2× hi-DPI Canvas export in **Noir**, **Ivory Paper**, and **Clear Overlay** (with custom photo backdrop + scrim slider), showing real Attempt 1 vs. Attempt 2 waveforms, 7-day habit dots, WPM, corner QR code, platform caption tabs, and portable `#d=` share URLs.*
 
 ---
 
 ## Why Sarvam AI Is Essential to Fluency Mirror
 
-Removing Sarvam AI does not simply downgrade wording — it breaks the core mechanics of the application.
+Removing Sarvam AI does not simply degrade phrasing — it breaks the core mechanics of the application.
 
 ```mermaid
 flowchart LR
@@ -110,20 +121,20 @@ flowchart LR
 
 ---
 
-## Two-Minute Judge Walkthrough
+## Two-Minute Walkthrough
 
-1. **Open the live site:** [fluencymirrorsarvam.onrender.com](https://fluencymirrorsarvam.onrender.com/). Check `/dashboard` first — new visitors start completely blank (`0 days` streak, `0` sessions).
+1. **Open the live site:** [fluencymirrorsarvam.onrender.com](https://fluencymirrorsarvam.onrender.com/). Visit `/dashboard` first — new visitors start completely blank (`0 days` streak, `0` sessions).
 2. **Try a live recording *or* instant Sample Mode:**
-   - **Live mic path:** Go to `/app`, pick any scenario (or `+ Custom Topic`), click **Start Speaking**, speak for 15–45 seconds with live captions hidden, and stop to run the live Sarvam pipeline.
-   - **Instant no-mic path:** Open `/app?sample=1` (defaults to **Campus Placement** — `placement-project`). You will see a paced **Sample Preview** progress bar (`saaras:v4` → `sarvam-105b` → `sarvam-prism`), transparently labeled as pre-generated Sarvam AI diagnostics. Three flagship packs are included (`placement-project`, `salary-negotiation`, `sixty-second-pitch`), covering live-generated diagnostics, Attempt 2 deltas, Hindi Mayura translation + audio, `dictate-v1` notes, `gemma4` critiques, and 9 synthesized follow-up probe MP3 clips.
-3. **Test downstream features on the Mirror screen:**
-   - Click any row in **Card 2 · Crutch & Pause Map** — the page smoothly scrolls to the **Track 1** waveform, highlights the stumble pill, and replays the 3-second audio window.
-   - Play **Track 2 · Hear Your Crisp Self**, switch **Mayura Translate** to Hindi (or any language), click **Extract Clean Notes** (`Sarvam Dictate`), **Get Open-Weight Critique** (`Token Factory V2`), and **Hear** on any follow-up probe.
-   - Click **Preview Sample Attempt 2** to view the **Attempt 1 → Attempt 2** delta matrix. Note that browser storage stays completely empty during Sample Mode until you explicitly click **Save Sample to Progress**.
-4. **Test Document AI & Live Sparring:**
-   - Drop a resume PDF or clear photo of printed/handwritten notes into **Document AI & Context Sync** (or click **Load Demo**). Watch the live scanning modal extract keyterms and generate 3 tailored drills.
-   - Launch **Start 3-Turn Voice Agent** to complete a live 3-round sparring call ending in a dark **Counterpart Pressure Scorecard**.
-   - Open `/share/demo` (or click **Create Shareable Delta Card**) to customize **Noir / Ivory Paper / Clear Overlay** formats across Wide, Square, and Story exports.
+   - **Live microphone path:** Go to `/app`, pick any scenario (or `+ Custom Topic`), click **Start Speaking**, speak for 15–45 seconds with live captions hidden, and stop to run the live Sarvam pipeline.
+   - **No-mic path:** Open `/app?sample=1` (defaults to **Campus Placement** — `placement-project`). A paced **Sample Preview** progress bar (`saaras:v4` → `sarvam-105b` → `sarvam-prism`) loads one of three flagship packs (`placement-project`, `salary-negotiation`, `sixty-second-pitch`) pre-generated live from Sarvam AI — complete with Attempt 2 deltas, Hindi Mayura translation + audio, `dictate-v1` notes, `gemma4` critiques, and 9 probe MP3 clips.
+3. **Explore the Mirror screen:**
+   - Click any row in **Crutch & Pause Map** to smoothly jump straight up to that exact spot on the **Track 1** waveform and replay 3 seconds.
+   - Play **Track 2 · Hear Your Crisp Self**, translate into Hindi (or any target language), extract **Sarvam Dictate** notes, run a **Token Factory V2** critique, and listen to follow-up probes.
+   - Click **Preview Sample Attempt 2** to inspect the delta matrix. Browser storage remains blank during Sample Mode until you explicitly click **Save Sample to Progress**.
+4. **Test Document AI, Voice Agent & Share Cards:**
+   - Drop a resume PDF or clear photo of printed/handwritten notes into **Document AI & Context Sync** (or click **Load Demo**) to watch the live scanning modal extract keyterms and generate 3 tailored drills.
+   - Launch **Start 3-Turn Voice Agent** to complete 3 live sparring rounds and unlock the dark **Counterpart Pressure Scorecard**.
+   - Open `/share/demo` (or click **Create Shareable Delta Card**) to export Noir, Ivory Paper, or Clear Overlay cards across Wide, Square, and Story sizes.
 
 ---
 
@@ -188,7 +199,7 @@ For development with hot module reload (Vite client on `5173` proxying `/api` to
 npm run dev
 ```
 
-*(Browser microphone access requires `http://localhost` or HTTPS. If testing live audio, allow microphone permission when prompted.)*
+*(Browser microphone access requires `http://localhost` or HTTPS. Allow microphone permission when prompted to record live audio.)*
 
 ### Option 2 — Docker (Single Command)
 
@@ -209,17 +220,17 @@ docker compose up --build
 
 ---
 
-## Language Coverage, Privacy & Engineering Craft
+## Language Coverage, Privacy & Craft
 
 - **12 Core Studio & Voice Presets:** EN + Hinglish (`codemix`), Indian English (`en-IN`), Hindi (`hi-IN`), Tamil (`ta-IN`), Telugu (`te-IN`), Kannada (`kn-IN`), Bengali (`bn-IN`), Marathi (`mr-IN`), Gujarati (`gu-IN`), Malayalam (`ml-IN`), Punjabi (`pa-IN`), and Odia (`od-IN`), plus extended regional script translation via `sarvam-translate:v1` and 13 languages in Voice Cloning.
-- **Typography & Accessibility:** `Geist` + `Geist Mono` (`tabular-nums`) paired with italic `Instrument Serif` for spoken quotes, 9 `Noto Sans Indic` fallbacks loaded via `unicode-range` subsetting, WCAG 2.2 AA muted-text contrast (`#5c6b7e`), `11px` type floor, SVG label halos, mobile touch targets with iOS anti-zoom input sizing, keyboard navigation, and `prefers-reduced-motion` support.
-- **Social Sharing & Link Previews:** Express injects route-aware Open Graph metadata (`og:url`, `og:title`, `og:description`, `og:locale: en_IN`) directly in raw HTML for `/`, `/app`, `/scenarios`, `/dashboard`, and `/share/*`, paired with a crisp `1200×630` baseline JPEG preview card (`public/assets/share.jpg`, `150.5 KB`) and `180×180` Apple touch icon.
+- **Typography & Accessibility:** `Geist` + `Geist Mono` (`tabular-nums`) paired with italic `Instrument Serif` for spoken quotes, 9 `Noto Sans Indic` fallbacks loaded via `unicode-range` subsetting, WCAG 2.2 AA muted-text contrast (`#5c6b7e`), `11px` type floor, SVG label halos, mobile touch targets (`360px`–`1440px+`) with iOS anti-zoom input sizing, keyboard navigation, and `prefers-reduced-motion` support.
+- **Social Sharing & Link Previews:** Express injects route-aware Open Graph metadata (`og:url`, `og:title`, `og:description`, `og:locale: en_IN`) directly in raw HTML for `/`, `/app`, `/scenarios`, `/dashboard`, and `/share/*`, paired with a `1200×630` baseline JPEG preview card (`public/assets/share.jpg`, `150.5 KB`) and `180×180` Apple touch icon.
 - **Privacy & Security:** Server-side `SARVAM_API_KEY` stays strictly inside Express (`server/`). Practice history, crutch memory, custom scenarios, and audio records remain local inside browser IndexedDB / `localStorage`. Shareable `#d=` URLs encode card summaries in UTF-8 without requiring a central database. A lightweight sliding-window rate guard protects shared demo quotas.
 
 ---
 
 ## Active Hackathon Build Status (Day 4 of 5 — Dec 28, 2026)
 
-Fluency Mirror is actively being refined during the **Sarvam AI Year-End Hackathon (Dec 25–30, 2026)**. The end-to-end product, live Render deployment, 3 Sarvam-generated flagship demo packs, Document AI scanning flow, mobile optimization, and route-aware link previews are live today. Additional polish based on ongoing tester feedback, remaining edge-case hardening, and final demo video packaging are scoped through Day 5 (Dec 30, 2026).
+Fluency Mirror is actively being refined during the **Sarvam AI Year-End Hackathon (Dec 25–30, 2026)**. Further polish based on tester feedback, remaining edge-case hardening, and final demo video packaging are scoped through Day 5 (Dec 30, 2026).
 
 Built by **Yuvnam Adit Singh** for the **Sarvam AI Year-End Hackathon**.
