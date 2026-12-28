@@ -2,7 +2,9 @@
 
 **Train spoken clarity under pressure in 90 seconds a day — powered end to end by Sarvam AI.**
 
-![Fluency Mirror preview card powered by Sarvam AI](public/assets/share.jpg)
+[![Fluency Mirror Demo Video — Powered by Sarvam AI](public/assets/share.jpg)](https://www.youtube.com/watch?v=CSlLk4xJ-r4)
+
+*Full 4-minute product walkthrough video: [youtube.com/watch?v=CSlLk4xJ-r4](https://www.youtube.com/watch?v=CSlLk4xJ-r4)*
 
 | Field | Details |
 |---|---|
@@ -10,6 +12,7 @@
 | **Event** | Sarvam AI Year-End Hackathon (December 25–30, 2026) |
 | **Track** | Upskill — Learn a New Skill |
 | **Live App** | [fluencymirrorsarvam.onrender.com](https://fluencymirrorsarvam.onrender.com/) |
+| **Demo Video** | [youtube.com/watch?v=CSlLk4xJ-r4](https://www.youtube.com/watch?v=CSlLk4xJ-r4) |
 | **Repository** | [github.com/haapuchu/fluencymirrorsarvam](https://github.com/haapuchu/fluencymirrorsarvam) |
 | **Stack** | React 18, Vite, Tailwind CSS, Express, Docker, `sarvamai` Node.js SDK |
 
@@ -44,7 +47,7 @@ Every stage runs directly on **Sarvam AI** models and APIs using a single unifie
 
 ## Product Walkthrough
 
-Full-resolution captures (`1440×900`) taken directly from the working application.
+Watch the full narrated demo on [YouTube](https://www.youtube.com/watch?v=CSlLk4xJ-r4), or inspect the full-resolution captures (`1440×900`) taken directly from the working application below.
 
 ### 1. Stacked Acoustic Mirror & Own-Voice Clone
 ![Stacked Acoustic Mirror and Own-Voice Clone](public/assets/readme/01-acoustic-mirror.jpg)
