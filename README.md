@@ -232,8 +232,4 @@ docker compose up --build
 
 ---
 
-## Active Hackathon Build Status (Day 4 of 5 — Dec 28, 2026)
-
-Fluency Mirror is actively being refined during the **Sarvam AI Year-End Hackathon (Dec 25–30, 2026)**. Further polish based on tester feedback, remaining edge-case hardening, and final demo video packaging are scoped through Day 5 (Dec 30, 2026).
-
 Built by **Yumnam Adit Singh** for the **Sarvam AI Year-End Hackathon**.
