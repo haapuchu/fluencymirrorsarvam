@@ -605,6 +605,10 @@ export function createApp() {
         title: 'Progress Delta Card · Fluency Mirror',
         desc: 'Before-and-after spoken clarity card with acoustic waveform contrast and calibrated Sarvam Prism scores.',
       },
+      '/privacy': {
+        title: 'Privacy Policy · Fluency Mirror',
+        desc: 'Local-first IndexedDB storage, transient Sarvam AI audio and document processing, BYOK key privacy, and instant data deletion.',
+      },
     };
     const escAttr = (val) => String(val).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
     const renderRouteHtml = (reqPath) => {

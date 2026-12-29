@@ -309,6 +309,28 @@ export function clearSessions() {
   return [];
 }
 
+export function clearShareCards() {
+  if (typeof window === 'undefined') return;
+  window.localStorage.removeItem(KEYS.SHARES);
+  idbClearStore(STORE_SHARES).catch(() => {});
+}
+
+export function clearAllLocalData({ includeApiKey = false } = {}) {
+  if (typeof window === 'undefined') return;
+  clearSessions();
+  clearShareCards();
+  clearCrutchMemory();
+  clearRoleProfile();
+  window.localStorage.removeItem(KEYS.CUSTOM_SCENARIOS);
+  window.localStorage.removeItem(KEYS.SPEAKER_HANDLE);
+  window.localStorage.removeItem(KEYS.ONBOARDING);
+  window.localStorage.removeItem(KEYS.SITE_TOUR_SEEN);
+  if (includeApiKey) {
+    const current = loadSettings();
+    saveSettings({ ...current, sarvamApiKey: '' });
+  }
+}
+
 function capSharesForLocalStorage(sharesObj = {}, maxLocal = 25) {
   const entries = Object.values(sharesObj || {}).filter((s) => s && s.id);
   entries.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));

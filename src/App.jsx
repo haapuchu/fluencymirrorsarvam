@@ -20,6 +20,7 @@ const loadLandingPage = () => import('./pages/LandingPage.jsx').then((m) => ({ d
 const loadScenariosPage = () => import('./pages/ScenariosPage.jsx').then((m) => ({ default: m.ScenariosPage }));
 const loadDashboardPage = () => import('./pages/DashboardPage.jsx').then((m) => ({ default: m.DashboardPage }));
 const loadShareCardPage = () => import('./pages/ShareCardPage.jsx').then((m) => ({ default: m.ShareCardPage }));
+const loadPrivacyPage = () => import('./pages/PrivacyPage.jsx').then((m) => ({ default: m.PrivacyPage }));
 const loadVoiceAgentSparring = () =>
   import('./components/VoiceAgentSparring.jsx').then((m) => ({ default: m.VoiceAgentSparring }));
 
@@ -27,6 +28,7 @@ const LandingPage = lazy(loadLandingPage);
 const ScenariosPage = lazy(loadScenariosPage);
 const DashboardPage = lazy(loadDashboardPage);
 const ShareCardPage = lazy(loadShareCardPage);
+const PrivacyPage = lazy(loadPrivacyPage);
 const VoiceAgentSparring = lazy(loadVoiceAgentSparring);
 
 function preloadAllRouteChunks() {
@@ -34,6 +36,7 @@ function preloadAllRouteChunks() {
   loadScenariosPage().catch(() => {});
   loadDashboardPage().catch(() => {});
   loadShareCardPage().catch(() => {});
+  loadPrivacyPage().catch(() => {});
   loadVoiceAgentSparring().catch(() => {});
 }
 
@@ -41,6 +44,7 @@ function preloadRouteByPath(path = '') {
   if (path.startsWith('/scenarios')) loadScenariosPage().catch(() => {});
   else if (path.startsWith('/dashboard')) loadDashboardPage().catch(() => {});
   else if (path.startsWith('/share')) loadShareCardPage().catch(() => {});
+  else if (path.startsWith('/privacy')) loadPrivacyPage().catch(() => {});
   else if (path === '/' || !path) loadLandingPage().catch(() => {});
 }
 
@@ -53,8 +57,11 @@ function RouteLoadingCard({ label = 'Loading view…' }) {
 }
 import {
   attachShareIdToSession,
+  clearAllLocalData,
   clearCrutchMemory,
   clearRoleProfile,
+  clearSessions,
+  clearShareCards,
   computeDailyStreak,
   getSarvamHeaders,
   hydrateStorageFromIndexedDb,
@@ -98,7 +105,8 @@ export default function App() {
     loc.pathname.startsWith('/app') ||
     loc.pathname.startsWith('/scenarios') ||
     loc.pathname.startsWith('/dashboard') ||
-    loc.pathname.startsWith('/share');
+    loc.pathname.startsWith('/share') ||
+    loc.pathname.startsWith('/privacy');
 
   useEffect(() => {
     const onPopState = () =>
@@ -1428,7 +1436,9 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
       ? 'Progress'
       : pathname.startsWith('/share')
         ? 'Share Card'
-        : inVoiceAgentMode
+        : pathname.startsWith('/privacy')
+          ? 'Privacy Policy'
+          : inVoiceAgentMode
           ? 'Live Voice Agent'
           : inDefenseMode
             ? '20s Live Defense'
@@ -1641,6 +1651,7 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
           onChange={handleUpdateSettings}
           envKeys={envKeys}
           dictionaryContext={dictionaryContext}
+          onNavigate={onNavigate}
         />
 
         <div
@@ -1651,13 +1662,42 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
                 ? 'route-share'
                 : pathname.startsWith('/scenarios')
                   ? 'route-scenarios'
-                  : `studio-${inVoiceAgentMode ? 'agent' : analyzing || (step === 'capture' && voice.status === 'finalizing') ? 'analyzing' : step}`
+                  : pathname.startsWith('/privacy')
+                    ? 'route-privacy'
+                    : `studio-${inVoiceAgentMode ? 'agent' : analyzing || (step === 'capture' && voice.status === 'finalizing') ? 'analyzing' : step}`
           }
           className="fm-route-fade"
         >
         {pathname.startsWith('/dashboard') ? (
           <Suspense fallback={<RouteLoadingCard label="Loading Spoken Clarity Progress…" />}>
             <DashboardPage onNavigate={onNavigate} />
+          </Suspense>
+        ) : pathname.startsWith('/privacy') ? (
+          <Suspense fallback={<RouteLoadingCard label="Loading Privacy Policy…" />}>
+            <PrivacyPage
+              onNavigate={onNavigate}
+              onClearHistoryAndCards={() => {
+                clearSessions();
+                clearShareCards();
+                setCrutchMemory(clearCrutchMemory());
+              }}
+              onClearProfileContext={() => {
+                handleClearProfile();
+                setCustomScenarios([]);
+                saveCustomScenarios([]);
+              }}
+              onClearBrowserApiKey={() => {
+                handleUpdateSettings({ ...settings, sarvamApiKey: '' });
+              }}
+              onClearEverything={() => {
+                clearAllLocalData({ includeApiKey: true });
+                handleClearProfile();
+                setCustomScenarios([]);
+                setCrutchMemory({ sessionsCompleted: 0, topCrutches: {} });
+                setSettings((prev) => ({ ...prev, sarvamApiKey: '' }));
+                setShowGuide(true);
+              }}
+            />
           </Suspense>
         ) : pathname.startsWith('/share') ? (
           <Suspense fallback={<RouteLoadingCard label="Rendering Shareable Artifact…" />}>
@@ -2008,20 +2048,32 @@ function ProductWorkspace({ pathname, search, onNavigate, onOpenTour, openSettin
       </main>
 
       <footer className="max-w-6xl mx-auto px-4 sm:px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-2 fm-no-print">
-        <div className="pt-5 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="pt-5 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center gap-2.5">
             <SarvamAttribution
               tone="dark"
               prefix="Fluency Mirror · Powered by"
               size={12}
               prefixClassName="text-slate-600"
             />
-            <span className="hidden sm:inline text-slate-300">|</span>
-            <span className="hidden sm:inline text-[11px] text-slate-500">
-              Saaras v4 · Instant Voice Cloning · Bulbul v4 · Mayura Translate · Dictate · Sarvam 105B · Token Factory · Sarvam Prism · Document AI
+            <span className="hidden lg:inline text-slate-300">|</span>
+            <span className="hidden lg:inline text-[11px] text-slate-500">
+              Saaras v4 · Instant Voice Cloning · Bulbul v4 · Mayura · Dictate · Sarvam 105B · Prism · Doc AI
             </span>
+            <span className="text-slate-300">|</span>
+            <a
+              href="/privacy"
+              onMouseEnter={() => preloadRouteByPath('/privacy')}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/privacy');
+              }}
+              className="text-[11px] font-medium text-slate-600 hover:text-slate-950 no-underline hover:underline"
+            >
+              Privacy Policy
+            </a>
           </div>
-          <SarvamMotif tone="dark" width={92} />
+          <SarvamMotif tone="dark" width={92} className="shrink-0" />
         </div>
       </footer>
 

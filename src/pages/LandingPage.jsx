@@ -1650,6 +1650,7 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
                 <h3>Verify</h3>
                 <ul>
                   <li><a href="/share/demo" onClick={handleNav('/share/demo')}>Sample Delta Card</a></li>
+                  <li><a href="/privacy" onClick={handleNav('/privacy')}>Privacy Policy</a></li>
                   <li>
                     <a
                       href="https://github.com/haapuchu/fluencymirrorsarvam"
@@ -1666,7 +1667,7 @@ export function LandingPage({ onNavigateApp, onOpenTour }) {
 
             <div className="footer__legal">
               <span>2026 Fluency Mirror · Built for Sarvam AI Year-End Hackathon</span>
-              <div className="socials" />
+              <a href="/privacy" onClick={handleNav('/privacy')}>Privacy Policy</a>
               <a className="credits" href="/credits.html">Photographs via Wikimedia Commons</a>
             </div>
           </div>

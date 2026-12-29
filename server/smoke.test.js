@@ -501,6 +501,14 @@ try {
   assert.ok(indexHtml.includes('og:image:width') && indexHtml.includes('twitter:image:alt'));
   assert.ok(indexHtml.includes('https://fluencymirrorsarvam.onrender.com/assets/share.jpg'));
   assert.ok(indexHtml.includes('property="og:url" content="https://fluencymirrorsarvam.onrender.com/"'));
+  const privacyRes = await fetch(`${baseUrl}/privacy`);
+  assert.equal(privacyRes.status, 200);
+  const privacyHtml = await privacyRes.text();
+  assert.ok(
+    privacyHtml.includes('Privacy Policy · Fluency Mirror') ||
+      privacyHtml.includes('Run "npm run build"'),
+    'expected /privacy route to serve route metadata or API build notice'
+  );
 
   // 14. Pronunciation Dictionary zero-key route + live mock sync + dict_id pass-through
   const zeroDictRes = await fetch(`${baseUrl}/api/sarvam/pronunciation-dict`, {

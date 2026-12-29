@@ -18,6 +18,7 @@ export function ApiKeyPanel({
   envKeys,
   dictionaryContext = [],
   focusTarget = 'sarvam-key',
+  onNavigate,
 }) {
   const [showKey, setShowKey] = useState(false);
   const [dictOpen, setDictOpen] = useState(false);
@@ -340,17 +341,31 @@ export function ApiKeyPanel({
             <span className="font-semibold">Connect your Sarvam Indus key.</span>{' '}
             Paste your key below to configure live models, voices, and Document AI limits.
           </div>
-          <a
-            href="https://indus.sarvam.ai/key-management"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:text-blue-900 underline underline-offset-2 shrink-0"
-          >
-            Open Indus Key Portal
-          </a>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <a
+              href="https://indus.sarvam.ai/key-management"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:text-blue-900 underline underline-offset-2"
+            >
+              Open Indus Key Portal
+            </a>
+            <a
+              href="/privacy"
+              onClick={(e) => {
+                if (!onNavigate) return;
+                e.preventDefault();
+                onClose?.();
+                onNavigate('/privacy');
+              }}
+              className="text-[11px] font-medium text-amber-900 hover:text-amber-950 underline underline-offset-2"
+            >
+              Privacy Policy →
+            </a>
+          </div>
         </div>
       ) : (
-        <div className="mb-4 px-3.5 py-2 rounded-xl bg-emerald-50/60 border border-emerald-200/80 flex items-center justify-between gap-2 text-xs text-emerald-900">
+        <div className="mb-4 px-3.5 py-2 rounded-xl bg-emerald-50/60 border border-emerald-200/80 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
             <span>
@@ -367,6 +382,18 @@ export function ApiKeyPanel({
               )}
             </span>
           </div>
+          <a
+            href="/privacy"
+            onClick={(e) => {
+              if (!onNavigate) return;
+              e.preventDefault();
+              onClose?.();
+              onNavigate('/privacy');
+            }}
+            className="text-[11px] font-medium text-emerald-800 hover:text-emerald-950 underline underline-offset-2 shrink-0"
+          >
+            Privacy Policy →
+          </a>
         </div>
       )}
 
